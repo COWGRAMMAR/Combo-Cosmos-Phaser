@@ -4,7 +4,7 @@ import { LanguageManager } from '../systems/LanguageManager';
 import { InputAction } from '../types/InputAction';
 import { TranslatedText } from '../ui/TranslatedText';
 import { ScreenConfig } from '../config/ScreenConfig';
-import { bindDesignCamera } from '../utils/designCamera';
+import { computeFit } from '../utils/computeFit';
 
 /**
  * Scene pengaturan game dengan tiga section: Keybinds, Audio, dan Language.
@@ -22,6 +22,14 @@ export class Settings extends Scene
         super('Settings');
     }
 
+    /** Simpan caller scene key untuk Back button. */
+    init(data: { caller?: string }): void
+    {
+        this.callerScene = data?.caller ?? 'MainMenu';
+    }
+
+    private callerScene: string = 'MainMenu';
+
     /** Membuat seluruh UI pengaturan. */
     create(): void
     {
@@ -31,7 +39,8 @@ export class Settings extends Scene
         // Inisialisasi InputManager untuk membaca dan mengubah keybind.
         this.inputManager = new InputManager(this);
 
-        bindDesignCamera(this);
+        // Setup kamera eksplisit: handle kasus scale.width/height = 0 saat launch dari scene paused.
+        this.setupCamera();
 
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
 
@@ -41,6 +50,32 @@ export class Settings extends Scene
         this.createAudioSection();
         this.createLanguageSection();
         this.createBackButton();
+    }
+
+    /** Setup kamera manual agar tahan saat scene di-launch dari paused game. */
+    private setupCamera(): void
+    {
+        const camera = this.cameras.main;
+        const gameScale = this.scale;
+
+        // Gunakan ukuran game aktual, fallback ke ScreenConfig jika 0.
+        const width = gameScale.width > 0 ? gameScale.width : ScreenConfig.width;
+        const height = gameScale.height > 0 ? gameScale.height : ScreenConfig.height;
+
+        const fit = computeFit(width, height);
+        camera.setZoom(fit.scale);
+        camera.centerOn(this.centerX, this.centerY);
+
+        // Listen resize untuk update kamera nanti.
+        const apply = (): void => {
+            const w = gameScale.width > 0 ? gameScale.width : ScreenConfig.width;
+            const h = gameScale.height > 0 ? gameScale.height : ScreenConfig.height;
+            const f = computeFit(w, h);
+            camera.setZoom(f.scale);
+            camera.centerOn(this.centerX, this.centerY);
+        };
+        gameScale.on('resize', apply);
+        this.events.once('shutdown', () => gameScale.off('resize', apply));
     }
 
     /** Membuat latar belakang gelap. */
@@ -371,11 +406,19 @@ export class Settings extends Scene
             this.centerX, this.centerY + 320,
             'Kembali',
             { fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
-        ).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        ).setOrigin(0.5);
+        btn.setInteractive({ useHandCursor: true });
 
         btn.on('pointerdown', () => {
-            // Kembali ke MainMenu. Pause akan ditangani oleh pemanggil.
-            this.scene.start('MainMenu');
+            // Kembali ke caller (MainMenu atau Pause).
+            if (this.callerScene === 'Pause')
+            {
+                this.scene.stop(); // tutup Settings, Pause tetap jalan
+            }
+            else
+            {
+                this.scene.start('MainMenu'); // dari MainMenu, ganti scene
+            }
         });
     }
 

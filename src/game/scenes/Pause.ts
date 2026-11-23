@@ -71,8 +71,8 @@ export class Pause extends Scene
             // Hentikan propagasi ke scene.input agar tidak memicu resume.
             pointer.event?.stopPropagation();
 
-            // Launch Settings scene (Game & Pause tetap paused).
-            this.scene.launch('Settings');
+            // Launch Settings scene (Game & Pause tetap paused), beri tahu caller.
+            this.scene.launch('Settings', { caller: 'Pause' });
 
         });
 
