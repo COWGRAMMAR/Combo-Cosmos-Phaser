@@ -31,6 +31,10 @@ dist-ssr
 # Hasil coverage tes
 coverage/
 
+# Folder perencanaan pribadi (draf rencana, tidak di-commit)
+thoughts/
+plans/personal-*/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
