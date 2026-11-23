@@ -1,11 +1,9 @@
 import { Scene, GameObjects, Input } from 'phaser';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
-import { DEFAULT_INPUT_BINDINGS } from '../config/InputBindings';
 import { InputAction } from '../types/InputAction';
 import { TranslatedText } from '../ui/TranslatedText';
 import { ScreenConfig } from '../config/ScreenConfig';
-import { GameEvents } from '../config/GameEvents';
 import { bindDesignCamera } from '../utils/designCamera';
 
 /**
@@ -17,9 +15,6 @@ export class Settings extends Scene
     private inputManager!: InputManager;
     private centerX: number = 0;
     private centerY: number = 0;
-
-    // State listening untuk rebind keybind.
-    private listeningAction: InputAction | null = null;
 
     /** Mendaftarkan scene Settings. */
     constructor()
@@ -37,6 +32,8 @@ export class Settings extends Scene
         this.inputManager = new InputManager(this);
 
         bindDesignCamera(this);
+
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
 
         this.createBackground();
         this.createTitle();
@@ -111,8 +108,6 @@ export class Settings extends Scene
         const labelX = this.centerX - 150;
         const keyX = this.centerX + 50;
 
-        // Label nama action.
-        const actionName = this.getActionDisplayName(action);
         new TranslatedText(
             this,
             labelX, y,
@@ -139,23 +134,20 @@ export class Settings extends Scene
     /** Memulai mode listening untuk rebind satu action. */
     private startListening(action: InputAction, button: GameObjects.Text): void
     {
-        this.listeningAction = action;
-
         // Tampilkan indikator listening pada tombol.
         button.setText('...');
         button.setColor('#22c55e');
 
-        // Listener sekali untuk tombol baru.
+        // Listener sekali untuk tombol baru dari keyboard.
         const onKey = (event: KeyboardEvent) => {
             if (event.repeat) return;
             this.finishRebind(action, button, event.key);
             this.input.keyboard?.off('keydown', onKey);
         };
 
-        const onPointer = (pointer: Input.Pointer) => {
-            // Mapping tombol mouse ke nama string sederhana.
-            const mouseName = this.getMouseButtonName(pointer);
-            this.finishRebind(action, button, mouseName);
+        // Listener sekali untuk tombol baru dari mouse.
+        const onPointer = () => {
+            this.finishRebind(action, button, 'MOUSE_LEFT');
             this.input.off('pointerdown', onPointer);
         };
 
@@ -165,7 +157,8 @@ export class Settings extends Scene
         // ESC untuk batal.
         const onEsc = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
-                this.cancelListening(button);
+                button.setText(this.inputManager.getBinding(action)[0] ?? '-');
+                button.setColor('#2563eb');
                 this.input.keyboard?.off('keydown', onEsc);
                 this.input.keyboard?.off('keydown', onKey);
                 this.input.off('pointerdown', onPointer);
@@ -177,7 +170,6 @@ export class Settings extends Scene
     /** Selesai rebind: simpan binding baru dan perbarui tampilan. */
     private finishRebind(action: InputAction, button: GameObjects.Text, newKey: string): void
     {
-        // Jika newKey adalah tombol mouse, translate ke nama yang dikenali Phaser.
         const keyName = this.normalizeKeyName(newKey);
 
         if (keyName)
@@ -186,15 +178,6 @@ export class Settings extends Scene
             button.setText(keyName);
             button.setColor('#f8fafc');
         }
-
-        this.listeningAction = null;
-    }
-
-    /** Batal listening, kembalikan tampilan tombol ke semula. */
-    private cancelListening(button: GameObjects.Text): void
-    {
-        this.listeningAction = null;
-        button.setColor('#2563eb');
     }
 
     /** Normalisasi nama tombol agar sesuai dengan Phaser KeyboardPlugin.addKey. */
@@ -220,33 +203,6 @@ export class Settings extends Scene
         return validKeys.includes(upper) ? upper : null;
     }
 
-    /** Dapatkan nama tombol mouse dari pointer. */
-    private getMouseButtonName(pointer: Input.Pointer): string
-    {
-        // pointer.leftButtonDown, rightButtonDown, middleButtonDown.
-        // Ini dipanggil dari pointerdown, kita cek which button.
-        // Phaser Pointer tidak langsung expose button yang ditekan di handler,
-        // jadi kita gunakan default MOUSE_LEFT.
-        return 'MOUSE_LEFT';
-    }
-
-    /** Dapatkan nama display untuk action. */
-    private getActionDisplayName(action: InputAction): string
-    {
-        const names: Record<InputAction, string> = {
-            [InputAction.MoveUp]: 'Move Up',
-            [InputAction.MoveDown]: 'Move Down',
-            [InputAction.MoveLeft]: 'Move Left',
-            [InputAction.MoveRight]: 'Move Right',
-            [InputAction.Fire]: 'Fire',
-            [InputAction.Dash]: 'Dash',
-            [InputAction.Slot1]: 'Slot 1',
-            [InputAction.Slot2]: 'Slot 2',
-            [InputAction.Slot3]: 'Slot 3'
-        };
-        return names[action] ?? action;
-    }
-
     /** Membuat section Audio dengan slider volume. */
     private createAudioSection(): void
     {
@@ -262,9 +218,9 @@ export class Settings extends Scene
         ).setOrigin(0.5);
 
         const sliders = [
-            { labelKey: 'settings.audio.master', volumeType: 'master' },
-            { labelKey: 'settings.audio.music', volumeType: 'music' },
-            { labelKey: 'settings.audio.sfx', volumeType: 'sfx' }
+            { labelKey: 'settings.audio.master', volumeType: 'master' as const },
+            { labelKey: 'settings.audio.music', volumeType: 'music' as const },
+            { labelKey: 'settings.audio.sfx', volumeType: 'sfx' as const }
         ];
 
         sliders.forEach((slider, index) => {
@@ -297,13 +253,13 @@ export class Settings extends Scene
         ).setOrigin(0, 0.5);
 
         // Background slider.
-        const bg = this.add.rectangle(
+        this.add.rectangle(
             sliderX, y, sliderWidth, sliderHeight, 0x334155, 1
         ).setOrigin(0.5, 0.5);
 
         // Fill slider.
         const fill = this.add.rectangle(
-            sliderX - sliderWidth / 2 + sliderWidth / 2, y, sliderWidth / 2, sliderHeight, 0x22c55e, 1
+            sliderX, y, sliderWidth / 2, sliderHeight, 0x22c55e, 1
         ).setOrigin(0, 0.5);
 
         // Knob.
@@ -311,14 +267,11 @@ export class Settings extends Scene
             sliderX, y, 6, 0xffffff, 1
         ).setOrigin(0.5, 0.5).setInteractive({ useHandCursor: true });
 
-        // Simpan referensi untuk update.
-        const sliderData = { fill, knob, valueText, volumeType, sliderX, sliderWidth };
-
         // Interaksi slider.
         let isDragging = false;
 
-        const updateSlider = (pointer: Input.Pointer) => {
-            const relativeX = pointer.x - (sliderX - sliderWidth / 2);
+        const updateSlider = (pointerX: number) => {
+            const relativeX = pointerX - (sliderX - sliderWidth / 2);
             const pct = Phaser.Math.Clamp(relativeX / sliderWidth, 0, 1);
             const pctInt = Math.round(pct * 100);
 
@@ -334,7 +287,7 @@ export class Settings extends Scene
 
         knob.on('pointerdown', () => { isDragging = true; });
         this.input.on('pointermove', (pointer: Input.Pointer) => {
-            if (isDragging) updateSlider(pointer);
+            if (isDragging) updateSlider(pointer.x);
         });
         this.input.on('pointerup', () => {
             if (isDragging) {
@@ -397,7 +350,6 @@ export class Settings extends Scene
         ).setOrigin(0.5).setInteractive({ useHandCursor: true });
         btnEn.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('en');
-            this.updateLanguageButtonColors();
         });
 
         // Tombol IND.
@@ -408,15 +360,7 @@ export class Settings extends Scene
         ).setOrigin(0.5).setInteractive({ useHandCursor: true });
         btnId.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('id');
-            this.updateLanguageButtonColors();
         });
-    }
-
-    /** Perbarui warna tombol bahasa sesuai bahasa aktif. */
-    private updateLanguageButtonColors(): void
-    {
-        // Dipanggil setelah setLanguage; semua TranslatedText otomatis refresh.
-        // Warna tombol diupdate saat scene dibuat ulang atau bisa ditambahkan listener.
     }
 
     /** Membuat tombol Back di bagian bawah. */
@@ -435,9 +379,8 @@ export class Settings extends Scene
     }
 
     /** Melepas InputManager saat scene berhenti. */
-    override shutdown(): void
+    private handleShutdown(): void
     {
         this.inputManager.destroy();
-        super.shutdown();
     }
 }
