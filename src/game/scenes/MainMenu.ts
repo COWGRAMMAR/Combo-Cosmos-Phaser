@@ -41,7 +41,8 @@ export class MainMenu extends Scene
         const btnStart = new TranslatedText(this, center.x, center.y + 40, 'main_menu.button.start', undefined, {
             fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff',
             stroke: '#000000', strokeThickness: 4
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        }).setOrigin(0.5);
+        btnStart.setInteractive({ useHandCursor: true });
         btnStart.on('pointerdown', () => {
 
             // Mulai game setelah pemain menekan tombol Start.
@@ -51,9 +52,10 @@ export class MainMenu extends Scene
 
         // Tombol Settings di bawah Start Game.
         const btnSettings = new TranslatedText(this, center.x, center.y + 100, 'main_menu.button.settings', undefined, {
-            fontFamily: 'Arial Black', fontSize: 28, color: '#2563eb',
+            fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff',
             stroke: '#000000', strokeThickness: 4
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        }).setOrigin(0.5);
+        btnSettings.setInteractive({ useHandCursor: true });
         btnSettings.on('pointerdown', () => {
 
             // Buka scene pengaturan.
