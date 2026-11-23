@@ -122,8 +122,9 @@ export class Settings extends Scene
 
         const keyButton = this.add.text(
             keyX, y, keyDisplay,
-            { fontFamily: 'Arial', fontSize: 22, color: '#2563eb' }
-        ).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
+            { fontFamily: 'Arial', fontSize: 22, color: '#ffffff', stroke: '#000000', strokeThickness: 3 }
+        ).setOrigin(0, 0.5);
+        keyButton.setInteractive({ useHandCursor: true });
 
         // Klik tombol kunci untuk memulai listening mode.
         keyButton.on('pointerdown', () => {
@@ -340,14 +341,13 @@ export class Settings extends Scene
             { fontFamily: 'Arial', fontSize: 30, color: '#94a3b8' }
         ).setOrigin(0.5);
 
-        const currentLang = LanguageManager.getInstance().getLanguage();
-
         // Tombol EN.
         const btnEn = this.add.text(
             this.centerX - 80, startY + 40,
             'EN',
-            { fontFamily: 'Arial Black', fontSize: 28, color: currentLang === 'en' ? '#22c55e' : '#94a3b8' }
-        ).setOrigin(0.5).setInteractive({ useHandCursor: true });
+            { fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
+        ).setOrigin(0.5);
+        btnEn.setInteractive({ useHandCursor: true });
         btnEn.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('en');
         });
@@ -356,8 +356,9 @@ export class Settings extends Scene
         const btnId = this.add.text(
             this.centerX + 80, startY + 40,
             'IND',
-            { fontFamily: 'Arial Black', fontSize: 28, color: currentLang === 'id' ? '#22c55e' : '#94a3b8' }
-        ).setOrigin(0.5).setInteractive({ useHandCursor: true });
+            { fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
+        ).setOrigin(0.5);
+        btnId.setInteractive({ useHandCursor: true });
         btnId.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('id');
         });
