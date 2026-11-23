@@ -58,8 +58,8 @@ export class MainMenu extends Scene
         btnSettings.setInteractive({ useHandCursor: true });
         btnSettings.on('pointerdown', () => {
 
-            // Buka scene pengaturan.
-            this.scene.start('Settings');
+            // Buka scene pengaturan, beri tahu caller.
+            this.scene.start('Settings', { caller: 'MainMenu' });
 
         });
 
