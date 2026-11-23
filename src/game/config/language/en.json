@@ -12,5 +12,21 @@
     "hud.right.hp_value": "{lives}x",
     "hud.right.slot_label": "SLOT",
     "hud.right.buff_label": "ACTIVE BUFFS",
-    "common.example.greeting": "Hello, {name}!"
+    "common.example.greeting": "Hello, {name}!",
+    "settings.screen.title": "Settings",
+    "settings.section.keybinds": "Keybinds",
+    "settings.section.audio": "Audio",
+    "settings.section.language": "Language",
+    "settings.keybind.move-up": "Move Up",
+    "settings.keybind.move-down": "Move Down",
+    "settings.keybind.move-left": "Move Left",
+    "settings.keybind.move-right": "Move Right",
+    "settings.keybind.fire": "Fire",
+    "settings.keybind.dash": "Dash",
+    "settings.keybind.slot-1": "Slot 1",
+    "settings.keybind.slot-2": "Slot 2",
+    "settings.keybind.slot-3": "Slot 3",
+    "settings.audio.master": "Master Volume",
+    "settings.audio.music": "Music Volume",
+    "settings.audio.sfx": "SFX Volume"
 }
