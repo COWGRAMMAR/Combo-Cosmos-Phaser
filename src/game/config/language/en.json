@@ -30,5 +30,6 @@
     "settings.audio.music": "Music Volume",
     "settings.audio.sfx": "SFX Volume",
     "main_menu.button.start": "Start Game",
-    "main_menu.button.settings": "Settings"
+    "main_menu.button.settings": "Settings",
+    "pause.button.settings": "Settings"
 }

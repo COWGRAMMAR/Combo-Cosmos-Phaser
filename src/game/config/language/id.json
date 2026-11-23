@@ -30,5 +30,6 @@
     "settings.audio.music": "Volume Musik",
     "settings.audio.sfx": "Volume SFX",
     "main_menu.button.start": "Mulai Game",
-    "main_menu.button.settings": "Pengaturan"
+    "main_menu.button.settings": "Pengaturan",
+    "pause.button.settings": "Pengaturan"
 }

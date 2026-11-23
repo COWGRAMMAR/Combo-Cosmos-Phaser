@@ -60,6 +60,18 @@ export class Pause extends Scene
             }
         ).setOrigin(0.5);
 
+        // Tombol Settings di bawah hint.
+        const btnSettings = new TranslatedText(this, center.x, center.y + PauseConfig.hint.offsetY + 60, 'pause.button.settings', undefined, {
+            fontFamily: 'Arial Black', fontSize: 28, color: '#2563eb',
+            stroke: '#000000', strokeThickness: 4
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        btnSettings.on('pointerdown', () => {
+
+            // Launch Settings scene (Game & Pause tetap paused).
+            this.scene.launch('Settings');
+
+        });
+
         bindDesignCamera(this);
 
         this.input.once('pointerdown', () => {
