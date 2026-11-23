@@ -62,10 +62,14 @@ export class Pause extends Scene
 
         // Tombol Settings di bawah hint.
         const btnSettings = new TranslatedText(this, center.x, center.y + PauseConfig.hint.offsetY + 60, 'pause.button.settings', undefined, {
-            fontFamily: 'Arial Black', fontSize: 28, color: '#2563eb',
+            fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff',
             stroke: '#000000', strokeThickness: 4
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        btnSettings.on('pointerdown', () => {
+        }).setOrigin(0.5);
+        btnSettings.setInteractive({ useHandCursor: true });
+        btnSettings.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+
+            // Hentikan propagasi ke scene.input agar tidak memicu resume.
+            pointer.event?.stopPropagation();
 
             // Launch Settings scene (Game & Pause tetap paused).
             this.scene.launch('Settings');
