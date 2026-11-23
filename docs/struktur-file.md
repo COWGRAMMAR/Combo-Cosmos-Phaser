@@ -76,6 +76,7 @@ Combo-Cosmos-Phaser/
       │  ├─ Game.ts               # assembler: pool, overlap, update loop, resetRun
       │  ├─ Hud.ts                # scene paralel, dua kamera panel samping (placeholder TEMP)
       │  ├─ Pause.ts              # overlay pause (placeholder TEMP)
+      │  ├─ Settings.ts           # scene pengaturan: Keybinds, Audio, Language
       │  └─ GameOver.ts
       ├─ entities/
       │  ├─ BaseEntity.ts         # abstract, extends Phaser.Physics.Arcade.Sprite
