@@ -37,13 +37,30 @@ export class MainMenu extends Scene
             align: 'center', resolution: 2
         }).setOrigin(0.5);
 
-        bindDesignCamera(this);
+        // Tombol Start Game di bawah judul.
+        const btnStart = new TranslatedText(this, center.x, center.y + 40, 'main_menu.button.start', undefined, {
+            fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff',
+            stroke: '#000000', strokeThickness: 4
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        btnStart.on('pointerdown', () => {
 
-        this.input.once('pointerdown', () => {
-
-            // Mulai game setelah pemain menekan layar.
+            // Mulai game setelah pemain menekan tombol Start.
             this.scene.start('Game');
 
         });
+
+        // Tombol Settings di bawah Start Game.
+        const btnSettings = new TranslatedText(this, center.x, center.y + 100, 'main_menu.button.settings', undefined, {
+            fontFamily: 'Arial Black', fontSize: 28, color: '#2563eb',
+            stroke: '#000000', strokeThickness: 4
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        btnSettings.on('pointerdown', () => {
+
+            // Buka scene pengaturan.
+            this.scene.start('Settings');
+
+        });
+
+        bindDesignCamera(this);
     }
 }
