@@ -20,7 +20,7 @@ export class DummyEnemy extends Enemy
             maxHp: EnemyConfig.maxHp,
             moveSpeed: EnemyConfig.moveSpeed,
             bodyRadius: EnemyConfig.bodyRadius
-        });
+        }, 'common');
 
         const body = this.body as Phaser.Physics.Arcade.Body;
         body.setImmovable(true);

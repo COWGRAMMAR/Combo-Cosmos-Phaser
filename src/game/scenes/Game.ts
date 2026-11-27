@@ -28,6 +28,7 @@ import { PowerUpManager } from '../systems/PowerUpManager';
 import { ScoreSystem } from '../systems/ScoreSystem';
 import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { IHudGameSource } from '../systems/IHudGameSource';
+import type { EnemyKilledPayload } from '../types/Combat';
 import type { PowerUpType } from '../types/PowerUpType';
 import { GruntPool } from '../systems/enemy/GruntPool';
 import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
@@ -148,9 +149,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
             return;
         }
 
-        // Semua musuh yang menabrak tetap hancur, tetapi konsekuensinya
+        // Semua musuh yang menabrak tetap hilang tanpa skor, tetapi konsekuensinya
         // dibatasi satu kali per frame agar tumpukan Grunt tidak menghabiskan nyawa.
-        enemy.kill();
+        enemy.despawn('contact');
 
         const frame = this.game.loop.frame;
 
@@ -181,8 +182,14 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.damagePlayer();
     };
 
-    /** Memunculkan ledakan di posisi musuh yang benar-benar mati. */
-    private readonly handleEnemyKilled = (x: number, y: number): void =>
+    /** Memunculkan ledakan di posisi musuh yang benar-benar mati karena damage. */
+    private readonly handleEnemyKilled = (payload: EnemyKilledPayload): void =>
+    {
+        this.explosions?.spawn(payload.x, payload.y);
+    };
+
+    /** Memunculkan ledakan untuk musuh yang hilang karena kontak badan (tanpa skor). */
+    private readonly handleEnemyDestroyed = (x: number, y: number): void =>
     {
         this.explosions?.spawn(x, y);
     };
@@ -301,6 +308,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.events.off(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
         this.events.on(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
+
+        this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
+        this.events.on(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
 
         const resetKey = EnemyTestConfig.enabled && EnemyTestConfig.resetKeyEnabled
             ? EnemyTestConfig.resetKey
@@ -772,6 +782,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHit);
         this.events.off(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
+        this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
         this.events.off(GameEvents.POWER_UP_COLLECTED, this.handlePowerUpCollected, this);
         this.events.off(GameEvents.POWER_UP_USED, this.handlePowerUpUsed, this);
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHitScore, this);

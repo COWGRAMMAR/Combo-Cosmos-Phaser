@@ -22,6 +22,8 @@ const OFF_SCREEN_MARGIN = 48;
  * Parameter pola gerak ditambahkan per fase saat polanya benar-benar dipakai.
  */
 export const GruntConfig = {
+    /** Tier musuh untuk basis skor, rasio nuke, dan aturan ram. */
+    tier: 'common',
     maxHp: 30,
     bodyRadius: 20,
     /** Nilai dasar BaseEntity; kecepatan sebenarnya diatur oleh movement pattern. */

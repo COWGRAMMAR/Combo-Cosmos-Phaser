@@ -1,5 +1,9 @@
 export const GameEvents = {
     ENEMY_KILLED: 'enemy-killed',
+    /** Dipancarkan saat musuh hilang karena kontak badan pemain, bukan karena damage. */
+    ENEMY_DESTROYED: 'enemy-destroyed',
+    /** Dipancarkan saat musuh keluar canvas tanpa mati. */
+    ENEMY_EXITED: 'enemy-exited',
     PLAYER_DIED: 'player-died',
     PLAYER_DAMAGED: 'player-damaged',
     /** Dipancarkan saat peluru musuh benar-benar mengenai pemain. */
