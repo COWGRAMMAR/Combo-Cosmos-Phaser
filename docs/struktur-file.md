@@ -150,6 +150,7 @@ Combo-Cosmos-Phaser/
       │  ├─ Team.ts               # enum Team
       │  ├─ PowerUpType.ts        # enum tipe power-up (vocabulary lintas layer, dipakai config & systems)
       │  ├─ EntityConfig.ts       # interface config konstruktor entity
+      │  ├─ Combat.ts             # EnemyTier, DamageSource, EnemyKilledPayload, IEnemyDamageable
       │  ├─ AssetRef.ts           # referensi tekstur siap pakai: { texture, frame? }
       │  ├─ InputAction.ts        # enum aksi input lintas layer
       │  ├─ EffectType.ts         # enum jenis efek durasi
