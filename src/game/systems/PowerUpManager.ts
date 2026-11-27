@@ -139,7 +139,7 @@ export class PowerUpManager
 
             if (enemy.active)
             {
-                enemy.takeDamage(PlayerConfig.bomb.damage);
+                enemy.takeDamage(PlayerConfig.bomb.damage, 'nuke');
             }
         }
 

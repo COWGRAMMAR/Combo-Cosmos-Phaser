@@ -131,7 +131,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         }
 
         bullet.deactivate();
-        enemy.takeDamage(bullet.damage);
+        enemy.takeDamage(bullet.damage, 'bullet');
     };
 
     /**
