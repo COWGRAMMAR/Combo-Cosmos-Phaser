@@ -106,12 +106,14 @@ interface IDamageable {
 `Grunt` dan subclass musuh lain meng-extend `BaseEntity`, jadi otomatis memenuhi kontrak itu.
 Yang perlu kamu siapkan di musuh baru:
 
-- `takeDamage()` menangani HP. Saat HP habis ia memanggil hook `onDeath()`; default
-  `onDeath()` memanggil `die()`, sedangkan `Enemy.onDeath()` memancarkan
-  `GameEvents.ENEMY_KILLED` sebelum `die()` supaya `Game` bisa memunculkan ledakan.
+- `takeDamage(amount, source)` menangani HP. Saat HP habis ia memanggil hook `onDeath(source)`;
+  default `onDeath()` memanggil `die()`, sedangkan `Enemy.onDeath()` memancarkan
+  `GameEvents.ENEMY_KILLED` dengan payload `{ x, y, tier, source }` sebelum `die()`
+  supaya `Game` bisa memunculkan ledakan dan mencatat skor.
 - Jangan panggil `destroy()`. Pakai `setActive(false)` + `setVisible(false)` + `body.enable = false`
-  supaya musuh bisa masuk pool lagi. Buang musuh yang keluar layar lewat `die()`; `kill()`
-  khusus untuk kematian yang layak mendapat ledakan (mis. tabrakan badan).
+  supaya musuh bisa masuk pool lagi. Musuh yang keluar layar atau ditabrak pemain
+  harus lewat `despawn('exited')` / `despawn('contact')` agar tidak dihitung sebagai
+  kill; `die()` tetap senyap dan dipakai reset pool.
 - Untuk menembak, panggil `enemyBulletManager.spawn(...)`. Jangan membuat group/pool sendiri.
 - Kalau butuh feedback visual, override `onDamaged()` (lihat hit flash di `Enemy`); jangan
   menaruh timer efek di `update()` scene.
@@ -230,8 +232,11 @@ Helper yang sudah dipakai: `Phaser.Math.Distance.Squared` (tanpa `sqrt`), perban
 | `player-hit` | `EnemyBulletManager` → callback → `Game` emit | aktif |
 | `player-damaged` | `Game` setelah nyawa berkurang | aktif, payload `{ lives }` |
 | `player-died` / `game-over` | `Game` saat nyawa habis | aktif |
-| `bomb-used` | `PowerUpManager.useBomb()` | aktif |
-| `enemy-killed` | `Enemy.onDeath()` | aktif — payload `(x, y)`, memicu ledakan di `Game` |
+| `bomb-started` | `PowerUpManager.useBomb()` | aktif — awal batch skor nuke |
+| `bomb-used` | `PowerUpManager.useBomb()` | aktif — akhir batch skor nuke |
+| `enemy-killed` | `Enemy.onDeath()` | aktif — payload `{ x, y, tier, source }`, ledakan + skor di `Game` |
+| `enemy-destroyed` | `Enemy.despawn('contact')` | aktif — ledakan tanpa skor |
+| `enemy-exited` | `Enemy.despawn('exited')` | dipancarkan, belum ada consumer (untuk wave nanti) |
 | `score-changed`, `combo-changed` | `config/GameEvents.ts` | belum dipakai (menunggu score/combo) |
 
 Aturan: manager/sistem **tidak** mengubah HP atau nyawa pemain secara langsung.

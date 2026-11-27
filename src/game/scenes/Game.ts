@@ -149,10 +149,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
             return;
         }
 
-        // Semua musuh yang menabrak tetap hilang tanpa skor, tetapi konsekuensinya
-        // dibatasi satu kali per frame agar tumpukan Grunt tidak menghabiskan nyawa.
-        enemy.despawn('contact');
-
+        // Konsekuensi kontak dibatasi satu kali per frame. Guard dipasang lebih
+        // awal supaya sisa Grunt yang bertumpuk tidak melukai player setelah
+        // shield pecah akibat ram.
         const frame = this.game.loop.frame;
 
         if (this.lastEnemyContactFrame === frame)
@@ -164,9 +163,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         if (this.effects?.isActive(EffectType.Shield))
         {
+            enemy.takeDamage(PlayerConfig.shield.ramDamage, 'ram');
             this.effects.stop(EffectType.Shield);
             return;
         }
+
+        enemy.despawn('contact');
 
         if (player.isDamageImmune() || player.isDashing())
         {
@@ -182,16 +184,29 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.damagePlayer();
     };
 
-    /** Memunculkan ledakan di posisi musuh yang benar-benar mati karena damage. */
+    /** Ledakan + skor untuk musuh yang mati karena damage. */
     private readonly handleEnemyKilled = (payload: EnemyKilledPayload): void =>
     {
         this.explosions?.spawn(payload.x, payload.y);
+        this.scoreSystem?.registerKill(payload.tier, payload.source);
     };
 
     /** Memunculkan ledakan untuk musuh yang hilang karena kontak badan (tanpa skor). */
     private readonly handleEnemyDestroyed = (x: number, y: number): void =>
     {
         this.explosions?.spawn(x, y);
+    };
+
+    /** Menandai awal batch nuke agar semua kill memakai multiplier akhir. */
+    private readonly handleBombStarted = (): void =>
+    {
+        this.scoreSystem?.beginBatch();
+    };
+
+    /** Menutup batch nuke dan mencatat skor seluruh kill-nya. */
+    private readonly handleBombUsed = (): void =>
+    {
+        this.scoreSystem?.endBatch();
     };
 
     /** Mendaftarkan scene Game. */
@@ -311,6 +326,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
         this.events.on(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
+
+        this.events.off(GameEvents.BOMB_STARTED, this.handleBombStarted);
+        this.events.on(GameEvents.BOMB_STARTED, this.handleBombStarted);
+
+        this.events.off(GameEvents.BOMB_USED, this.handleBombUsed);
+        this.events.on(GameEvents.BOMB_USED, this.handleBombUsed);
 
         const resetKey = EnemyTestConfig.enabled && EnemyTestConfig.resetKeyEnabled
             ? EnemyTestConfig.resetKey
@@ -783,6 +804,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHit);
         this.events.off(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
         this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
+        this.events.off(GameEvents.BOMB_STARTED, this.handleBombStarted);
+        this.events.off(GameEvents.BOMB_USED, this.handleBombUsed);
         this.events.off(GameEvents.POWER_UP_COLLECTED, this.handlePowerUpCollected, this);
         this.events.off(GameEvents.POWER_UP_USED, this.handlePowerUpUsed, this);
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHitScore, this);
