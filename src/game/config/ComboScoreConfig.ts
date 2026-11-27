@@ -54,11 +54,8 @@ export const ComboScoreConfig = {
     } as const
 } as const;
 
-/** Enum tier musuh (digunakan config & ScoreSystem). */
-export type EnemyTier = 'common' | 'elite' | 'boss';
-
-/** Enum sumber kill (digunakan ScoreSystem.registerKill). */
-export type DamageSource = 'bullet' | 'laser' | 'ram' | 'nuke';
+/** Vocabulary combat dipakai ulang di sini agar import lama tidak berubah. */
+export type { DamageSource, EnemyTier } from '../types/Combat';
 
 /** Tipe tier config untuk lookup. */
 export type TierConfig = typeof ComboScoreConfig.score.base;
