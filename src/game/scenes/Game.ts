@@ -94,6 +94,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         enemyBulletsCreatedThisFrame: 0,
         enemyBulletsSpawnMs: 0,
         playerHits: 0,
+        totalKills: 0,
         lanes: 0,
         lives: 0,
         gruntsActive: 0,
@@ -728,6 +729,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         stats.enemyBulletsCreatedThisFrame = enemyBullets.createdThisFrame;
         stats.enemyBulletsSpawnMs = enemyBullets.spawnMsThisFrame;
         stats.playerHits = enemyBullets.playerHitCount;
+        stats.totalKills = this.scoreSystem?.totalKills ?? 0;
         stats.lanes = weapon.laneCount;
         stats.lives = player.lives;
         stats.gruntsActive = this.grunts?.activeCount ?? 0;

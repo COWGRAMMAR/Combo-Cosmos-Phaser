@@ -126,6 +126,10 @@ Konsekuensinya:
 - `beginBatch()` dipanggil sebelum loop nuke, `endBatch()` sesudahnya. Kalau
   ada jalur early return, bungkus loop dengan `try/finally` agar batch tidak
   tertinggal aktif.
+- `ScoreSystem.totalKills` adalah jumlah musuh yang dibunuh sejak `reset()` (run
+  saat ini), termasuk kill nuke yang ditampung batch. Nilainya ditampilkan di
+  overlay debug F1. Hotkey simulasi `ScoreDebug` juga menaikkan angka ini karena
+  memanggil `registerKill`.
 
 ### Ram / shield
 
