@@ -71,7 +71,8 @@ Combo-Cosmos-Phaser/
       │  ├─ AssetKeys.ts          # key logis aset (texture) — sumber nama key untuk manifest
       │  ├─ AssetManifest.ts      # data murni: entri file/placeholder, frame, dan tabel animasi
       │  ├─ GameEvents.ts         # konstanta nama event
-      │  ├─ InputBindings.ts      # default binding action → key (data-driven)
+      │  ├─ InputBindings.ts      # default binding action → key, daftar tombol sah, action yang bisa di-rebind
+      │  ├─ SettingsConfig.ts     # kunci storage pengaturan, tipe & nilai default volume
       │  ├─ PowerUpConfig.ts      # power-up 4 domain: render (visual item, ikon) → item (slot, stack, pickup, pool, interval) → spawn (spawnZone, jarak aman player, bobot) → movement (kantong pola + rentang speed/amp/ampY/freq/sudut)
       │  ├─ DebugConfig.ts        # sumber tunggal debug: enabled, key F1–F4, digit 8, Z–N, jumlah stress, styling grafis jalur/zona/ring/arah
       │  ├─ ComboScoreConfig.ts  # config combo & skor: timerMs, tier multiplier (int), nukeComboCap, base per tier, grazeValue, bonusLaser/Ram, itemPickupScore, buffActivateScore, nukeRatio; types EnemyTier, DamageSource
@@ -87,6 +88,7 @@ Combo-Cosmos-Phaser/
       │  ├─ Game.ts               # assembler: pool, overlap, update loop, resetRun
       │  ├─ Hud.ts                # scene paralel, dua kamera panel samping (placeholder TEMP)
       │  ├─ Pause.ts              # overlay pause (placeholder TEMP)
+      │  ├─ Settings.ts           # scene pengaturan: Keybinds, Audio, Language
       │  └─ GameOver.ts
       ├─ entities/
       │  ├─ BaseEntity.ts         # abstract, extends Phaser.Physics.Arcade.Sprite
@@ -120,6 +122,7 @@ Combo-Cosmos-Phaser/
       │  ├─ PauseManager.ts       # pause/resume Game+Hud, auto-pause BLUR/HIDDEN
       │  ├─ DebugTools.ts         # tombol debug + visual jalur item, kotak zona spawn, ring jarak player, garis arah straight; semua key & styling dari DebugConfig (detail di docs/debug-toggles.md)
       │  ├─ LanguageManager.ts    # bahasa aktif: t(), setLanguage(), toggleLanguage(), storage try/catch, emit LANGUAGE_CHANGED
+      │  ├─ SettingsManager.ts    # keybind & volume: baca storage sekali, validasi, emit KEYBINDS_CHANGED & VOLUME_CHANGED, resetAll
       │  ├─ ScoreSystem.ts        # mesin combo & skor murni (tanpa Phaser): combo, timer fixed-step, tier multiplier, scoring integer math, batch nuke, API: registerKill/addGraze/addFlat/onPlayerHit/beginBatch/endBatch/update/reset + getters read-only
 │  ├─ HudDataProvider.ts    # pintu baca HUD read-only: bungkus IHudGameSource, ekspos skor/combo/multiplier/timer, nyawa/dash, slot/buff aktif; tanpa mutasi, tanpa Phaser, tanpa alokasi per frame
       │  ├─ power-ups/            # sistem power-up (buff, slot, aktif, spawn)
@@ -177,7 +180,8 @@ Combo-Cosmos-Phaser/
          ├─ computeFit.ts         # hitung skala FIT (letterbox) + offset tengah dari ukuran window
          ├─ designCamera.ts       # apply/bind kamera desain: zoom + centerOn + listener resize
          ├─ fixedStep.ts          # helper loop fixed timestep (ekstraksi duplikat Game.ts & BaseEntity.ts)
-         └─ ShuffleBag.ts         # kantong acak tanpa pengembalian (draw/refill/clear) untuk pilihan berbobot
+         ├─ ShuffleBag.ts         # kantong acak tanpa pengembalian (draw/refill/clear) untuk pilihan berbobot
+         └─ normalizeKeyName.ts   # terjemah KeyboardEvent.key ke nama tombol Phaser, tolak ESC dan mouse
 ```
 
 ---

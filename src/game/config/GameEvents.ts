@@ -21,4 +21,8 @@ export const GameEvents = {
     WAVE_CLEARED: 'wave-cleared',
     /** Dipancarkan setelah bahasa aktif divalidasi dan disimpan; pembawa data kode bahasa baru. */
     LANGUAGE_CHANGED: 'language-changed',
+    /** Dipancarkan setelah binding action disimpan; pembawa action dan daftar tombol baru. */
+    KEYBINDS_CHANGED: 'keybinds-changed',
+    /** Dipancarkan setelah volume disimpan; pembawa tipe volume dan persentase baru. */
+    VOLUME_CHANGED: 'volume-changed',
 } as const;
