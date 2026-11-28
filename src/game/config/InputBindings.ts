@@ -21,6 +21,39 @@ export const DEFAULT_INPUT_BINDINGS = {
     [InputAction.Pause]: ['ESC']
 } as const satisfies InputBindingMap;
 
+/** Tombol yang bisa dipakai rebind, sudah sesuai nama Phaser KeyboardPlugin.addKey. */
+export const VALID_KEY_NAMES = [
+    'A','B','C','D','E','F','G','H','I','J','K','L','M',
+    'N','O','P','Q','R','S','T','U','V','W','X','Y','Z',
+    '0','1','2','3','4','5','6','7','8','9',
+    'F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
+    'UP','DOWN','LEFT','RIGHT',
+    'SPACE','ENTER','TAB','SHIFT','CTRL','ALT'
+] as const;
+
+/** Nilai KeyboardEvent.key yang perlu diterjemahkan ke nama tombol Phaser. */
+export const SPECIAL_KEY_MAP = {
+    'ARROWUP': 'UP',
+    'ARROWDOWN': 'DOWN',
+    'ARROWLEFT': 'LEFT',
+    'ARROWRIGHT': 'RIGHT',
+    ' ': 'SPACE',
+    'CONTROL': 'CTRL'
+} as const;
+
+/** Action yang boleh di-rebind di Settings. Pause dan DiscardModifier dikecualikan. */
+export const REBINDABLE_ACTIONS = [
+    InputAction.MoveUp,
+    InputAction.MoveDown,
+    InputAction.MoveLeft,
+    InputAction.MoveRight,
+    InputAction.Fire,
+    InputAction.Dash,
+    InputAction.Slot1,
+    InputAction.Slot2,
+    InputAction.Slot3
+] as const;
+
 /** Urutan action slot sesuai index slot power-up (0 → Slot1). */
 export const SLOT_INPUT_ACTIONS = [
     InputAction.Slot1,
