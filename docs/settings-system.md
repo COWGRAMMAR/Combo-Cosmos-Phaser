@@ -62,6 +62,9 @@ Tombol yang sah: huruf A sampai Z, angka 0 sampai 9, F1 sampai F12, panah, `SPAC
 | `ArrowRight` | `RIGHT` |
 | spasi | `SPACE` |
 | `Control` | `CTRL` |
+| `0` sampai `9` | `ZERO` sampai `NINE` |
+
+Digit harus dipetakan ke nama `KeyCodes` Phaser. `addKey('1')` menghasilkan Key dengan keyCode undefined, jadi tombol itu tidak pernah merespons.
 
 `ESC` dan tombol mouse ditolak. `ESC` dipakai untuk membatalkan rebind dan membuka menu pause. Tombol mouse dipakai untuk klik antarmuka.
 
@@ -87,7 +90,7 @@ Contoh: menyimpan `{"fire":["ESC"]}` lalu me-refresh membuat Fire kembali ke `SP
 
 Tombol Reset memanggil `resetAll()`, lalu `LanguageManager.setLanguage(defaultLanguage)`, lalu `scene.restart({ caller })`.
 
-`resetAll()` mengembalikan sembilan binding ke default, volume ke 100, menghapus dua kunci storage, dan memancarkan event untuk tiap perubahan. Restart scene membuat keybind, slider, dan indikator bahasa dibaca ulang dari store. Tombol Back tetap kembali ke scene pemanggil lewat data `caller`.
+`resetAll()` mengembalikan sembilan binding ke default, volume ke 100, menghapus dua kunci storage, dan memancarkan event untuk tiap perubahan. Boot berlangganan `VOLUME_CHANGED` dan menerapkan Master ke `this.sound.volume`, jadi Reset langsung mengembalikan volume tanpa refresh. Restart scene membuat keybind, slider, dan indikator bahasa dibaca ulang dari store. Tombol Back tetap kembali ke scene pemanggil lewat data `caller`.
 
 ## 7. Indikator bahasa aktif
 
@@ -124,6 +127,8 @@ Ikuti bagian 7 di `docs/language.md`. Tombol di Settings perlu ditambah secara m
 4. Klik IND, pastikan IND hijau dan EN abu. Refresh, pastikan tetap.
 5. Klik Reset, pastikan Fire kembali ke `SPACE`, volume kembali ke 100, dan bahasa kembali ke Inggris.
 6. Tulis `{"fire":["ESC"]}` ke `combo-cosmos.settings.keybinds` lewat console, refresh, pastikan Fire kembali ke `SPACE` dan pause masih berfungsi.
+7. Saat game berjalan, tekan ESC untuk pause, klik Settings, lalu klik Kembali. Pastikan menu Pause muncul lagi dan game belum berjalan. Klik sekali lagi untuk resume.
+8. Rebind Slot1 ke angka `1`, jalankan game, tekan `1`, pastikan slot terpakai.
 
 ## 11. Perintah validasi
 

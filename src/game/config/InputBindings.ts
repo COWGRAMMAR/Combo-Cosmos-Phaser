@@ -38,7 +38,18 @@ export const SPECIAL_KEY_MAP = {
     'ARROWLEFT': 'LEFT',
     'ARROWRIGHT': 'RIGHT',
     ' ': 'SPACE',
-    'CONTROL': 'CTRL'
+    'CONTROL': 'CTRL',
+    // Digit harus dipetakan ke nama KeyCodes Phaser, bukan karakter '1'.
+    '0': 'ZERO',
+    '1': 'ONE',
+    '2': 'TWO',
+    '3': 'THREE',
+    '4': 'FOUR',
+    '5': 'FIVE',
+    '6': 'SIX',
+    '7': 'SEVEN',
+    '8': 'EIGHT',
+    '9': 'NINE'
 } as const;
 
 /** Action yang boleh di-rebind di Settings. Pause dan DiscardModifier dikecualikan. */

@@ -436,10 +436,11 @@ export class Settings extends Scene
         btn.setInteractive({ useHandCursor: true });
 
         btn.on('pointerdown', () => {
+
             // Kembali ke caller (MainMenu atau Pause).
             if (this.callerScene === 'Pause')
             {
-                this.scene.stop(); // tutup Settings, Pause tetap jalan
+                this.scene.stop(); // tutup Settings, Pause tetap tampil
             }
             else
             {
