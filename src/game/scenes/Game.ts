@@ -26,6 +26,7 @@ import { LanguageManager } from '../systems/LanguageManager';
 import { PauseManager } from '../systems/PauseManager';
 import { PowerUpManager } from '../systems/PowerUpManager';
 import { ScoreSystem } from '../systems/ScoreSystem';
+import { SettingsManager } from '../systems/SettingsManager';
 import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { IHudGameSource } from '../systems/IHudGameSource';
 import type { PowerUpType } from '../types/PowerUpType';
@@ -218,7 +219,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
             .setDepth(DepthConfig.background);
 
         this.inputManager?.destroy();
-        this.inputManager = new InputManager(this);
+        this.inputManager = new InputManager(this, SettingsManager.getInstance().getBindings());
 
         this.weapon = new PlayerWeapon(this, AssetManager.resolve(AssetKeys.PlayerBullet));
 

@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import { AssetManager } from '../systems/AssetManager';
 import { LanguageManager } from '../systems/LanguageManager';
+import { SettingsManager } from '../systems/SettingsManager';
 
 export class Boot extends Scene
 {
@@ -22,8 +23,12 @@ export class Boot extends Scene
     /** Lanjut ke scene Preloader setelah aset Boot selesai dimuat. */
     create ()
     {
-        // Emitter global dipasang sekali di awal supaya perubahan bahasa menjangkau scene mana pun.
+        // Emitter global dipasang sekali di awal supaya perubahan menjangkau scene mana pun.
         LanguageManager.getInstance().attachEvents(this.game.events);
+        SettingsManager.getInstance().attachEvents(this.game.events);
+
+        // Volume Master berlaku sebelum scene lain jalan.
+        this.sound.volume = SettingsManager.getInstance().getVolume('master') / 100;
 
         this.scene.start('Preloader');
     }
