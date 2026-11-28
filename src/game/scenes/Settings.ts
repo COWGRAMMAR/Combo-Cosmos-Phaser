@@ -1,3 +1,4 @@
+import * as Phaser from 'phaser';
 import { Scene, GameObjects, Input } from 'phaser';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
@@ -7,14 +8,20 @@ import { ScreenConfig } from '../config/ScreenConfig';
 import { computeFit } from '../utils/computeFit';
 
 /**
- * Scene pengaturan game dengan tiga section: Keybinds, Audio, dan Language.
+ * Scene pengaturan game dengan tiga kolom: Keybinds, Audio, dan Language.
  * Di-launch dari MainMenu atau Pause. Semua pengaturan tersimpan ke localStorage.
  */
 export class Settings extends Scene
 {
     private inputManager!: InputManager;
+    private rebindKeyHandler: ((event: KeyboardEvent) => void) | null = null;
     private centerX: number = 0;
     private centerY: number = 0;
+
+    /** Posisi X untuk ketiga kolom. */
+    private colLeftX: number = 0;
+    private colCenterX: number = 0;
+    private colRightX: number = 0;
 
     /** Mendaftarkan scene Settings. */
     constructor()
@@ -36,6 +43,12 @@ export class Settings extends Scene
         this.centerX = ScreenConfig.center.x;
         this.centerY = ScreenConfig.center.y;
 
+        // Kolom: kiri, tengah, kanan (setengah lebar layar antar kolom).
+        const colGap = ScreenConfig.width / 3;
+        this.colLeftX = this.centerX - colGap;
+        this.colCenterX = this.centerX;
+        this.colRightX = this.centerX + colGap;
+
         // Inisialisasi InputManager untuk membaca dan mengubah keybind.
         this.inputManager = new InputManager(this);
 
@@ -46,9 +59,9 @@ export class Settings extends Scene
 
         this.createBackground();
         this.createTitle();
-        this.createKeybindsSection();
-        this.createAudioSection();
-        this.createLanguageSection();
+        this.createKeybindsColumn();
+        this.createAudioColumn();
+        this.createLanguageColumn();
         this.createBackButton();
     }
 
@@ -94,7 +107,7 @@ export class Settings extends Scene
         new TranslatedText(
             this,
             this.centerX,
-            this.centerY - 220,
+            this.centerY - 300,
             'settings.screen.title',
             undefined,
             {
@@ -104,14 +117,14 @@ export class Settings extends Scene
         ).setOrigin(0.5);
     }
 
-    /** Membuat section Keybinds. */
-    private createKeybindsSection(): void
+    /** Membuat kolom Keybinds (kiri). */
+    private createKeybindsColumn(): void
     {
-        const startY = this.centerY - 140;
+        const startY = this.centerY - 180;
 
         new TranslatedText(
             this,
-            this.centerX,
+            this.colLeftX,
             startY,
             'settings.section.keybinds',
             undefined,
@@ -133,15 +146,15 @@ export class Settings extends Scene
 
         rebindableActions.forEach((action, index) => {
             const y = startY + 40 + index * 42;
-            this.createKeybindRow(action, y);
+            this.createKeybindRow(action, y, this.colLeftX);
         });
     }
 
     /** Membuat satu baris keybind: nama action dan tombol terkait. */
-    private createKeybindRow(action: InputAction, y: number): void
+    private createKeybindRow(action: InputAction, y: number, colX: number): void
     {
-        const labelX = this.centerX - 150;
-        const keyX = this.centerX + 50;
+        const labelX = colX - 200;
+        const keyX = colX + 20;
 
         new TranslatedText(
             this,
@@ -170,37 +183,43 @@ export class Settings extends Scene
     /** Memulai mode listening untuk rebind satu action. */
     private startListening(action: InputAction, button: GameObjects.Text): void
     {
-        // Tampilkan indikator listening pada tombol.
-        button.setText('...');
+        // Hentikan listening sebelumnya jika pengguna klik tombol lain.
+        this.stopListening();
+
+        const bindingSebelumnya = this.inputManager.getBinding(action)[0] ?? '-';
+
+        // Tampilkan petunjuk menunggu input dengan bahasa aktif.
+        button.setText(LanguageManager.getInstance().t('settings.keybind.waiting'));
         button.setColor('#22c55e');
 
-        // Listener sekali untuk tombol baru dari keyboard.
-        const onKey = (event: KeyboardEvent) => {
+        const onKey = (event: KeyboardEvent): void => {
             if (event.repeat) return;
-            this.finishRebind(action, button, event.key);
-            this.input.keyboard?.off('keydown', onKey);
-        };
 
-        // Listener sekali untuk tombol baru dari mouse.
-        const onPointer = () => {
-            this.finishRebind(action, button, 'MOUSE_LEFT');
-            this.input.off('pointerdown', onPointer);
-        };
-
-        this.input.keyboard?.on('keydown', onKey);
-        this.input.once('pointerdown', onPointer);
-
-        // ESC untuk batal.
-        const onEsc = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                button.setText(this.inputManager.getBinding(action)[0] ?? '-');
-                button.setColor('#2563eb');
-                this.input.keyboard?.off('keydown', onEsc);
-                this.input.keyboard?.off('keydown', onKey);
-                this.input.off('pointerdown', onPointer);
+            // ESC membatalkan rebind dan tidak pernah dijadikan binding.
+            if (event.key === 'Escape')
+            {
+                button.setText(bindingSebelumnya);
+                button.setColor('#f8fafc');
+                this.stopListening();
+                return;
             }
+
+            this.finishRebind(action, button, event.key);
+            this.stopListening();
         };
-        this.input.keyboard?.on('keydown', onEsc);
+
+        this.rebindKeyHandler = onKey;
+        this.input.keyboard?.on('keydown', onKey);
+    }
+
+    /** Melepas listener keyboard untuk rebind yang sedang berjalan. */
+    private stopListening(): void
+    {
+        if (this.rebindKeyHandler)
+        {
+            this.input.keyboard?.off('keydown', this.rebindKeyHandler);
+            this.rebindKeyHandler = null;
+        }
     }
 
     /** Selesai rebind: simpan binding baru dan perbarui tampilan. */
@@ -216,37 +235,50 @@ export class Settings extends Scene
         }
     }
 
-    /** Normalisasi nama tombol agar sesuai dengan Phaser KeyboardPlugin.addKey. */
+    /**
+     * Normalisasi KeyboardEvent.key ke nama tombol Phaser KeyboardPlugin.addKey.
+     * Mouse dikecualikan (klik dipakai untuk membuka mode listening), dan ESC
+     * dikecualikan (dipakai untuk batal dan menu pause).
+     */
     private normalizeKeyName(key: string): string | null
     {
+        // Petakan nilai event.key khusus ke nama tombol Phaser.
+        const specialKeys: Record<string, string> = {
+            'ARROWUP': 'UP',
+            'ARROWDOWN': 'DOWN',
+            'ARROWLEFT': 'LEFT',
+            'ARROWRIGHT': 'RIGHT',
+            ' ': 'SPACE',
+            'CONTROL': 'CTRL'
+        };
+
         const upper = key.toUpperCase();
+        const name = specialKeys[upper] ?? upper;
 
-        // Tombol mouse.
-        if (upper === 'MOUSELEFT') return 'MOUSE_LEFT';
-        if (upper === 'MOUSERIGHT') return 'MOUSE_RIGHT';
+        // ESC tidak boleh diikat ke action apa pun.
+        if (name === 'ESC' || name === 'ESCAPE') return null;
 
-        // Tombol tungkat A-Z, 0-9, F1-F12, arah, dll.
+        // Tombol tunggal A-Z, 0-9, F1-F12, arah, dll.
         const validKeys = [
             'A','B','C','D','E','F','G','H','I','J','K','L','M',
             'N','O','P','Q','R','S','T','U','V','W','X','Y','Z',
             '0','1','2','3','4','5','6','7','8','9',
             'F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
             'UP','DOWN','LEFT','RIGHT',
-            'SPACE','ESC','ENTER','TAB','SHIFT','CTRL','ALT',
-            'MOUSE_LEFT','MOUSE_RIGHT'
+            'SPACE','ENTER','TAB','SHIFT','CTRL','ALT'
         ];
 
-        return validKeys.includes(upper) ? upper : null;
+        return validKeys.includes(name) ? name : null;
     }
 
-    /** Membuat section Audio dengan slider volume. */
-    private createAudioSection(): void
+    /** Membuat kolom Audio (tengah) dengan slider volume. */
+    private createAudioColumn(): void
     {
-        const startY = this.centerY + 60;
+        const startY = this.centerY - 180;
 
         new TranslatedText(
             this,
-            this.centerX,
+            this.colCenterX,
             startY,
             'settings.section.audio',
             undefined,
@@ -260,18 +292,18 @@ export class Settings extends Scene
         ];
 
         sliders.forEach((slider, index) => {
-            const y = startY + 40 + index * 50;
-            this.createVolumeSlider(slider.labelKey, slider.volumeType, y);
+            const y = startY + 70 + index * 90;
+            this.createVolumeSlider(slider.labelKey, slider.volumeType, y, this.colCenterX);
         });
     }
 
     /** Membuat satu slider volume. */
-    private createVolumeSlider(labelKey: string, volumeType: 'master' | 'music' | 'sfx', y: number): void
+    private createVolumeSlider(labelKey: string, volumeType: 'master' | 'music' | 'sfx', y: number, colX: number): void
     {
-        const labelX = this.centerX - 150;
-        const sliderX = this.centerX;
-        const sliderWidth = 200;
+        const labelX = colX - 180;
+        const sliderWidth = 260;
         const sliderHeight = 8;
+        const sliderX = colX - sliderWidth / 2;
 
         // Label.
         new TranslatedText(
@@ -284,36 +316,41 @@ export class Settings extends Scene
 
         // Nilai persen.
         const valueText = this.add.text(
-            this.centerX + 130, y, '100%',
+            colX + 150, y + 40, '100%',
             { fontFamily: 'Arial', fontSize: 20, color: '#94a3b8' }
         ).setOrigin(0, 0.5);
 
-        // Background slider.
-        this.add.rectangle(
-            sliderX, y, sliderWidth, sliderHeight, 0x334155, 1
-        ).setOrigin(0.5, 0.5);
+        // Background slider (posisi x di tepi kiri, origin 0). Klik di track memindahkan slider.
+        const bgBar = this.add.rectangle(
+            sliderX, y + 40, sliderWidth, sliderHeight, 0x334155, 1
+        ).setOrigin(0, 0.5).setInteractive();
+
+        bgBar.on('pointerdown', (pointer: Input.Pointer) => {
+            updateSlider(pointer.worldX);
+            isDragging = true;
+        });
 
         // Fill slider.
         const fill = this.add.rectangle(
-            sliderX, y, sliderWidth / 2, sliderHeight, 0x22c55e, 1
+            sliderX, y + 40, sliderWidth, sliderHeight, 0x22c55e, 1
         ).setOrigin(0, 0.5);
 
-        // Knob.
+        // Knob (default di tepi kanan = 100%).
         const knob = this.add.circle(
-            sliderX, y, 6, 0xffffff, 1
+            sliderX + sliderWidth, y + 40, 6, 0xffffff, 1
         ).setOrigin(0.5, 0.5).setInteractive({ useHandCursor: true });
 
         // Interaksi slider.
         let isDragging = false;
 
         const updateSlider = (pointerX: number) => {
-            const relativeX = pointerX - (sliderX - sliderWidth / 2);
+            const relativeX = pointerX - sliderX;
             const pct = Phaser.Math.Clamp(relativeX / sliderWidth, 0, 1);
             const pctInt = Math.round(pct * 100);
 
             // Update visual.
-            fill.width = pct * sliderWidth;
-            knob.x = sliderX - sliderWidth / 2 + pct * sliderWidth;
+            fill.setSize(pct * sliderWidth, sliderHeight);
+            knob.x = sliderX + pct * sliderWidth;
             valueText.setText(`${pctInt}%`);
 
             // Update volume Phaser secara real-time.
@@ -321,15 +358,18 @@ export class Settings extends Scene
             this.setVolume(volumeType, volume);
         };
 
-        knob.on('pointerdown', () => { isDragging = true; });
+        knob.on('pointerdown', (pointer: Input.Pointer) => {
+            updateSlider(pointer.worldX);
+            isDragging = true;
+        });
         this.input.on('pointermove', (pointer: Input.Pointer) => {
-            if (isDragging) updateSlider(pointer.x);
+            if (isDragging) updateSlider(pointer.worldX);
         });
         this.input.on('pointerup', () => {
             if (isDragging) {
                 isDragging = false;
                 // Simpan ke localStorage saat selesai drag.
-                const pct = Phaser.Math.Clamp((knob.x - (sliderX - sliderWidth / 2)) / sliderWidth, 0, 1);
+                const pct = Phaser.Math.Clamp((knob.x - sliderX) / sliderWidth, 0, 1);
                 this.saveVolume(volumeType, Math.round(pct * 100));
             }
         });
@@ -362,14 +402,14 @@ export class Settings extends Scene
         }
     }
 
-    /** Membuat section Language dengan tombol EN dan IND. */
-    private createLanguageSection(): void
+    /** Membuat kolom Language (kanan) dengan tombol EN dan IND. */
+    private createLanguageColumn(): void
     {
-        const startY = this.centerY + 220;
+        const startY = this.centerY - 180;
 
         new TranslatedText(
             this,
-            this.centerX,
+            this.colRightX,
             startY,
             'settings.section.language',
             undefined,
@@ -378,9 +418,9 @@ export class Settings extends Scene
 
         // Tombol EN.
         const btnEn = this.add.text(
-            this.centerX - 80, startY + 40,
+            this.colRightX, startY + 60,
             'EN',
-            { fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
+            { fontFamily: 'Arial Black', fontSize: 36, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btnEn.setInteractive({ useHandCursor: true });
         btnEn.on('pointerdown', () => {
@@ -389,9 +429,9 @@ export class Settings extends Scene
 
         // Tombol IND.
         const btnId = this.add.text(
-            this.centerX + 80, startY + 40,
+            this.colRightX, startY + 120,
             'IND',
-            { fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
+            { fontFamily: 'Arial Black', fontSize: 36, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btnId.setInteractive({ useHandCursor: true });
         btnId.on('pointerdown', () => {
@@ -399,7 +439,7 @@ export class Settings extends Scene
         });
     }
 
-    /** Membuat tombol Back di bagian bawah. */
+    /** Membuat tombol Back di bagian bawah tengah. */
     private createBackButton(): void
     {
         const btn = this.add.text(
@@ -422,9 +462,10 @@ export class Settings extends Scene
         });
     }
 
-    /** Melepas InputManager saat scene berhenti. */
+    /** Melepas InputManager dan listener rebind saat scene berhenti. */
     private handleShutdown(): void
     {
+        this.stopListening();
         this.inputManager.destroy();
     }
-}
+}
