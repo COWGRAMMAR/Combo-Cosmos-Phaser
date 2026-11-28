@@ -133,13 +133,16 @@ export class PowerUpManager
     /** Damage besar ke semua musuh aktif lalu bersihkan seluruh peluru musuh. */
     public useBomb(): void
     {
+        // Batas awal batch skor: semua kill nuke dihitung dengan multiplier akhir.
+        this.scene.events.emit(GameEvents.BOMB_STARTED);
+
         for (let i = 0; i < this.enemies.length; i++)
         {
             const enemy = this.enemies[i];
 
             if (enemy.active)
             {
-                enemy.takeDamage(PlayerConfig.bomb.damage);
+                enemy.takeDamage(PlayerConfig.bomb.damage, 'nuke');
             }
         }
 

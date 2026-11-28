@@ -29,6 +29,7 @@ import { ScoreSystem } from '../systems/ScoreSystem';
 import { SettingsManager } from '../systems/SettingsManager';
 import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { IHudGameSource } from '../systems/IHudGameSource';
+import type { EnemyKilledPayload } from '../types/Combat';
 import type { PowerUpType } from '../types/PowerUpType';
 import { GruntPool } from '../systems/enemy/GruntPool';
 import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
@@ -94,6 +95,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         enemyBulletsCreatedThisFrame: 0,
         enemyBulletsSpawnMs: 0,
         playerHits: 0,
+        totalKills: 0,
         lanes: 0,
         lives: 0,
         gruntsActive: 0,
@@ -132,7 +134,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         }
 
         bullet.deactivate();
-        enemy.takeDamage(bullet.damage);
+        enemy.takeDamage(bullet.damage, 'bullet');
     };
 
     /**
@@ -149,10 +151,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
             return;
         }
 
-        // Semua musuh yang menabrak tetap hancur, tetapi konsekuensinya
-        // dibatasi satu kali per frame agar tumpukan Grunt tidak menghabiskan nyawa.
-        enemy.kill();
-
+        // Konsekuensi kontak dibatasi satu kali per frame. Guard dipasang lebih
+        // awal supaya sisa Grunt yang bertumpuk tidak melukai player setelah
+        // shield pecah akibat ram.
         const frame = this.game.loop.frame;
 
         if (this.lastEnemyContactFrame === frame)
@@ -164,9 +165,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         if (this.effects?.isActive(EffectType.Shield))
         {
+            enemy.takeDamage(PlayerConfig.shield.ramDamage, 'ram');
             this.effects.stop(EffectType.Shield);
             return;
         }
+
+        enemy.despawn('contact');
 
         if (player.isDamageImmune() || player.isDashing())
         {
@@ -182,10 +186,29 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.damagePlayer();
     };
 
-    /** Memunculkan ledakan di posisi musuh yang benar-benar mati. */
-    private readonly handleEnemyKilled = (x: number, y: number): void =>
+    /** Ledakan + skor untuk musuh yang mati karena damage. */
+    private readonly handleEnemyKilled = (payload: EnemyKilledPayload): void =>
+    {
+        this.explosions?.spawn(payload.x, payload.y);
+        this.scoreSystem?.registerKill(payload.tier, payload.source);
+    };
+
+    /** Memunculkan ledakan untuk musuh yang hilang karena kontak badan (tanpa skor). */
+    private readonly handleEnemyDestroyed = (x: number, y: number): void =>
     {
         this.explosions?.spawn(x, y);
+    };
+
+    /** Menandai awal batch nuke agar semua kill memakai multiplier akhir. */
+    private readonly handleBombStarted = (): void =>
+    {
+        this.scoreSystem?.beginBatch();
+    };
+
+    /** Menutup batch nuke dan mencatat skor seluruh kill-nya. */
+    private readonly handleBombUsed = (): void =>
+    {
+        this.scoreSystem?.endBatch();
     };
 
     /** Mendaftarkan scene Game. */
@@ -302,6 +325,15 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.events.off(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
         this.events.on(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
+
+        this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
+        this.events.on(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
+
+        this.events.off(GameEvents.BOMB_STARTED, this.handleBombStarted);
+        this.events.on(GameEvents.BOMB_STARTED, this.handleBombStarted);
+
+        this.events.off(GameEvents.BOMB_USED, this.handleBombUsed);
+        this.events.on(GameEvents.BOMB_USED, this.handleBombUsed);
 
         const resetKey = EnemyTestConfig.enabled && EnemyTestConfig.resetKeyEnabled
             ? EnemyTestConfig.resetKey
@@ -698,6 +730,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         stats.enemyBulletsCreatedThisFrame = enemyBullets.createdThisFrame;
         stats.enemyBulletsSpawnMs = enemyBullets.spawnMsThisFrame;
         stats.playerHits = enemyBullets.playerHitCount;
+        stats.totalKills = this.scoreSystem?.totalKills ?? 0;
         stats.lanes = weapon.laneCount;
         stats.lives = player.lives;
         stats.gruntsActive = this.grunts?.activeCount ?? 0;
@@ -773,6 +806,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHit);
         this.events.off(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
+        this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
+        this.events.off(GameEvents.BOMB_STARTED, this.handleBombStarted);
+        this.events.off(GameEvents.BOMB_USED, this.handleBombUsed);
         this.events.off(GameEvents.POWER_UP_COLLECTED, this.handlePowerUpCollected, this);
         this.events.off(GameEvents.POWER_UP_USED, this.handlePowerUpUsed, this);
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHitScore, this);

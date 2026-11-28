@@ -37,7 +37,7 @@ export class Grunt extends Enemy
             maxHp: GruntConfig.maxHp,
             moveSpeed: GruntConfig.moveSpeed,
             bodyRadius: GruntConfig.bodyRadius
-        });
+        }, GruntConfig.tier);
 
         this.bulletSpawner = bulletSpawner;
         this.target = target;
@@ -76,7 +76,7 @@ export class Grunt extends Enemy
 
         if (this.y > GruntConfig.despawnY)
         {
-            this.die();
+            this.despawn('exited');
             return;
         }
 

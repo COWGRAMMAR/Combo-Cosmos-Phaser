@@ -22,6 +22,8 @@ export class ScoreSystem
 
     // State skor
     private _score: number = 0;
+    /** Total musuh yang dibunuh selama satu run, terhitung dari reset terakhir. */
+    private _totalKills: number = 0;
 
     // Batch mode (untuk nuke)
     private _batchActive: boolean = false;
@@ -43,6 +45,7 @@ export class ScoreSystem
         this._timerMs = 0;
         this._multiplier = 100;
         this._score = 0;
+        this._totalKills = 0;
         this._batchActive = false;
         this._batchKills = [];
         this._hitThisWave = false;
@@ -99,6 +102,10 @@ export class ScoreSystem
     /** Daftarkan kill biasa (di luar batch). */
     public registerKill(tier: EnemyTier, source: DamageSource): void
     {
+        // Dihitung sebelum cabang batch supaya kill nuke yang cuma ditampung
+        // tetap masuk total. Event enemy-killed dijamin emit tepat sekali.
+        this._totalKills += 1;
+
         if (this._batchActive)
         {
             // Di dalam batch: hanya tampung tier-nya
@@ -210,6 +217,12 @@ export class ScoreSystem
     public get score(): number
     {
         return this._score;
+    }
+
+    /** Jumlah musuh yang dibunuh sejak run dimulai. */
+    public get totalKills(): number
+    {
+        return this._totalKills;
     }
 
     public get combo(): number

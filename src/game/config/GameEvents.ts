@@ -1,9 +1,15 @@
 export const GameEvents = {
     ENEMY_KILLED: 'enemy-killed',
+    /** Dipancarkan saat musuh hilang karena kontak badan pemain, bukan karena damage. */
+    ENEMY_DESTROYED: 'enemy-destroyed',
+    /** Dipancarkan saat musuh keluar canvas tanpa mati. */
+    ENEMY_EXITED: 'enemy-exited',
     PLAYER_DIED: 'player-died',
     PLAYER_DAMAGED: 'player-damaged',
     /** Dipancarkan saat peluru musuh benar-benar mengenai pemain. */
     PLAYER_HIT: 'player-hit',
+    /** Dipancarkan sebelum nuke memberi damage massal, sebagai batas awal batch skor. */
+    BOMB_STARTED: 'bomb-started',
     /** Dipancarkan setelah bom membersihkan layar. */
     BOMB_USED: 'bomb-used',
     SCORE_CHANGED: 'score-changed',

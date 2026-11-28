@@ -15,6 +15,7 @@ export interface DebugStats
     enemyBulletsCreatedThisFrame: number;
     enemyBulletsSpawnMs: number;
     playerHits: number;
+    totalKills: number;
     lanes: number;
     lives: number;
     gruntsActive: number;
@@ -88,6 +89,7 @@ export class DebugOverlay
             `peluru musuh : ${stats.enemyBulletsActive} aktif / max ${stats.enemyBulletsMax} / overflow ${stats.enemyBulletsOverflow}\n` +
             `total dibuat : ${stats.enemyBulletsTotalCreated} / frame ${stats.enemyBulletsCreatedThisFrame} / spawn ${stats.enemyBulletsSpawnMs.toFixed(2)} ms\n` +
             `grunt        : ${stats.gruntsActive} aktif / overflow ${stats.gruntsOverflow} | skenario ${stats.gruntScenario}\n` +
+            `musuh mati  : ${stats.totalKills} sejak start run\n` +
             `pemain kena : ${stats.playerHits} | nyawa ${stats.lives} | ${status}`;
     }
 
