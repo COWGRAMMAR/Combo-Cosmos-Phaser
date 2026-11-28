@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { DEFAULT_INPUT_BINDINGS } from '../config/InputBindings';
 import type { InputBindingMap } from '../config/InputBindings';
+import { GameEvents } from '../config/GameEvents';
+import type { KeybindsChangedPayload } from './SettingsManager';
 import { InputAction } from '../types/InputAction';
 import type { IInputSource } from '../types/IInputSource';
 
@@ -17,6 +19,8 @@ interface KeyUsage
 export class InputManager implements IInputSource
 {
     private readonly keyboard: Phaser.Input.Keyboard.KeyboardPlugin;
+    private readonly eventEmitter: Phaser.Events.EventEmitter;
+    private readonly onKeybindsChanged: (payload: KeybindsChangedPayload) => void;
     private readonly keysByAction = new Map<InputAction, Phaser.Input.Keyboard.Key[]>();
     private readonly currentBindings = new Map<InputAction, readonly string[]>();
     private readonly keyUsage = new Map<number, KeyUsage>();
@@ -33,6 +37,14 @@ export class InputManager implements IInputSource
         }
 
         this.keyboard = keyboard;
+        this.eventEmitter = scene.game.events;
+        this.onKeybindsChanged = (payload: KeybindsChangedPayload): void => {
+            if (!this.destroyed)
+            {
+                this.rebind(payload.action, payload.keys);
+            }
+        };
+        this.eventEmitter.on(GameEvents.KEYBINDS_CHANGED, this.onKeybindsChanged);
 
         for (const action of Object.values(InputAction) as InputAction[])
         {
@@ -115,6 +127,8 @@ export class InputManager implements IInputSource
         {
             return;
         }
+
+        this.eventEmitter.off(GameEvents.KEYBINDS_CHANGED, this.onKeybindsChanged);
 
         for (const action of Object.values(InputAction) as InputAction[])
         {
