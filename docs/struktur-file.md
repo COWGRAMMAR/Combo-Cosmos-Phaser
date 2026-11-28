@@ -1,14 +1,14 @@
 # Struktur File — Combo-Cosmos-Phaser
 
-- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 2 item, jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** selesai
-- **Tanggal:** 2026-11-20
+- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 2 item, jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** + storage layer (Tahap 1 save system) selesai
+- **Tanggal:** 2026-11-27
 - **Scope dokumen:** **hanya struktur folder/file**. Rencana class, field, method, dan urutan implementasi ada di `plans/2#-entities-class.md`. Rencana porting arsitektur ada di `plans/1#-bullet-hell-porting.md`. Kontrak bullet system ada di `docs/bullet-system.md`.
 
 Dokumen ini adalah **sumber kebenaran struktur file**. Jika isinya berbeda dengan kondisi repo, struktur dianggap belum selesai dikerjakan.
 
 ---
 
-## 1. Struktur Folder Saat Ini (verified 2026-11-20)
+## 1. Struktur Folder Saat Ini (verified 2026-11-27)
 
 ```
 Combo-Cosmos-Phaser/
@@ -28,6 +28,17 @@ Combo-Cosmos-Phaser/
 │  ├─ 1#-bullet-hell-porting.md   # (existing)
 │  ├─ 2#-entities-class.md        # rencana class Player & Enemy
 │  ├─ 8#-language-foundation.md   # plan fondasi bahasa (ACC 2026-11-20)
+│  ├─ 9#-combo-score-spec.md      # spesifikasi combo & skor
+│  ├─ 10#-hud-left-score-dash.md  # desain panel kiri HUD (skor, combo, dash)
+│  ├─ save-system/                # plan save/persistence, dipecah per tahap
+│  │  ├─ save-system-plan.md      # plan induk: keputusan final, layer, diagram, daftar tahap
+│  │  ├─ 1#-storage-layer.md      # tahap 1: storage layer generik + probe + storageProblem
+│  │  ├─ 2#-validator-dan-profile-service.md  # tahap 2: validator profile + profile service
+│  │  ├─ 3#-run-service.md        # tahap 3a: run service (snapshot, validasi, consume)
+│  │  ├─ 4#-trigger-run.md        # tahap 3b: trigger checkpoint/kalah/lanjut (NUNGGU wave)
+│  │  ├─ 5#-api-flow-menu.md      # tahap 4: API flow menu (bootState, hasValidRun, saran backup)
+│  │  ├─ 6#-integrasi-settings.md # tahap 5: integrasi menu setting (NUNGGU PR teman)
+│  │  └─ 7#-backup-profil.md      # tahap 6: export/import profil (BACKLOG)
 │  └─ enemy/
 │     ├─ Ide Enemy.md             # desain pola gerak & serangan enemy
 │     └─ Placeholder Enemy.md     # spesifikasi visual placeholder
@@ -47,7 +58,7 @@ Combo-Cosmos-Phaser/
    └─ game/
       ├─ main.ts                  # Phaser GameConfig
       ├─ config/
-      │  ├─ PlayerConfig.ts       # hp, hitbox, nyawa, weapon, shockwave, atk speed, shield, laser, dash, bomb
+      │  ├─ PlayerConfig.ts       # hp, hitbox, nyawa, weapon, shockwave, atk speed, shield, laser, dash, nuke
       │  ├─ EnemyConfig.ts        # hp musuh, hit flash, ledakan, bullet (speed/radius/pool/margin/lifetime)
       │  ├─ GruntConfig.ts        # hp/radius/despawn/pool + senjata & parameter pola Single/Wall/Stream + rain (termasuk spawnX override)
       │  ├─ EnemyTestConfig.ts    # skenario tes Grunt (single/wall/stream/rain) + reset key opsional
@@ -146,6 +157,11 @@ Combo-Cosmos-Phaser/
       │  ├─ PowerUpSlotBox.ts     # komponen satu kotak slot buff
       │  ├─ ActiveBuffRow.ts      # komponen satu baris durasi buff aktif
       │  └─ TranslatedText.ts     # Text yang menyimpan key + params dan refresh saat bahasa berubah
+      ├─ services/
+      │  └─ storage/              # storage layer generik (Tahap 1 save system, tanpa Phaser)
+      │     ├─ StorageKeys.ts     # konstanta key/sufiks/sentinel probe + helper backupKeyFor (murni)
+      │     ├─ StorageResult.ts   # union hasil read: ok (unknown) / empty / corrupt (raw)
+      │     └─ StorageLayer.ts    # read/write/remove/copyRawToBackup + flag storageProblem + probe
       ├─ types/
       │  ├─ Team.ts               # enum Team
       │  ├─ PowerUpType.ts        # enum tipe power-up (vocabulary lintas layer, dipakai config & systems)
@@ -182,7 +198,7 @@ src/game/
 ├─ ui/
 │  └─ CooldownIndicator.ts
 ├─ services/
-│  └─ ProfileService.ts
+│  └─ ProfileService.ts      # tahap 2 save system (memakai storage layer di bagian 1)
 └─ utils/
    └─ math.ts
 ```

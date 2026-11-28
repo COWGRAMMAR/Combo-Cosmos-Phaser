@@ -67,7 +67,7 @@ export class PowerUpManager
         this.activeBuffManager = activeBuffManager;
 
         this.registerBuffs();
-        this.scene.events.on('nuke-used', () => this.useBomb());
+        this.scene.events.on(GameEvents.NUKE_USED, () => this.useNuke());
     }
 
     /** Daftarkan semua kelas buff ke registry. */
@@ -84,6 +84,7 @@ export class PowerUpManager
     /** Map enum lama PowerUpType ke PowerUpBuffType baru. */
     private mapToBuffType(kind: PowerUpType): PowerUpBuffType
     {
+        // Kedua enum kini memakai nilai string identik, jadi sisa tipe jatuh ke cast 1:1.
         switch (kind)
         {
             case PowerUpType.Lane:
@@ -94,8 +95,6 @@ export class PowerUpManager
                 return PowerUpBuffType.Shield;
             case PowerUpType.Laser:
                 return PowerUpBuffType.Laser;
-            case PowerUpType.Bomb:
-                return PowerUpBuffType.Nuke;
             case PowerUpType.Life:
                 return PowerUpBuffType.Life;
             default:
@@ -131,7 +130,7 @@ export class PowerUpManager
     }
 
     /** Damage besar ke semua musuh aktif lalu bersihkan seluruh peluru musuh. */
-    public useBomb(): void
+    public useNuke(): void
     {
         for (let i = 0; i < this.enemies.length; i++)
         {
@@ -139,13 +138,13 @@ export class PowerUpManager
 
             if (enemy.active)
             {
-                enemy.takeDamage(PlayerConfig.bomb.damage);
+                enemy.takeDamage(PlayerConfig.nuke.damage);
             }
         }
 
         this.enemyBullets.clearAll();
 
-        this.scene.events.emit(GameEvents.BOMB_USED);
+        // NukeBuff sudah memancarkan trigger 'nuke-used'; emit ulang di sini akan memicu rekursi tak berujung.
     }
 
     /** Mengembalikan registry tipe buff ke instance kelas buff. */

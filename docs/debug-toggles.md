@@ -20,7 +20,7 @@ Untuk urutan uji Grunt memakai tombol-tombol ini, lihat `docs/panduan-uji-grunt.
 | `X`    | `powerUp(AtkSpeed)`    | Masukkan AtkSpeed ke slot inventory | Ya — tekan `1`/`2`/`3` |
 | `C`    | `powerUp(Shield)`      | Masukkan Shield ke slot inventory | Ya — tekan `1`/`2`/`3` |
 | `V`    | `powerUp(Laser)`       | Masukkan Laser ke slot inventory | Ya — tekan `1`/`2`/`3` |
-| `B`    | `powerUp(Bomb)`        | Masukkan Nuke/Bomb ke slot inventory | Ya — tekan `1`/`2`/`3` |
+| `B`    | `powerUp(Nuke)`        | Masukkan Nuke ke slot inventory | Ya — tekan `1`/`2`/`3` |
 | `N`    | `powerUp(Life)`        | Tambah 1 nyawa langsung | Tidak |
 
 Tombol debug **selalu aktif** selama scene `Game` berjalan. Tidak ada flag on/off untuk `DebugTools` itu sendiri.
@@ -121,7 +121,7 @@ Setelah masuk slot, tekan `1`/`2`/`3` untuk memakai, atau tahan `E` lalu tekan `
 - **X — AtkSpeed**: cooldown tembak dikalikan turun (fire rate naik) untuk durasi tertentu.
 - **C — Shield**: lingkaran pelindung di sekitar pemain; menyerap hit.
 - **V — Laser**: menembak beam terus-menerus; tembakan biasa diblokir selama aktif.
-- **B — Nuke**: saat dipakai, damage besar ke semua musuh aktif dan seluruh peluru musuh dibersihkan (`PowerUpManager.useBomb()`).
+- **B — Nuke**: saat dipakai, damage besar ke semua musuh aktif dan seluruh peluru musuh dibersihkan (`PowerUpManager.useNuke()`).
 
 ---
 

@@ -4,8 +4,8 @@ export const GameEvents = {
     PLAYER_DAMAGED: 'player-damaged',
     /** Dipancarkan saat peluru musuh benar-benar mengenai pemain. */
     PLAYER_HIT: 'player-hit',
-    /** Dipancarkan setelah bom membersihkan layar. */
-    BOMB_USED: 'bomb-used',
+    /** Dipancarkan NukeBuff saat dipakai; memicu PowerUpManager membersihkan layar. */
+    NUKE_USED: 'nuke-used',
     SCORE_CHANGED: 'score-changed',
     COMBO_CHANGED: 'combo-changed',
     GAME_OVER: 'game-over',

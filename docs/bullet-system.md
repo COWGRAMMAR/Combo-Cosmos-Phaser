@@ -40,7 +40,7 @@ Peta ringkas; struktur lengkap ada di `docs/struktur-file.md`.
 ```
 src/game/
 ├─ config/
-│  ├─ PlayerConfig.ts        # hp, hitbox, nyawa, weapon, shockwave, atk speed, shield, laser, dash, bomb
+│  ├─ PlayerConfig.ts        # hp, hitbox, nyawa, weapon, shockwave, atk speed, shield, laser, dash, nuke
 │  ├─ EnemyConfig.ts         # hp musuh, hit flash, ledakan, bullet (speed, radius, pool, margin, lifetime)
 │  ├─ GruntConfig.ts         # parameter Grunt: senjata, pola single/wall/stream, rain
 │  ├─ EnemyTestConfig.ts     # skenario tes Grunt + tombol reset
@@ -230,7 +230,7 @@ Helper yang sudah dipakai: `Phaser.Math.Distance.Squared` (tanpa `sqrt`), perban
 | `player-hit` | `EnemyBulletManager` → callback → `Game` emit | aktif |
 | `player-damaged` | `Game` setelah nyawa berkurang | aktif, payload `{ lives }` |
 | `player-died` / `game-over` | `Game` saat nyawa habis | aktif |
-| `bomb-used` | `PowerUpManager.useBomb()` | aktif |
+| `nuke-used` | `PowerUpManager.useNuke()` | aktif |
 | `enemy-killed` | `Enemy.onDeath()` | aktif — payload `(x, y)`, memicu ledakan di `Game` |
 | `score-changed`, `combo-changed` | `config/GameEvents.ts` | belum dipakai (menunggu score/combo) |
 

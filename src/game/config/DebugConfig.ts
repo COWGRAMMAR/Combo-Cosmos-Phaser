@@ -32,7 +32,7 @@ export const DebugConfig = {
             { type: PowerUpType.AtkSpeed, key: 'X' },
             { type: PowerUpType.Shield, key: 'C' },
             { type: PowerUpType.Laser, key: 'V' },
-            { type: PowerUpType.Bomb, key: 'B' },
+            { type: PowerUpType.Nuke, key: 'B' },
             { type: PowerUpType.Life, key: 'N' }
         ]
     },

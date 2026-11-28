@@ -8,7 +8,7 @@ import type { ITargetPosition } from '../../types/ITargetPosition';
 
 /**
  * Pool Grunt yang diisi di awal dan dipakai ulang lewat spawn().
- * Group-nya dipakai bersama oleh overlap peluru pemain, laser, dan bom.
+ * Group-nya dipakai bersama oleh overlap peluru pemain, laser, dan nuke.
  */
 export class GruntPool
 {
