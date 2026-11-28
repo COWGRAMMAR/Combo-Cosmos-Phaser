@@ -2,10 +2,16 @@ import * as Phaser from 'phaser';
 import { Scene, GameObjects, Input } from 'phaser';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
+import { SettingsManager } from '../systems/SettingsManager';
 import { InputAction } from '../types/InputAction';
 import { TranslatedText } from '../ui/TranslatedText';
+import { GameEvents } from '../config/GameEvents';
+import { REBINDABLE_ACTIONS } from '../config/InputBindings';
+import { LanguageConfig } from '../config/language/LanguageConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
 import { computeFit } from '../utils/computeFit';
+import { normalizeKeyName } from '../utils/normalizeKeyName';
+import type { VolumeType } from '../config/SettingsConfig';
 
 /**
  * Scene pengaturan game dengan tiga kolom: Keybinds, Audio, dan Language.
@@ -15,6 +21,9 @@ export class Settings extends Scene
 {
     private inputManager!: InputManager;
     private rebindKeyHandler: ((event: KeyboardEvent) => void) | null = null;
+    private btnEn: GameObjects.Text | null = null;
+    private btnId: GameObjects.Text | null = null;
+    private readonly onLanguageChanged = (): void => this.refreshLanguageButtons();
     private centerX: number = 0;
     private centerY: number = 0;
 
@@ -49,19 +58,21 @@ export class Settings extends Scene
         this.colCenterX = this.centerX;
         this.colRightX = this.centerX + colGap;
 
-        // Inisialisasi InputManager untuk membaca dan mengubah keybind.
-        this.inputManager = new InputManager(this);
+        // Inisialisasi InputManager memakai binding tersimpan.
+        this.inputManager = new InputManager(this, SettingsManager.getInstance().getBindings());
 
         // Setup kamera eksplisit: handle kasus scale.width/height = 0 saat launch dari scene paused.
         this.setupCamera();
 
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
+        this.game.events.on(GameEvents.LANGUAGE_CHANGED, this.onLanguageChanged);
 
         this.createBackground();
         this.createTitle();
         this.createKeybindsColumn();
         this.createAudioColumn();
         this.createLanguageColumn();
+        this.createResetButton();
         this.createBackButton();
     }
 
@@ -131,20 +142,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial', fontSize: 30, color: '#94a3b8' }
         ).setOrigin(0.5);
 
-        // Daftar action yang bisa di-rebind (kecuali Pause dan DiscardModifier).
-        const rebindableActions: InputAction[] = [
-            InputAction.MoveUp,
-            InputAction.MoveDown,
-            InputAction.MoveLeft,
-            InputAction.MoveRight,
-            InputAction.Fire,
-            InputAction.Dash,
-            InputAction.Slot1,
-            InputAction.Slot2,
-            InputAction.Slot3
-        ];
-
-        rebindableActions.forEach((action, index) => {
+        REBINDABLE_ACTIONS.forEach((action, index) => {
             const y = startY + 40 + index * 42;
             this.createKeybindRow(action, y, this.colLeftX);
         });
@@ -225,50 +223,14 @@ export class Settings extends Scene
     /** Selesai rebind: simpan binding baru dan perbarui tampilan. */
     private finishRebind(action: InputAction, button: GameObjects.Text, newKey: string): void
     {
-        const keyName = this.normalizeKeyName(newKey);
+        const keyName = normalizeKeyName(newKey);
 
         if (keyName)
         {
-            this.inputManager.rebind(action, [keyName]);
+            SettingsManager.getInstance().setBinding(action, [keyName]);
             button.setText(keyName);
             button.setColor('#f8fafc');
         }
-    }
-
-    /**
-     * Normalisasi KeyboardEvent.key ke nama tombol Phaser KeyboardPlugin.addKey.
-     * Mouse dikecualikan (klik dipakai untuk membuka mode listening), dan ESC
-     * dikecualikan (dipakai untuk batal dan menu pause).
-     */
-    private normalizeKeyName(key: string): string | null
-    {
-        // Petakan nilai event.key khusus ke nama tombol Phaser.
-        const specialKeys: Record<string, string> = {
-            'ARROWUP': 'UP',
-            'ARROWDOWN': 'DOWN',
-            'ARROWLEFT': 'LEFT',
-            'ARROWRIGHT': 'RIGHT',
-            ' ': 'SPACE',
-            'CONTROL': 'CTRL'
-        };
-
-        const upper = key.toUpperCase();
-        const name = specialKeys[upper] ?? upper;
-
-        // ESC tidak boleh diikat ke action apa pun.
-        if (name === 'ESC' || name === 'ESCAPE') return null;
-
-        // Tombol tunggal A-Z, 0-9, F1-F12, arah, dll.
-        const validKeys = [
-            'A','B','C','D','E','F','G','H','I','J','K','L','M',
-            'N','O','P','Q','R','S','T','U','V','W','X','Y','Z',
-            '0','1','2','3','4','5','6','7','8','9',
-            'F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12',
-            'UP','DOWN','LEFT','RIGHT',
-            'SPACE','ENTER','TAB','SHIFT','CTRL','ALT'
-        ];
-
-        return validKeys.includes(name) ? name : null;
     }
 
     /** Membuat kolom Audio (tengah) dengan slider volume. */
@@ -298,12 +260,13 @@ export class Settings extends Scene
     }
 
     /** Membuat satu slider volume. */
-    private createVolumeSlider(labelKey: string, volumeType: 'master' | 'music' | 'sfx', y: number, colX: number): void
+    private createVolumeSlider(labelKey: string, volumeType: VolumeType, y: number, colX: number): void
     {
         const labelX = colX - 180;
         const sliderWidth = 260;
         const sliderHeight = 8;
         const sliderX = colX - sliderWidth / 2;
+        const initialPct = SettingsManager.getInstance().getVolume(volumeType);
 
         // Label.
         new TranslatedText(
@@ -316,7 +279,7 @@ export class Settings extends Scene
 
         // Nilai persen.
         const valueText = this.add.text(
-            colX + 150, y + 40, '100%',
+            colX + 150, y + 40, `${initialPct}%`,
             { fontFamily: 'Arial', fontSize: 20, color: '#94a3b8' }
         ).setOrigin(0, 0.5);
 
@@ -332,12 +295,12 @@ export class Settings extends Scene
 
         // Fill slider.
         const fill = this.add.rectangle(
-            sliderX, y + 40, sliderWidth, sliderHeight, 0x22c55e, 1
+            sliderX, y + 40, (initialPct / 100) * sliderWidth, sliderHeight, 0x22c55e, 1
         ).setOrigin(0, 0.5);
 
-        // Knob (default di tepi kanan = 100%).
+        // Knob mengikuti nilai tersimpan.
         const knob = this.add.circle(
-            sliderX + sliderWidth, y + 40, 6, 0xffffff, 1
+            sliderX + (initialPct / 100) * sliderWidth, y + 40, 6, 0xffffff, 1
         ).setOrigin(0.5, 0.5).setInteractive({ useHandCursor: true });
 
         // Interaksi slider.
@@ -375,31 +338,20 @@ export class Settings extends Scene
         });
     }
 
-    /** Atur volume Phaser untuk tipe tertentu. */
-    private setVolume(type: 'master' | 'music' | 'sfx', volume: number): void
+    /** Terapkan volume ke Phaser saat drag berjalan. */
+    private setVolume(type: VolumeType, volume: number): void
     {
         if (type === 'master')
         {
             this.sound.volume = volume;
         }
-        // Music dan SFX diatur melalui volume individual saat diputar;
-        // untuk sekarang, master volume dijadikan referensi utama.
+        // Music dan SFX belum punya suara yang diputar terpisah.
     }
 
-    /** Simpan volume ke localStorage. */
-    private saveVolume(type: 'master' | 'music' | 'sfx', pct: number): void
+    /** Simpan volume lewat store saat drag selesai. */
+    private saveVolume(type: VolumeType, pct: number): void
     {
-        try
-        {
-            const stored = window.localStorage.getItem('combo-cosmos.settings.volume');
-            const volumes = stored ? JSON.parse(stored) : {};
-            volumes[type] = pct;
-            window.localStorage.setItem('combo-cosmos.settings.volume', JSON.stringify(volumes));
-        }
-        catch
-        {
-            // Gagal simpan localStorage tidak boleh mematikan game.
-        }
+        SettingsManager.getInstance().setVolume(type, pct);
     }
 
     /** Membuat kolom Language (kanan) dengan tombol EN dan IND. */
@@ -426,6 +378,7 @@ export class Settings extends Scene
         btnEn.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('en');
         });
+        this.btnEn = btnEn;
 
         // Tombol IND.
         const btnId = this.add.text(
@@ -436,6 +389,39 @@ export class Settings extends Scene
         btnId.setInteractive({ useHandCursor: true });
         btnId.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('id');
+        });
+        this.btnId = btnId;
+
+        this.refreshLanguageButtons();
+    }
+
+    /** Menandai tombol bahasa yang aktif. */
+    private refreshLanguageButtons(): void
+    {
+        if (this.btnEn === null || this.btnId === null)
+        {
+            return;
+        }
+
+        const active = LanguageManager.getInstance().getLanguage();
+        this.btnEn.setColor(active === 'en' ? '#22c55e' : '#94a3b8');
+        this.btnId.setColor(active === 'id' ? '#22c55e' : '#94a3b8');
+    }
+
+    /** Membuat tombol Reset di atas tombol Back. */
+    private createResetButton(): void
+    {
+        const btn = this.add.text(
+            this.centerX, this.centerY + 260,
+            'Reset',
+            { fontFamily: 'Arial Black', fontSize: 28, color: '#f8fafc', stroke: '#000000', strokeThickness: 4 }
+        ).setOrigin(0.5);
+        btn.setInteractive({ useHandCursor: true });
+
+        btn.on('pointerdown', () => {
+            SettingsManager.getInstance().resetAll();
+            LanguageManager.getInstance().setLanguage(LanguageConfig.defaultLanguage);
+            this.scene.restart({ caller: this.callerScene });
         });
     }
 
@@ -462,10 +448,11 @@ export class Settings extends Scene
         });
     }
 
-    /** Melepas InputManager dan listener rebind saat scene berhenti. */
+    /** Melepas listener dan InputManager saat scene berhenti. */
     private handleShutdown(): void
     {
         this.stopListening();
+        this.game.events.off(GameEvents.LANGUAGE_CHANGED, this.onLanguageChanged);
         this.inputManager.destroy();
     }
 }
