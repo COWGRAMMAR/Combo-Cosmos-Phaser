@@ -10,7 +10,7 @@ Keputusan berikut mengikat semua tahap dan menggantikan angka/asumsi dari sessio
 4. **slotCount dari config**, bukan hardcode: `PowerUpConfig.item.slotCount` = 3.
 5. **Batas stack dari config:** `PowerUpConfig.item.maxStackPerSlot` → `atk-speed` 3, `shield` 2, `laser` 2, `nuke` 1.
 6. **Config file otoritatif.** Jangan menyalin angka dari session log `AGENTS.md` (mis. nilai spawn/movement sudah berubah).
-7. **Bahasa: final Opsi B.** Bahasa pindah ke `profile.settings.language`; `LanguageManager` jadi eksekutor tanpa akses `localStorage`. Pra-profile selalu `'en'`, key lama `combo-cosmos.language` dibaca tidak sama sekali lalu dihapus saat profile dibuat. Detail kontrak di [6#-integrasi-settings.md](./6#-integrasi-settings.md), subbagian "Keputusan final — Bahasa".
+7. **Bahasa: final Opsi B.** Bahasa pindah ke `profile.settings.language`; `LanguageManager` jadi eksekutor tanpa akses `localStorage`. Pra-profile selalu `'en'`; key lama `combo-cosmos.language` tidak dibaca, tidak ditulis, dan tidak dihapus — dibiarkan mati. Detail kontrak di [6#-integrasi-settings.md](./6#-integrasi-settings.md), subbagian "Keputusan final — Bahasa".
 8. **Kondisi kode saat ini:** belum ada `WaveManager`/nomor wave (tahap trigger-run tetap NUNGGU); `Boot.ts`, `MainMenu.ts`, `GameOver.ts`, dan `ScoreSystem` sudah ada; folder `src/game/services/` belum ada dan akan dibuat; `docs/struktur-file.md` wajib diperbarui setiap file baru dibuat.
 
 ### File per tahap
@@ -18,11 +18,11 @@ Keputusan berikut mengikat semua tahap dan menggantikan angka/asumsi dari sessio
 | Tahap | File | Status |
 |---|---|---|
 | 1 | [1#-storage-layer.md](./1#-storage-layer.md) | SELESAI |
-| 2 | [2#-validator-dan-profile-service.md](./2#-validator-dan-profile-service.md) | Bisa sekarang (settings placeholder) |
+| 2 | [2#-validator-dan-profile-service.md](./2#-validator-dan-profile-service.md) | SELESAI (2026-11-28) |
 | 3a | [3#-run-service.md](./3#-run-service.md) | Bisa, cek ID power-up |
 | 3b | [4#-trigger-run.md](./4#-trigger-run.md) | NUNGGU sistem musuh |
 | 4 | [5#-api-flow-menu.md](./5#-api-flow-menu.md) | Logic bisa, wiring UI nunggu |
-| 5 | [6#-integrasi-settings.md](./6#-integrasi-settings.md) | NUNGGU PR menu setting |
+| 5 | [6#-integrasi-settings.md](./6#-integrasi-settings.md) | PR masuk; integrasi menyusul |
 | 6 | [7#-backup-profil.md](./7#-backup-profil.md) | BACKLOG |
 
 ## 1. Ringkasan keputusan
@@ -41,11 +41,11 @@ Keputusan berikut mengikat semua tahap dan menggantikan angka/asumsi dari sessio
 - Tambah field baru tidak perlu bump version (default mengisi).
 - Flag `storageProblem` menyala kalau probe saat boot gagal atau ada write/remove yang gagal.
 
-**Settings** (menunggu menu teman)
+**Settings** (menu teman sudah masuk 2026-11-28; integrasi menyusul)
 - Default di satu tempat, tipe diturunkan dari default, tiap setting punya satu aturan validasi dengan fallback default.
-- Keybind pakai `event.code` (string). Resolusi berupa preset.
-- Semua perubahan lewat satu fungsi `updateSettings`; menu tidak menyentuh localStorage. Setting otomatis tersimpan tanpa konfirmasi (slider: tulis saat dilepas; keybind: tulis setelah binding selesai).
-- `language` disimpan di `settings`; pra-profile selalu `'en'`, key lama `combo-cosmos.language` dihapus saat profile dibuat (lihat [6#-integrasi-settings.md](./6#-integrasi-settings.md)).
+- Keybind pakai nama tombol Phaser (`UP`, `ONE`, `SPACE`, ...) hasil `normalizeKeyName`; `event.code` rencana jangka panjang. Resolusi deferred (scale saat ini `Scale.RESIZE`).
+- Semua perubahan lewat satu fungsi `updateSettings`; menu tidak menyentuh localStorage. Setting otomatis tersimpan tanpa konfirmasi (slider: tulis sekali saat dilepas; keybind: tulis setelah binding selesai). Sampai Tahap 2, `SettingsManager` masih menyimpan dua key `combo-cosmos.settings.*` untuk sementara.
+- `language` disimpan di `settings`; pra-profile selalu `'en'`, key lama `combo-cosmos.language` tidak dibaca/ditulis/dihapus, dibiarkan mati (lihat [6#-integrasi-settings.md](./6#-integrasi-settings.md)).
 - Reset settings = mengganti field `settings` saja dengan default lewat fungsi yang sama, tidak menyentuh nama/highscore.
 
 **Run state**
@@ -152,11 +152,11 @@ flowchart TD
 | Tahap | Isi | Status | Dependensi |
 |---|---|---|---|
 | 1 | Storage layer generik + flag storageProblem + probe | SELESAI (2026-11-27) | Tidak ada |
-| 2 | Validator profile + profile service (memori, nama, highscore, deleteProfile) | Bisa sekarang (settings placeholder) | Tahap 1 |
+| 2 | Validator profile + profile service (memori, nama, highscore, deleteProfile) | SELESAI (2026-11-28) | Tahap 1 |
 | 3a | Run service: simpan, baca, validasi, hapus | Bisa, cek dulu ID power-up | Tahap 1, `PowerUpBuffType` + `PowerUpConfig.item` |
 | 3b | Trigger: checkpoint saat wave clear, kalah, Lanjut/Baru | Nunggu | Definisi "wave clear" (sistem musuh teman), tahap 3a |
 | 4 | API flow menu untuk UI (boot state, hasValidRun, warning, saran backup) | Logic bisa, wiring UI nunggu | Tahap 2, 3a, menu UI teman |
-| 5 | Integrasi settings | Nunggu | PR menu setting teman |
+| 5 | Integrasi settings | PR masuk; integrasi menyusul | Tahap 2, PR menu setting (sudah masuk) |
 | 6 | Export / import | Backlog | Tahap 2 |
 
 ## 4. Prompt per tahap
@@ -175,6 +175,6 @@ Rincian tiap tahap sudah dipindah ke file terpisah:
 - Profile di localStorage dengan version tidak dikenal diperlakukan seperti corrupt (backup mentah lalu mulai baru). Ini turunan dari keputusan "tanpa migrasi, project tidak dikembangkan lagi", belum diputuskan eksplisit.
 - Flag `storageProblem` bersifat sticky selama sesi (tidak turun lagi walau write berikutnya berhasil).
 - Definisi "wave clear" (musuh kroco keluar map dihitung atau tidak) nunggu diskusi dengan teman pemegang sistem musuh.
-- Isi final settings nunggu menu dari teman.
+- Menu sudah masuk; isi final = `language`, `keybinds` (nama Phaser), `volumes`; resolusi deferred.
 
 > Catatan: keputusan bahasa sudah final (Opsi B) — lihat [6#-integrasi-settings.md](./6#-integrasi-settings.md). Bukan lagi asumsi terbuka.

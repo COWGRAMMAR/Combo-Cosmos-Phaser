@@ -316,6 +316,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.debugTools = new DebugTools(this, {
             toggleOverlay: () => this.overlay?.toggle(),
+            setEnabled: (enabled: boolean) => {
+                if ((this.overlay?.isVisible ?? false) !== enabled) this.overlay?.toggle();
+            },
             stress: (count: number) => this.spawnStressBullets(count),
             cycleLanes: () => this.weapon?.cycleLanes(),
             powerUp: (kind: PowerUpType) => this.powerUps?.apply(kind),
@@ -429,7 +432,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.overlay?.update(this.stats);
 
         // Debug skor
-        this.scoreDebug?.update();
+        this.scoreDebug?.update(this.debugTools?.isActive ?? false);
 
         // Prediksi jalur + zona spawn hanya digambar saat overlay debug terlihat.
         this.debugTools?.renderPowerUpPaths(

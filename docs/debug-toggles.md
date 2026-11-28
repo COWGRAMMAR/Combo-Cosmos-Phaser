@@ -1,6 +1,6 @@
 # Debug Toggles — Daftar Tombol Debug
 
-Status: terverifikasi 2026-11-20 terhadap `src/game/systems/DebugTools.ts`.
+Status: terverifikasi 2026-11-28 terhadap `src/game/systems/DebugTools.ts`, `src/game/debug/ScoreDebug.ts`, dan `src/game/config/DebugConfig.ts`.
 Dokumen ini menjawab satu pertanyaan: **tombol apa saja yang bisa dipakai saat game berjalan, dan apa efeknya.**
 Untuk urutan uji Grunt memakai tombol-tombol ini, lihat `docs/panduan-uji-grunt.md`.
 
@@ -10,11 +10,11 @@ Untuk urutan uji Grunt memakai tombol-tombol ini, lihat `docs/panduan-uji-grunt.
 
 | Tombol | Aksi di `DebugActions` | Efek instan | Butuh aksi lanjutan? |
 | ------ | ---------------------- | ----------- | -------------------- |
-| `F1`   | `toggleOverlay`        | Tampilkan / sembunyikan overlay statistik | Tidak |
+| `F1`   | `setEnabled`           | Master toggle: nyalakan/matikan **semua** debug | Tidak |
 | `F2`   | `stress(1000)`         | Hujan 1000 peluru musuh dari atas layar | Tidak |
 | `F3`   | `stress(3000)`         | Hujan 3000 peluru musuh dari atas layar | Tidak |
 | `F4`   | `cycleLanes`           | Putar jumlah jalur tembak pemain 1 → 5 → 1 | Tidak |
-| `8`    | `toggleLanguage`       | Ganti bahasa aktif `en` ⇄ `id` (teks di layar langsung berubah) | Tidak |
+| `EIGHT` (`8`) | `toggleLanguage` | Ganti bahasa aktif `en` ⇄ `id` | Tidak |
 | `R`    | `resetEnemyTest`       | Ulangi skenario tes Grunt dari awal + bersihkan peluru musuh | Tidak |
 | `Z`    | `powerUp(Lane)`        | Tambah 1 jalur tembak permanen (run ini) | Tidak |
 | `X`    | `powerUp(AtkSpeed)`    | Masukkan AtkSpeed ke slot inventory | Ya — tekan `1`/`2`/`3` |
@@ -22,21 +22,23 @@ Untuk urutan uji Grunt memakai tombol-tombol ini, lihat `docs/panduan-uji-grunt.
 | `V`    | `powerUp(Laser)`       | Masukkan Laser ke slot inventory | Ya — tekan `1`/`2`/`3` |
 | `B`    | `powerUp(Nuke)`        | Masukkan Nuke ke slot inventory | Ya — tekan `1`/`2`/`3` |
 | `N`    | `powerUp(Life)`        | Tambah 1 nyawa langsung | Tidak |
+| `L`    | ScoreDebug `toggle`    | Tampilkan/sembunyikan overlay skor | Tidak |
+| `Q` `T` `Y` `U` `I` `O` `P` | ScoreDebug | Kill common/elite/boss/laser/ram, graze, player hit | Ya — overlay skor harus tampil |
+| `H` `J` `K` | ScoreDebug        | Nuke x10, nuke x60, reset skor | Ya — overlay skor harus tampil |
 
-Tombol debug **selalu aktif** selama scene `Game` berjalan. Tidak ada flag on/off untuk `DebugTools` itu sendiri.
-Pengecualian: `8` didengar langsung dari `window`, jadi **tetap berfungsi saat game di-pause** (scene `Game` berhenti update tapi teks tetap harus bisa diganti).
+`F1` menyalakan/mematikan **semua** debug. Saat mati, semua tombol di atas diabaikan (termasuk `L` dan tombol ScoreDebug), overlay statistik dan overlay skor disembunyikan, serta jalur visual power-up dibersihkan. Nilai awal diambil dari `DebugConfig.enabled = true`, jadi debug hidup saat scene `Game` dibuat.
 
-Batas cakupannya: listener `8` (dan hook `window.__language`) hidup selama `DebugTools` ada, yaitu sejak scene `Game` dibuat sampai scene itu shutdown. Di `MainMenu` dan `Preloader` tombol `8` belum terdaftar, jadi judul menu tidak berubah saat ditekan di sana — untuk menguji judul menu dalam bahasa lain, tekan `8` di dalam `Game` lalu reload halaman.
+Semua tombol dibaca lewat `keyboard.addKey` + `JustDown` di `Game.update()`. Karena `Game.update()` berhenti saat pause, **semua tombol debug — termasuk ganti bahasa — mati saat game di-pause**. Tidak ada listener `window` dan tidak ada hook `window.__language` lagi. Di `MainMenu` dan `Preloader` tombol debug tidak terdaftar.
 
 ---
 
 ## 2. Detail per tombol
 
-### F1 — Toggle overlay statistik
+### F1 — Master toggle semua debug
 
-Memanggil `DebugOverlay.toggle()`: teks overlay disembunyikan/ditampilkan. Overlay **sudah tampil sejak awal** karena `DebugConfig.enabled = true`, jadi tekan F1 pertama akan menyembunyikannya.
+Membalik `DebugTools.debugActive`, lalu lewat aksi `setEnabled` menyamakan visibilitas `DebugOverlay`. Overlay **sudah tampil sejak awal** karena `DebugConfig.enabled = true`, jadi tekan F1 pertama akan mematikan debug sekaligus menyembunyikan overlay.
 
-Saat overlay disembunyikan, `DebugOverlay.update()` langsung `return` sehingga tidak ada string yang dibangun tiap frame — biaya performa nol.
+Saat debug mati, `DebugTools.update()` langsung `return` sebelum memeriksa tombol lain, `ScoreDebug.update(false)` menyembunyikan overlay skor, dan `DebugOverlay.update()` tidak merakit string — biaya performa nol.
 
 F1 juga mengendalikan **visual dunia** power-up (`DebugTools.renderPowerUpPaths()`), digambar di `pathGraphics` dengan depth `PowerUpConfig.itemDepth + 1`:
 
@@ -50,7 +52,7 @@ F1 juga mengendalikan **visual dunia** power-up (`DebugTools.renderPowerUpPaths(
 
 Semua graphics dibersihkan (`clear()`) tiap frame dan ditinggal kosong saat overlay disembunyikan, jadi tidak ada sisa visual setelah F1 ditekan lagi.
 
-Lokasi: `Game.create()` → `this.overlay?.toggle()`; render per frame di `Game.update()`.
+Lokasi: `DebugTools.update()` membaca `DebugConfig.keys.masterToggle`, lalu `Game.create()` → aksi `setEnabled`; render per frame di `Game.update()`.
 
 ### F2 — Stress test ringan (1000 peluru)
 
@@ -70,23 +72,13 @@ Efeknya: pola tembakan berubah langsung (1 peluru → 2 peluru sejajar → dst).
 
 Lokasi: `Game.create()` → `this.weapon?.cycleLanes()` (`PlayerWeapon.cycleLanes()`).
 
-### 8 — Ganti bahasa
+### EIGHT (`8`) — Ganti bahasa
 
-Memanggil `LanguageManager.toggleLanguage()`: bahasa aktif berpindah ke bahasa berikutnya di `LanguageConfig.supportedLanguages` (`en` → `id` → `en`). Pilihan disimpan ke `localStorage` di key `LanguageConfig.storageKey`, lalu diumumkan lewat `GameEvents.LANGUAGE_CHANGED` sehingga semua `TranslatedText` yang masih hidup langsung menulis ulang teksnya.
+Memanggil `LanguageManager.toggleLanguage()`: bahasa aktif berpindah ke bahasa berikutnya di `LanguageConfig.supportedLanguages` (`en` → `id` → `en`). `setLanguage` menitip `profileService.updateSettings({ language })` lalu emit `GameEvents.LANGUAGE_CHANGED`, sehingga semua `TranslatedText` yang masih hidup langsung menulis ulang teksnya.
 
-Berbeda dari tombol lain, `8` **tidak** memakai `keyboard.addKey` + `JustDown`. Alasannya: `Game.update()` berhenti saat pause, padahal bahasa harus tetap bisa diganti di overlay pause. `DebugTools` karena itu memasang listener `window` sendiri (`event.key === DebugConfig.keys.toggleLanguage`) dan melepasnya di `destroy()`.
+Tombol ini sekarang memakai `keyboard.addKey(DebugConfig.keys.toggleLanguage)` dengan nama Phaser `EIGHT` dan dibaca lewat `JustDown` di `Game.update()`, sama seperti tombol debug lainnya. Konsekuensinya: `8` **hanya bekerja saat debug aktif dan game berjalan** — saat pause atau saat debug dimatikan lewat F1, tombol ini tidak merespons. Tidak ada listener `window` dan tidak ada hook `window.__language`.
 
-Konsekuensi yang mudah terlewat: karena listener dipasang oleh `DebugTools`, tombol `8` baru ada setelah scene `Game` jalan. Di `MainMenu` tekan `8` tidak berefek (tidak ada listener dan `window.__language` masih `undefined`).
-
-`DebugTools` juga memasang hook console `window.__language` (instance `LanguageManager`), berguna untuk menguji fallback tanpa reload:
-
-```js
-__language.t('tidak.ada')                       // → "tidak.ada" (raw key)
-__language.t('common.example.greeting', {name: 'Rafif'})
-__language.setLanguage('id')
-```
-
-Hook itu **hanya ada** saat `DebugTools` hidup; `LanguageManager` sendiri tidak tahu apa-apa soal debug.
+Di `MainMenu` dan `Preloader` tombol ini tidak terdaftar.
 
 ### R — Ulangi skenario tes Grunt
 
@@ -123,6 +115,26 @@ Setelah masuk slot, tekan `1`/`2`/`3` untuk memakai, atau tahan `E` lalu tekan `
 - **V — Laser**: menembak beam terus-menerus; tembakan biasa diblokir selama aktif.
 - **B — Nuke**: saat dipakai, damage besar ke semua musuh aktif dan seluruh peluru musuh dibersihkan (`PowerUpManager.useNuke()`).
 
+### ScoreDebug — overlay skor
+
+Tombol overlay skor tidak lagi di-hardcode: default-nya dibaca dari `DebugConfig.score`. Tombol lama `F5` (toggle), `W`, `E`, `R`, `T`, `Y`, `U`, `I`, `O`, `P` untuk aksi lama sudah diganti:
+
+| Tombol | Aksi |
+| ------ | ---- |
+| `L` | Tampilkan/sembunyikan overlay skor |
+| `Q` | Kill common |
+| `T` | Kill elite |
+| `Y` | Kill boss |
+| `U` | Kill laser |
+| `I` | Kill ram |
+| `O` | Graze |
+| `P` | Player hit |
+| `H` | Nuke x10 |
+| `J` | Nuke x60 |
+| `K` | Reset skor |
+
+Overlay skor awalnya tersembunyi. Tekan `L` saat debug aktif untuk menampilkannya; aksi lain hanya diproses saat overlay tampil. Saat F1 mematikan debug, overlay skor ikut hilang dan seluruh tombol di atas diabaikan (termasuk `L`). `ScoreDebug` hanya memanggil API publik `ScoreSystem` — tidak mengubah logika skor gameplay.
+
 ---
 
 ## 3. Isi overlay (F1)
@@ -146,10 +158,11 @@ Status di baris 6 dirakit dari: `dash siap` / `dash cooldown`, lalu tambahan `ke
 
 | Hal | Lokasi | Catatan |
 | --- | ------ | ------- |
-| Tombol & pengecekan | `src/game/systems/DebugTools.ts` | Key & styling dibaca dari `DebugConfig`, bukan `InputAction` |
-| Sumber konfigurasi debug | `src/game/config/DebugConfig.ts` | `enabled`, `keys` (F1–F4, `8`, Z–N), `stress`, `graphics` (jalur/zona/ring/arah) |
-| Aksi yang dipanggil | `Game.create()` | Satu-satunya tempat `new DebugTools(...)` |
-| Overlay | `src/game/ui/DebugOverlay.ts` | Visibilitas awal dari `DebugConfig.enabled` |
+| Tombol & pengecekan | `src/game/systems/DebugTools.ts` | Key & styling dibaca dari `DebugConfig`, bukan `InputAction`; F1 = master toggle |
+| Sumber konfigurasi debug | `src/game/config/DebugConfig.ts` | `enabled` (nilai awal), `keys` (F1–F4, `EIGHT`, `R`, Z–N), `score` (L, Q, T, Y, U, I, O, P, H, J, K), `stress`, `graphics` |
+| Aksi yang dipanggil | `Game.create()` | Satu-satunya tempat `new DebugTools(...)`; aksi `setEnabled` menyamakan overlay statistik |
+| Overlay statistik | `src/game/ui/DebugOverlay.ts` | Visibilitas awal dari `DebugConfig.enabled`, mengikuti F1 |
+| Overlay skor | `src/game/debug/ScoreDebug.ts` | Key dari `DebugConfig.score`; tampil hanya bila overlay aktif dan debug aktif |
 | Default overlay tampil | `src/game/config/DebugConfig.ts` (`enabled`) | `enabled: true` |
 | Stress test | `Game.spawnStressBullets()` | Jumlah datang dari `DebugConfig.stress.light/heavy` |
 | Slot & pemakaian | `PowerUpConfig`, `PowerUpSlotManager` | Nilai gameplay (slot, pickup, pool) tetap di `PowerUpConfig`, bukan `DebugConfig` |
@@ -166,9 +179,9 @@ Tombol debug **tidak** didaftarkan di `InputAction`/`InputBindings` supaya keybi
 | `F2` | VS Code: rename symbol (hanya saat editor fokus) | Tidak masalah saat game di browser |
 | `F3` | Browser: find/search | Sama seperti F1 |
 | `F4` | Umumnya aman (di beberapa aplikasi = close window) | Tidak dipakai browser sebagai shortcut utama |
-| `F5`, `F11`, `F12` | Reload / fullscreen / devtools | **Sengaja tidak dipakai** — alasan `Z..N` dipilih untuk power-up |
-| `Z..N` | Tidak ada; gameplay memakai WASD/arrow, `SPACE`, `SHIFT`, `1/2/3`, `E`, `ESC` | — |
-| `8` | Tidak ada; gameplay memakai `1`/`2`/`3` untuk slot, bukan `8` | — |
+| `F5`, `F11`, `F12` | Reload / fullscreen / devtools | **Tidak dipakai lagi** — toggle ScoreDebug sekarang `L` |
+| `Z..N` serta `Q`, `T`, `Y`, `U`, `I`, `O`, `P`, `H`, `J`, `K`, `L` | Sengaja terpisah dari `InputAction`, jadi tidak ikut di-rebind pemain | Semua mati saat F1 nonaktif |
+| `8` (`EIGHT`) | Gameplay memakai `1`/`2`/`3` untuk slot, bukan `8` | Mati saat pause; tidak ada listener `window` |
 
 ---
 
@@ -181,7 +194,7 @@ Tombol debug **tidak** didaftarkan di `InputAction`/`InputBindings` supaya keybi
 5. Tambah `keyboard.removeKey(...)` di `destroy()` agar tidak bocor saat scene restart.
 6. Perbarui tabel di dokumen ini dan `docs/struktur-file.md` bila ada file baru.
 
-Catatan: kalau tombol baru harus tetap bekerja saat game di-pause, jangan pakai `keyboard.addKey` + `JustDown` — pasang listener `window` di `DebugTools` seperti tombol `8`, dan lepas di `destroy()`.
+Catatan: semua tombol debug (termasuk ganti bahasa) memakai `keyboard.addKey` + `JustDown` di `Game.update()`, jadi otomatis mati saat pause. Jangan memasang listener `window` lagi; blok `JustDown` baru cukup diletakkan setelah pengecekan `debugActive`.
 
 Kalau yang ditambah hanya varian jumlah (misal stress 500), cukup tambah satu tombol + satu argumen `stress(n)`; tidak perlu mengubah `Game.ts`.
 
@@ -203,8 +216,8 @@ Belum ada dan sengaja tidak dibuat di sini:
 
 ## 8. Checklist verifikasi manual
 
-1. Masuk ke scene `Game`, overlay sudah terlihat (6 baris, FPS bergerak).
-2. `F1` → overlay hilang; `F1` lagi → muncul.
+1. Masuk ke scene `Game`, overlay statistik sudah terlihat (6 baris, FPS bergerak).
+2. `F1` → overlay statistik hilang **dan** jalur power-up hilang; `F2`/`Z` saat mati tidak berefek; `F1` lagi → semuanya kembali.
 3. `F2` → hujan peluru terlihat; baris 3 overlay `aktif` naik.
 4. `F3` → `aktif` mendekati `max`, `overflow` boleh naik, game tetap jalan (tidak crash).
 5. `F4` → pola tembak berubah 1 → 2 → 3 → 4 → 5 → 1.
@@ -214,4 +227,6 @@ Belum ada dan sengaja tidak dibuat di sini:
 9. Restart run → jalur kembali 1, slot kosong, nyawa kembali ke `PlayerConfig.lives`.
 10. `R` → skenario Grunt mulai lagi dari pola pertama dan peluru musuh hilang.
 11. `F1` saat overlay tampil → terlihat kotak zona 300×300 + titik pusat, ring 150 px di pemain, titik-titik jalur item, dan garis arah untuk item `straight`; `F1` lagi → semua visual itu hilang tanpa sisa.
-12. `8` di dalam `Game` → label HUD dan overlay pause berganti bahasa seketika; tekan lagi → kembali. Setelah itu reload halaman → bahasa tersimpan dipakai lagi oleh judul `MainMenu`.
+12. `8` (`EIGHT`) saat debug aktif dan game berjalan → label HUD berganti bahasa; pause lalu tekan `8` → bahasa tidak berubah.
+13. `L` → overlay skor tampil; `Q`/`T`/`Y`/`U`/`I`/`O`/`P`/`H`/`J` mengubah isi overlay; `K` mereset skor.
+14. Matikan debug dengan `F1` saat overlay skor tampil → overlay skor ikut hilang dan `L` tidak merespons; `F1` lagi → `L` berfungsi kembali.

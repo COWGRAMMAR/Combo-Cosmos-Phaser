@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { Scene, GameObjects, Input } from 'phaser';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
-import { SettingsManager } from '../systems/SettingsManager';
+import { SettingsManager, type KeybindsChangedPayload } from '../systems/SettingsManager';
 import { InputAction } from '../types/InputAction';
 import { TranslatedText } from '../ui/TranslatedText';
 import { GameEvents } from '../config/GameEvents';
@@ -15,12 +15,31 @@ import type { VolumeType } from '../config/SettingsConfig';
 
 /**
  * Scene pengaturan game dengan tiga kolom: Keybinds, Audio, dan Language.
- * Di-launch dari MainMenu atau Pause. Semua pengaturan tersimpan ke localStorage.
+ * Di-launch dari MainMenu atau Pause. Pengaturan lewat SettingsManager ke profileService.
  */
 export class Settings extends Scene
 {
     private inputManager!: InputManager;
     private rebindKeyHandler: ((event: KeyboardEvent) => void) | null = null;
+    /** Tombol yang sedang menunggu input; hanya satu yang boleh aktif. */
+    private listeningButton: GameObjects.Text | null = null;
+    /** Label tombol sebelum masuk mode waiting, dipakai saat pembatalan. */
+    private listeningOriginalLabel: string = '';
+    /** Tombol label keybind per action, dipakai saat action lain menerima kunci dari swap. */
+    private readonly keybindButtons = new Map<InputAction, GameObjects.Text>();
+    /** Menyesuaikan label tombol ketika kunci action berubah lewat swap. */
+    private readonly onKeybindsChanged = (payload: KeybindsChangedPayload): void => {
+        const button = this.keybindButtons.get(payload.action);
+
+        // Tombol yang sedang waiting dibiarkan ditulis finishRebind agar labelnya tidak ditimpa.
+        if (button === undefined || button === this.listeningButton)
+        {
+            return;
+        }
+
+        button.setText(payload.keys[0] ?? '-');
+        button.setColor('#f8fafc');
+    };
     private btnEn: GameObjects.Text | null = null;
     private btnId: GameObjects.Text | null = null;
     private readonly onLanguageChanged = (): void => this.refreshLanguageButtons();
@@ -66,6 +85,11 @@ export class Settings extends Scene
 
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
         this.game.events.on(GameEvents.LANGUAGE_CHANGED, this.onLanguageChanged);
+
+        // Peta tombol dibangun ulang saat restart, jadi bersihkan dulu listener lama.
+        this.keybindButtons.clear();
+        this.game.events.off(GameEvents.KEYBINDS_CHANGED, this.onKeybindsChanged);
+        this.game.events.on(GameEvents.KEYBINDS_CHANGED, this.onKeybindsChanged);
 
         this.createBackground();
         this.createTitle();
@@ -171,6 +195,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial', fontSize: 22, color: '#ffffff', stroke: '#000000', strokeThickness: 3 }
         ).setOrigin(0, 0.5);
         keyButton.setInteractive({ useHandCursor: true });
+        this.keybindButtons.set(action, keyButton);
 
         // Klik tombol kunci untuk memulai listening mode.
         keyButton.on('pointerdown', () => {
@@ -178,13 +203,23 @@ export class Settings extends Scene
         });
     }
 
-    /** Memulai mode listening untuk rebind satu action. */
+    /** Memulai mode listening untuk rebind satu action; hanya satu tombol boleh menunggu. */
     private startListening(action: InputAction, button: GameObjects.Text): void
     {
-        // Hentikan listening sebelumnya jika pengguna klik tombol lain.
-        this.stopListening();
+        // Klik tombol yang sama membatalkan waiting tanpa mengubah binding.
+        if (this.listeningButton === button)
+        {
+            this.stopListening(true);
+            return;
+        }
+
+        // Kembalikan label tombol lama agar tidak ada dua tombol "Waiting..." bersamaan.
+        this.stopListening(true);
 
         const bindingSebelumnya = this.inputManager.getBinding(action)[0] ?? '-';
+
+        this.listeningButton = button;
+        this.listeningOriginalLabel = bindingSebelumnya;
 
         // Tampilkan petunjuk menunggu input dengan bahasa aktif.
         button.setText(LanguageManager.getInstance().t('settings.keybind.waiting'));
@@ -196,41 +231,58 @@ export class Settings extends Scene
             // ESC membatalkan rebind dan tidak pernah dijadikan binding.
             if (event.key === 'Escape')
             {
-                button.setText(bindingSebelumnya);
-                button.setColor('#f8fafc');
-                this.stopListening();
+                this.stopListening(true);
                 return;
             }
 
-            this.finishRebind(action, button, event.key);
-            this.stopListening();
+            // Tombol tak dikenal menggagalkan rebind; label lama dikembalikan.
+            if (!this.finishRebind(action, button, event.key))
+            {
+                this.stopListening(true);
+                return;
+            }
+
+            // Rebind berhasil: lepas listener tanpa menimpa label baru.
+            this.stopListening(false);
         };
 
         this.rebindKeyHandler = onKey;
         this.input.keyboard?.on('keydown', onKey);
     }
 
-    /** Melepas listener keyboard untuk rebind yang sedang berjalan. */
-    private stopListening(): void
+    /** Melepas handler keyboard dan mengembalikan label tombol bila diminta. */
+    private stopListening(restore: boolean = true): void
     {
-        if (this.rebindKeyHandler)
+        if (this.rebindKeyHandler !== null)
         {
             this.input.keyboard?.off('keydown', this.rebindKeyHandler);
             this.rebindKeyHandler = null;
         }
+
+        if (restore && this.listeningButton !== null)
+        {
+            this.listeningButton.setText(this.listeningOriginalLabel);
+            this.listeningButton.setColor('#f8fafc');
+        }
+
+        this.listeningButton = null;
+        this.listeningOriginalLabel = '';
     }
 
-    /** Selesai rebind: simpan binding baru dan perbarui tampilan. */
-    private finishRebind(action: InputAction, button: GameObjects.Text, newKey: string): void
+    /** Menyimpan binding baru; mengembalikan false bila tombol tidak dikenal. */
+    private finishRebind(action: InputAction, button: GameObjects.Text, newKey: string): boolean
     {
         const keyName = normalizeKeyName(newKey);
 
-        if (keyName)
+        if (keyName === null)
         {
-            SettingsManager.getInstance().setBinding(action, [keyName]);
-            button.setText(keyName);
-            button.setColor('#f8fafc');
+            return false;
         }
+
+        SettingsManager.getInstance().setBinding(action, [keyName]);
+        button.setText(keyName);
+        button.setColor('#f8fafc');
+        return true;
     }
 
     /** Membuat kolom Audio (tengah) dengan slider volume. */
@@ -316,9 +368,9 @@ export class Settings extends Scene
             knob.x = sliderX + pct * sliderWidth;
             valueText.setText(`${pctInt}%`);
 
-            // Update volume Phaser secara real-time.
+            // Update volume Phaser secara real-time tanpa menulis storage.
             const volume = pctInt / 100;
-            this.setVolume(volumeType, volume);
+            this.applyVolume(volumeType, volume);
         };
 
         knob.on('pointerdown', (pointer: Input.Pointer) => {
@@ -331,15 +383,15 @@ export class Settings extends Scene
         this.input.on('pointerup', () => {
             if (isDragging) {
                 isDragging = false;
-                // Simpan ke localStorage saat selesai drag.
+                // Tulis sekali saat dilepas lewat SettingsManager.
                 const pct = Phaser.Math.Clamp((knob.x - sliderX) / sliderWidth, 0, 1);
                 this.saveVolume(volumeType, Math.round(pct * 100));
             }
         });
     }
 
-    /** Terapkan volume ke Phaser saat drag berjalan. */
-    private setVolume(type: VolumeType, volume: number): void
+    /** Menerapkan volume ke Phaser secara live tanpa menulis storage. */
+    private applyVolume(type: VolumeType, volume: number): void
     {
         if (type === 'master')
         {
@@ -453,6 +505,7 @@ export class Settings extends Scene
     private handleShutdown(): void
     {
         this.stopListening();
+        this.game.events.off(GameEvents.KEYBINDS_CHANGED, this.onKeybindsChanged);
         this.game.events.off(GameEvents.LANGUAGE_CHANGED, this.onLanguageChanged);
         this.inputManager.destroy();
     }

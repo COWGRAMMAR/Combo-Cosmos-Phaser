@@ -6,13 +6,13 @@ import { PowerUpType } from '../types/PowerUpType';
  * file implementasi (DebugTools, DebugOverlay).
  */
 export const DebugConfig = {
-    /** Saklar global visual debug; false menyembunyikan overlay dan jalur item. */
+    /** Nilai awal mode debug saat scene Game dibuat; F1 membaliknya saat runtime. */
     enabled: true,
 
     /** Tombol keyboard untuk tiap aksi debug. */
     keys: {
-        /** F1: tampilkan/sembunyikan overlay statistik. */
-        overlay: 'F1',
+        /** F1: nyalakan/matikan seluruh debug, termasuk overlay statistik. */
+        masterToggle: 'F1',
 
         /** F2: hujan peluru musuh dalam jumlah ringan. */
         stressLight: 'F2',
@@ -23,8 +23,11 @@ export const DebugConfig = {
         /** F4: putar jumlah jalur tembak pemain. */
         cycleLanes: 'F4',
 
-        /** Digit 8: ganti bahasa aktif; didengar langsung dari window agar tetap jalan saat pause. */
-        toggleLanguage: '8',
+        /** EIGHT: ganti bahasa aktif; memakai key Phaser sehingga mati saat pause. */
+        toggleLanguage: 'EIGHT',
+
+        /** R: ulangi skenario tes Grunt bila opsi reset tidak dioverride. */
+        resetEnemyTest: 'R',
 
         /** Pemetaan tombol Z..N ke jenis power-up, sesuai urutan tombol. */
         powerUps: [
@@ -35,6 +38,42 @@ export const DebugConfig = {
             { type: PowerUpType.Nuke, key: 'B' },
             { type: PowerUpType.Life, key: 'N' }
         ]
+    },
+
+    /** Tombol overlay skor; semua aksi hanya berjalan saat debug aktif dan overlay tampil. */
+    score: {
+        /** L: tampilkan/sembunyikan overlay skor. */
+        toggle: 'L',
+
+        /** Q: simulasi kill common. */
+        killCommon: 'Q',
+
+        /** T: simulasi kill elite. */
+        killElite: 'T',
+
+        /** Y: simulasi kill boss. */
+        killBoss: 'Y',
+
+        /** U: simulasi kill laser. */
+        killLaser: 'U',
+
+        /** I: simulasi kill ram. */
+        killRam: 'I',
+
+        /** O: simulasi graze. */
+        graze: 'O',
+
+        /** P: simulasi player kena hit. */
+        hit: 'P',
+
+        /** H: batch nuke 10 kill. */
+        nuke10: 'H',
+
+        /** J: batch nuke 60 kill. */
+        nuke60: 'J',
+
+        /** K: reset skor. */
+        reset: 'K'
     },
 
     /** Jumlah peluru yang dijatuhkan saat tombol stress ditekan. */

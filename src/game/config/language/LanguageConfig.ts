@@ -1,8 +1,7 @@
 import type { LanguageCode } from '../../types/Language';
 
 /**
- * Pengaturan bahasa game: daftar bahasa yang didukung, bahasa default,
- * bahasa cadangan, dan kunci penyimpanan di browser.
+ * Pengaturan bahasa game: daftar bahasa yang didukung, bahasa default, dan bahasa cadangan.
  * Semua nilai di sini adalah satu-satunya sumber kebenaran; LanguageManager
  * hanya membaca, tidak menyimpan daftar bahasa sendiri.
  */
@@ -14,8 +13,5 @@ export const LanguageConfig = {
     defaultLanguage: 'en' as const satisfies LanguageCode,
 
     /** Bahasa cadangan saat key tidak ada di bahasa aktif. */
-    fallbackLanguage: 'en' as const satisfies LanguageCode,
-
-    /** Kunci localStorage untuk mengingat pilihan pemain. */
-    storageKey: 'combo-cosmos.language'
+    fallbackLanguage: 'en' as const satisfies LanguageCode
 } as const;

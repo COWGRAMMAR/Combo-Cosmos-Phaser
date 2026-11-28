@@ -2,24 +2,19 @@ import * as Phaser from 'phaser';
 import { DebugConfig } from '../config/DebugConfig';
 import { PowerUpConfig } from '../config/PowerUpConfig';
 import { PowerUpType } from '../types/PowerUpType';
-import { LanguageManager } from './LanguageManager';
 import type { PowerUpItem } from './power-ups/PowerUpItem';
 
 /** Aksi yang dipanggil oleh tombol debug. */
 export interface DebugActions
 {
     toggleOverlay: () => void;
+    /** Menyamakan status debug global (dipanggil saat F1 ditekan). */
+    setEnabled: (enabled: boolean) => void;
     stress: (count: number) => void;
     cycleLanes: () => void;
     powerUp: (kind: PowerUpType) => void;
     toggleLanguage: () => void;
     resetEnemyTest: () => void;
-}
-
-/** Jendela browser dengan hook console khusus debug; properti dihapus saat alat debug mati. */
-interface DebugWindow extends Window
-{
-    __language?: LanguageManager;
 }
 
 /** Opsi tombol debug yang berasal dari config. */
@@ -30,8 +25,8 @@ export interface DebugOptions
 }
 
 /**
- * Tombol debug yang sengaja di-hardcode, terpisah dari InputAction.
- * File ini adalah pintu masuk untuk sistem debug yang lebih lengkap nanti.
+ * Tombol debug yang sengaja terpisah dari InputAction agar keybind gameplay tetap bersih.
+ * Semua tombol dibaca di `Game.update()`, sehingga otomatis mati saat game di-pause.
  */
 export class DebugTools
 {
@@ -41,28 +36,21 @@ export class DebugTools
     private readonly stress1000Key: Phaser.Input.Keyboard.Key;
     private readonly stress3000Key: Phaser.Input.Keyboard.Key;
     private readonly lanesKey: Phaser.Input.Keyboard.Key;
+    private readonly languageKey: Phaser.Input.Keyboard.Key;
     private readonly powerUpKeys: Phaser.Input.Keyboard.Key[];
     private readonly resetKey?: Phaser.Input.Keyboard.Key;
 
-    /** Tombol bahasa dari config; dibandingkan langsung dengan `event.key`. */
-    private readonly languageKey: string;
-
-    /** Referensi window yang sama dengan tempat listener dipasang, dipakai saat destroy. */
-    private readonly debugWindow: DebugWindow;
-
-    /** Menangkap tombol bahasa di level window agar tetap berfungsi saat scene Game di-pause. */
-    private readonly handleWindowKeyDown = (event: KeyboardEvent): void =>
-    {
-        if (event.repeat || event.key !== this.languageKey)
-        {
-            return;
-        }
-
-        this.actions.toggleLanguage();
-    };
+    /** Status debug global; F1 membalik nilai ini dan menggating semua aksi lain. */
+    private debugActive: boolean = DebugConfig.enabled;
 
     /** Layer gambar prediksi jalur item power-up; berdiri sendiri dari sistem item. */
     private readonly pathGraphics: Phaser.GameObjects.Graphics;
+
+    /** Apakah debug sedang aktif; dibaca scene untuk menggating ScoreDebug. */
+    public get isActive(): boolean
+    {
+        return this.debugActive;
+    }
 
     /** Mendaftarkan tombol debug; melempar error kalau keyboard tidak tersedia. */
     constructor(scene: Phaser.Scene, actions: DebugActions, options?: DebugOptions)
@@ -76,30 +64,38 @@ export class DebugTools
 
         this.scene = scene;
         this.actions = actions;
-        this.toggleKey = keyboard.addKey(DebugConfig.keys.overlay);
+        this.toggleKey = keyboard.addKey(DebugConfig.keys.masterToggle);
         this.stress1000Key = keyboard.addKey(DebugConfig.keys.stressLight);
         this.stress3000Key = keyboard.addKey(DebugConfig.keys.stressHeavy);
         this.lanesKey = keyboard.addKey(DebugConfig.keys.cycleLanes);
+        this.languageKey = keyboard.addKey(DebugConfig.keys.toggleLanguage);
         // Urutan power-up mengikuti DebugConfig.keys.powerUps agar tombol dan jenis tetap sinkron.
         this.powerUpKeys = DebugConfig.keys.powerUps.map((entry) => keyboard.addKey(entry.key));
         this.resetKey = options?.resetKey ? keyboard.addKey(options.resetKey) : undefined;
-
-        this.languageKey = DebugConfig.keys.toggleLanguage;
-        this.debugWindow = window as DebugWindow;
-        this.debugWindow.__language = LanguageManager.getInstance();
-        this.debugWindow.addEventListener('keydown', this.handleWindowKeyDown);
 
         this.pathGraphics = scene.add.graphics();
         this.pathGraphics.setDepth(PowerUpConfig.render.itemDepth + DebugConfig.graphics.depthOffset);
     }
 
-    /** Memeriksa tombol debug sekali per frame. */
+    /** Memeriksa tombol debug sekali per frame; F1 dicek lebih dulu sebagai master toggle. */
     public update(): void
     {
         if (Phaser.Input.Keyboard.JustDown(this.toggleKey))
         {
-            // F1: tampilkan/sembunyikan overlay statistik (FPS, isi pool peluru, status buff).
-            this.actions.toggleOverlay();
+            // F1: nyalakan/matikan semua debug, termasuk overlay statistik.
+            this.debugActive = !this.debugActive;
+            this.actions.setEnabled(this.debugActive);
+        }
+
+        if (!this.debugActive)
+        {
+            return;
+        }
+
+        if (Phaser.Input.Keyboard.JustDown(this.languageKey))
+        {
+            // EIGHT: ganti bahasa hanya saat game berjalan (tidak saat pause).
+            this.actions.toggleLanguage();
         }
 
         if (Phaser.Input.Keyboard.JustDown(this.stress1000Key))
@@ -110,7 +106,7 @@ export class DebugTools
 
         if (Phaser.Input.Keyboard.JustDown(this.stress3000Key))
         {
-            // F3: hujan 3000 peluru musuh untuk menguji batas pool dan penurunan FPS.
+            // F3: hujan 3000 peluru untuk menguji batas pool dan penurunan FPS.
             this.actions.stress(DebugConfig.stress.heavy);
         }
 
@@ -138,8 +134,7 @@ export class DebugTools
     /**
      * Menggambar visual debug item power-up: kotak zona spawn, ring jarak spawn player,
      * prediksi jalur tiap item, dan garis arah untuk pola straight.
-     * Hanya membaca data item/zona; sistem item tidak bergantung pada file ini.
-     * Saat debug dimatikan, layer gambar langsung dikosongkan.
+     * Layer selalu dibersihkan lebih dulu, lalu dibatalkan bila debug atau overlay mati.
      */
     public renderPowerUpPaths (
         items: ReadonlyArray<PowerUpItem>,
@@ -150,7 +145,7 @@ export class DebugTools
     {
         this.pathGraphics.clear();
 
-        if (!enabled)
+        if (!this.debugActive || !enabled)
         {
             return;
         }
@@ -252,12 +247,9 @@ export class DebugTools
         );
     }
 
-    /** Melepas seluruh tombol debug dari keyboard dan menghapus hook console. */
+    /** Melepas seluruh tombol debug dari keyboard saat scene berhenti. */
     public destroy(): void
     {
-        this.debugWindow.removeEventListener('keydown', this.handleWindowKeyDown);
-        delete this.debugWindow.__language;
-
         this.pathGraphics.destroy();
 
         const keyboard = this.scene.input.keyboard;
@@ -271,6 +263,7 @@ export class DebugTools
         keyboard.removeKey(this.stress1000Key);
         keyboard.removeKey(this.stress3000Key);
         keyboard.removeKey(this.lanesKey);
+        keyboard.removeKey(this.languageKey);
 
         for (let i = 0; i < this.powerUpKeys.length; i++)
         {

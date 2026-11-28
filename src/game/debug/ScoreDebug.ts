@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { DebugConfig } from '../config/DebugConfig';
 import { ScoreSystem } from '../systems/ScoreSystem';
 import { EnemyTier } from '../config/ComboScoreConfig';
 
@@ -21,7 +22,7 @@ export interface ScoreDebugActions
     resetScore: () => void;
 }
 
-/** Opsi keybind debug skor. */
+/** Opsi keybind debug skor; default selalu diambil dari `DebugConfig.score`. */
 export interface ScoreDebugOptions
 {
     /** Key untuk toggle overlay debug skor. */
@@ -62,6 +63,9 @@ export class ScoreDebug
     private readonly text: Phaser.GameObjects.Text;
     private visible: boolean = false;
 
+    /** Status master debug dari `DebugTools`; saat false semua key skor diabaikan. */
+    private debugActive: boolean = true;
+
     private readonly toggleKey: Phaser.Input.Keyboard.Key;
     private readonly killCommonKey: Phaser.Input.Keyboard.Key;
     private readonly killEliteKey: Phaser.Input.Keyboard.Key;
@@ -74,24 +78,26 @@ export class ScoreDebug
     private readonly nuke60Key: Phaser.Input.Keyboard.Key;
     private readonly resetKey: Phaser.Input.Keyboard.Key;
 
+    /** Membuat overlay skor dengan keybind dari config (boleh dioverride opsi). */
     constructor(scene: Phaser.Scene, scoreSystem: ScoreSystem, options: ScoreDebugOptions = {})
     {
         this.scene = scene;
         this.scoreSystem = scoreSystem;
 
-        // Default keybinds (disesuaikan dengan DebugConfig nanti kalau perlu)
+        const keys = DebugConfig.score;
+
         this.options = {
-            toggleKey: options.toggleKey ?? 'F5',
-            killCommonKey: options.killCommonKey ?? 'Q',
-            killEliteKey: options.killEliteKey ?? 'W',
-            killBossKey: options.killBossKey ?? 'E',
-            killLaserKey: options.killLaserKey ?? 'R',
-            killRamKey: options.killRamKey ?? 'T',
-            grazeKey: options.grazeKey ?? 'Y',
-            hitKey: options.hitKey ?? 'U',
-            nuke10Key: options.nuke10Key ?? 'I',
-            nuke60Key: options.nuke60Key ?? 'O',
-            resetKey: options.resetKey ?? 'P'
+            toggleKey: options.toggleKey ?? keys.toggle,
+            killCommonKey: options.killCommonKey ?? keys.killCommon,
+            killEliteKey: options.killEliteKey ?? keys.killElite,
+            killBossKey: options.killBossKey ?? keys.killBoss,
+            killLaserKey: options.killLaserKey ?? keys.killLaser,
+            killRamKey: options.killRamKey ?? keys.killRam,
+            grazeKey: options.grazeKey ?? keys.graze,
+            hitKey: options.hitKey ?? keys.hit,
+            nuke10Key: options.nuke10Key ?? keys.nuke10,
+            nuke60Key: options.nuke60Key ?? keys.nuke60,
+            resetKey: options.resetKey ?? keys.reset
         };
 
         const keyboard = scene.input.keyboard;
@@ -115,7 +121,6 @@ export class ScoreDebug
         // Graphics untuk background overlay
         this.graphics = scene.add.graphics();
         this.graphics.setDepth(1000);
-        this.graphics.setVisible(false);
 
         // Text overlay
         this.text = scene.add.text(16, 16, '', {
@@ -125,20 +130,35 @@ export class ScoreDebug
             lineSpacing: 4
         });
         this.text.setDepth(1001);
-        this.text.setVisible(false);
         this.text.setScrollFactor(0);
 
+        this.applyOverlayVisibility();
         this.updateText();
     }
 
-    /** Update per frame: cek input dan refresh text. */
-    public update(): void
+    /** Mencocokkan visibilitas graphics/text dengan status overlay dan master debug. */
+    private applyOverlayVisibility(): void
     {
+        const shouldShow = this.visible && this.debugActive;
+        this.graphics.setVisible(shouldShow);
+        this.text.setVisible(shouldShow);
+    }
+
+    /** Update per frame: terima status master debug, cek input, lalu refresh teks. */
+    public update(debugActive: boolean = true): void
+    {
+        this.debugActive = debugActive;
+        this.applyOverlayVisibility();
+
+        if (!debugActive)
+        {
+            return;
+        }
+
         if (Phaser.Input.Keyboard.JustDown(this.toggleKey))
         {
             this.visible = !this.visible;
-            this.graphics.setVisible(this.visible);
-            this.text.setVisible(this.visible);
+            this.applyOverlayVisibility();
         }
 
         if (!this.visible)

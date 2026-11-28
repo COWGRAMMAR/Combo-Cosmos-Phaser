@@ -1,8 +1,11 @@
 import { Scene } from 'phaser';
 import { GameEvents } from '../config/GameEvents';
+import { LanguageConfig } from '../config/language/LanguageConfig';
 import { AssetManager } from '../systems/AssetManager';
 import { LanguageManager } from '../systems/LanguageManager';
 import { SettingsManager, type VolumeChangedPayload } from '../systems/SettingsManager';
+import { profileService } from '../services/profile/ProfileService';
+import { storageLayer } from '../services/storage/StorageLayer';
 
 export class Boot extends Scene
 {
@@ -24,8 +27,15 @@ export class Boot extends Scene
     /** Lanjut ke scene Preloader setelah aset Boot selesai dimuat. */
     create ()
     {
+        // Probe lebih awal supaya flag masalah storage tersedia sebelum scene lain jalan.
+        storageLayer.probe();
+        profileService.load();
+
         // Emitter global dipasang sekali di awal supaya perubahan menjangkau scene mana pun.
         LanguageManager.getInstance().attachEvents(this.game.events);
+        LanguageManager.getInstance().init(
+            profileService.getProfile()?.settings.language ?? LanguageConfig.defaultLanguage
+        );
         SettingsManager.getInstance().attachEvents(this.game.events);
 
         // Volume Master berlaku sebelum scene lain jalan.
