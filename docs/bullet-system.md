@@ -106,12 +106,14 @@ interface IDamageable {
 `Grunt` dan subclass musuh lain meng-extend `BaseEntity`, jadi otomatis memenuhi kontrak itu.
 Yang perlu kamu siapkan di musuh baru:
 
-- `takeDamage()` menangani HP. Saat HP habis ia memanggil hook `onDeath()`; default
-  `onDeath()` memanggil `die()`, sedangkan `Enemy.onDeath()` memancarkan
-  `GameEvents.ENEMY_KILLED` sebelum `die()` supaya `Game` bisa memunculkan ledakan.
+- `takeDamage(amount, source)` menangani HP. Saat HP habis ia memanggil hook `onDeath(source)`;
+  default `onDeath()` memanggil `die()`, sedangkan `Enemy.onDeath()` memancarkan
+  `GameEvents.ENEMY_KILLED` dengan payload `{ x, y, tier, source }` sebelum `die()`
+  supaya `Game` bisa memunculkan ledakan dan mencatat skor.
 - Jangan panggil `destroy()`. Pakai `setActive(false)` + `setVisible(false)` + `body.enable = false`
-  supaya musuh bisa masuk pool lagi. Buang musuh yang keluar layar lewat `die()`; `kill()`
-  khusus untuk kematian yang layak mendapat ledakan (mis. tabrakan badan).
+  supaya musuh bisa masuk pool lagi. Musuh yang keluar layar atau ditabrak pemain
+  harus lewat `despawn('exited')` / `despawn('contact')` agar tidak dihitung sebagai
+  kill; `die()` tetap senyap dan dipakai reset pool.
 - Untuk menembak, panggil `enemyBulletManager.spawn(...)`. Jangan membuat group/pool sendiri.
 - Kalau butuh feedback visual, override `onDamaged()` (lihat hit flash di `Enemy`); jangan
   menaruh timer efek di `update()` scene.

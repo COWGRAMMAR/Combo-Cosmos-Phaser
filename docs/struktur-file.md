@@ -50,6 +50,7 @@ Combo-Cosmos-Phaser/
 ├─ docs/
 │  ├─ struktur-file.md            # dokumen ini
 │  ├─ bullet-system.md            # kontrak fondasi bullet untuk kerja paralel
+│  ├─ enemy-api.md                # kontrak API enemy untuk skor, power-up, dan nuke (Cow)
 │  ├─ asset-system.md             # arsitektur aset: manifest, resolve, animasi, peta migrasi atlas
 │  ├─ asset-system-alur-sederhana.md # alur aset sampai render + aturan main (bahasa sederhana, untuk manusia & AI)
 │  ├─ panduan-uji-grunt.md        # cara memunculkan Grunt, checklist verifikasi, tuning cepat
@@ -178,6 +179,7 @@ Combo-Cosmos-Phaser/
       │  ├─ Team.ts               # enum Team
       │  ├─ PowerUpType.ts        # enum tipe power-up (vocabulary lintas layer, dipakai config & systems)
       │  ├─ EntityConfig.ts       # interface config konstruktor entity
+      │  ├─ Combat.ts             # EnemyTier, DamageSource, EnemyKilledPayload, IEnemyDamageable
       │  ├─ AssetRef.ts           # referensi tekstur siap pakai: { texture, frame? }
       │  ├─ InputAction.ts        # enum aksi input lintas layer
       │  ├─ EffectType.ts         # enum jenis efek durasi
@@ -245,6 +247,7 @@ berada di `entities/bullet/` karena dipakai bersama player dan enemy.
 ## 4. Referensi
 
 - Kontrak bullet system & aturan performa: `docs/bullet-system.md`
+- Kontrak API enemy untuk skor/power-up (Cow): `docs/enemy-api.md`
 - Panduan uji enemy Grunt (skenario, checklist, tuning): `docs/panduan-uji-grunt.md`
 - Arsitektur aset & peta migrasi atlas: `docs/asset-system.md`
 - Alur aset sampai render (versi sederhana): `docs/asset-system-alur-sederhana.md`

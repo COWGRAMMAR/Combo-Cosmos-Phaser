@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { runFixedStepsWithTimeConfig } from '../utils/fixedStep';
 import type { AssetRef } from '../types/AssetRef';
+import type { DamageSource } from '../types/Combat';
 import type { EntityConfig } from '../types/EntityConfig';
 import type { Team } from '../types/Team';
 import type { IDamageable } from './IDamageable';
@@ -8,7 +9,7 @@ import type { IDamageable } from './IDamageable';
 /** Kelas dasar entitas bertim dengan HP, damage, dan body fisika Arcade. */
 export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements IDamageable
 {
-    protected readonly maxHp?: number;
+    protected readonly _maxHp?: number;
     private _hp: number = 0;
     public moveSpeed: number;
     public readonly team: Team;
@@ -20,7 +21,7 @@ export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements
     {
         super(scene, x, y, asset.texture, asset.frame);
 
-        this.maxHp = config.maxHp;
+        this._maxHp = config.maxHp;
         this._hp = config.maxHp ?? 0;
         this.moveSpeed = config.moveSpeed;
         this.team = config.team;
@@ -48,16 +49,16 @@ export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements
         return this._hp;
     }
 
-    /** Nilai HP maksimum. */
-    get maxHealth(): number
+    /** Nilai HP maksimum; 0 bila entitas tidak mendefinisikannya. */
+    get maxHp(): number
     {
-        return this.maxHp ?? 0;
+        return this._maxHp ?? 0;
     }
 
     /** Rasio HP saat ini terhadap HP maksimum (0–1). */
     get hpRatio(): number
     {
-        const max = this.maxHp;
+        const max = this._maxHp;
         return max !== undefined && max > 0 ? this._hp / max : 0;
     }
 
@@ -67,8 +68,11 @@ export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements
         return this._hp > 0;
     }
 
-    /** Mengurangi HP, memicu onDamaged(), dan memanggil onDeath() jika HP habis. */
-    public takeDamage(amount: number, _source?: unknown): void
+    /**
+     * Mengurangi HP, memicu onDamaged(), dan memanggil onDeath(source) jika HP habis.
+     * Sumber damage diteruskan supaya subclass bisa mencatat asal kematian.
+     */
+    public takeDamage(amount: number, source: DamageSource): void
     {
         if (!this.isAlive || amount <= 0 || this.isInvulnerable())
         {
@@ -80,7 +84,7 @@ export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements
 
         if (this._hp <= 0)
         {
-            this.onDeath();
+            this.onDeath(source);
         }
     }
 
@@ -98,7 +102,7 @@ export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements
     public resetForPool(x: number, y: number): void
     {
         this.setPosition(x, y);
-        this._hp = this.maxHp ?? 0;
+        this._hp = this._maxHp ?? 0;
         this.invulnerableRemainingMs = 0;
         this.clearTint();
         this.setActive(true);
@@ -149,7 +153,7 @@ export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements
      * Hook saat HP habis karena damage. Default langsung melepas entitas;
      * subclass bisa menambah umpan balik visual sebelum memanggil die().
      */
-    protected onDeath(): void
+    protected onDeath(_source: DamageSource): void
     {
         this.die();
     }

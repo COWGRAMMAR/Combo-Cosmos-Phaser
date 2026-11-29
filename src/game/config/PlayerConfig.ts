@@ -33,9 +33,11 @@ export const PlayerConfig = {
         /** Cooldown menembak dikali nilai ini saat efek aktif. */
         cooldownMultiplier: 0.40
     },
-    /** Efek durasi: kebal semua peluru musuh. */
+    /** Efek durasi: kebal semua peluru musuh dan meram musuh yang disentuh. */
     shield: {
-        durationMs: 10000
+        durationMs: 10000,
+        /** Damage ram saat shield menabrak musuh; >= HP common dan < HP elite. */
+        ramDamage: 40
     },
     /** Efek durasi: laser lurus ke depan. */
     laser: {

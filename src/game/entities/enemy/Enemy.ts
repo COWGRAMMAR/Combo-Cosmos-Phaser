@@ -3,6 +3,7 @@ import { DepthConfig } from '../../config/DepthConfig';
 import { EnemyConfig } from '../../config/EnemyConfig';
 import { GameEvents } from '../../config/GameEvents';
 import type { AssetRef } from '../../types/AssetRef';
+import type { DamageSource, EnemyKilledPayload, EnemyTier } from '../../types/Combat';
 import type { EntityConfig } from '../../types/EntityConfig';
 import { BaseEntity } from '../BaseEntity';
 import { EnemyState } from './EnemyState';
@@ -16,15 +17,50 @@ export class Enemy extends BaseEntity
 {
     public entityState: EnemyState = EnemyState.Active;
 
+    /** Tier musuh yang dipakai skor, nuke, dan aturan ram. */
+    public readonly tier: EnemyTier;
+
     /** Sisa waktu siluet merah setelah terkena damage, dalam milidetik. */
     private hitFlashRemainingMs: number = 0;
 
-    /** Menyiapkan sprite musuh pada layer render musuh. */
-    constructor(scene: Phaser.Scene, x: number, y: number, asset: AssetRef, config: EntityConfig)
+    /**
+     * Menyiapkan sprite musuh pada layer render musuh.
+     * Tier opsional demi kompatibilitas subclass lama; semua musuh baru
+     * sebaiknya meneruskan tier dari config masing-masing.
+     */
+    constructor(
+        scene: Phaser.Scene,
+        x: number,
+        y: number,
+        asset: AssetRef,
+        config: EntityConfig,
+        tier: EnemyTier = 'common'
+    )
     {
         super(scene, x, y, asset, config);
 
+        this.tier = tier;
         this.setDepth(DepthConfig.enemy);
+    }
+
+    /** True bila musuh sudah mati atau sudah despawn dan tidak bisa dilukai lagi. */
+    public get isDead(): boolean
+    {
+        return !this.isAlive || this.entityState === EnemyState.Dying;
+    }
+
+    /**
+     * Damage hanya diterima oleh musuh yang benar-benar aktif di lapangan.
+     * Menutup celah laser/nuke yang masih menyimpan referensi pooled Grunt.
+     */
+    public takeDamage(amount: number, source: DamageSource): void
+    {
+        if (!this.active || this.entityState !== EnemyState.Active)
+        {
+            return;
+        }
+
+        super.takeDamage(amount, source);
     }
 
     /** Belum ada perilaku per-frame untuk musuh. */
@@ -76,17 +112,40 @@ export class Enemy extends BaseEntity
         this.setTintMode(Phaser.TintModes.MULTIPLY);
     }
 
-    /** Memancarkan event kematian agar scene bisa memunculkan ledakan. */
-    protected onDeath(): void
+    /**
+     * Memancarkan event kill berpayload saat HP habis karena damage.
+     * Posisi dibaca sebelum die() supaya koordinat masih valid bagi ledakan.
+     */
+    protected onDeath(source: DamageSource): void
     {
-        this.scene.events.emit(GameEvents.ENEMY_KILLED, this.x, this.y);
+        const payload: EnemyKilledPayload = {
+            x: this.x,
+            y: this.y,
+            tier: this.tier,
+            source
+        };
+
+        this.scene.events.emit(GameEvents.ENEMY_KILLED, payload);
         this.die();
     }
 
-    /** Membunuh musuh di luar jalur damage, misalnya saat menabrak pemain. */
-    public kill(): void
+    /**
+     * Menghilangkan musuh tanpa kematian karena damage.
+     * `contact` = ditabrak pemain, `exited` = keluar canvas; keduanya tidak diskor.
+     */
+    public despawn(reason: 'contact' | 'exited'): void
     {
-        this.onDeath();
+        if (this.isDead || !this.active)
+        {
+            return;
+        }
+
+        const event = reason === 'contact'
+            ? GameEvents.ENEMY_DESTROYED
+            : GameEvents.ENEMY_EXITED;
+
+        this.scene.events.emit(event, this.x, this.y);
+        this.die();
     }
 
     /** Menonaktifkan musuh saat HP habis atau keluar layar; tidak memunculkan efek. */
