@@ -63,3 +63,10 @@ Isi `settings` = `language`, `keybinds`, `volumes`: default didefinisikan di sat
 
 - Versi profile dengan `version` tak dikenal diperlakukan corrupt (asumsi belum final, lihat plan induk bagian 5).
 - Isi final settings sudah tetap: `language`, `keybinds` (nama Phaser), `volumes`; resolusi deferred. Menu setting teman sudah masuk (2026-11-28), jangan dibangun ulang di sini.
+
+## Catatan status (2026-11-29)
+
+- `createProfile` dan `deleteProfile` punya **0 pemanggil** di kode saat ini — profil tidak pernah dibuat.
+- Akibatnya `commitHighScore` selalu mengembalikan `false`: alur high score (skor → `GameOver` → `commitHighScore`) belum aktif.
+- `createProfile` menulis `highScore: 0`, jadi memakainya untuk ganti nama akan **menghapus rekor**. Rename butuh fungsi terpisah yang mengubah `name` saja (belum ada).
+- Ini masalah wiring UI/menu (Tahap 4), bukan validator.

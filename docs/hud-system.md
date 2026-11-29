@@ -1,7 +1,7 @@
 # HUD System — Dokumentasi untuk Tim Designer
 
 **Versi:** 1.0  
-**Terakhir diupdate:** 2026-11-21  
+**Terakhir diupdate:** 2026-11-29  
 **Target:** Tim Designer/UI — hanya menyentuh **UI Layer** (config + language files)
 
 ---
@@ -130,7 +130,7 @@ File:
 1. Buka `en.json` dan `id.json`
 2. Tambah/edit key dengan prefix `hud.left.` atau `hud.right.`
 3. Gunakan placeholder `{paramName}` untuk nilai dinamis (contoh: `{lives}`)
-4. **Tidak perlu rebuild/restart** — ganti bahasa lewat debug key (F1–F4) atau ganti `localStorage` → teks update realtime via event `LANGUAGE_CHANGED`
+4. **Tidak perlu rebuild/restart** — ganti bahasa lewat tombol `8` (saat debug aktif) atau menu Settings → teks update realtime via event `LANGUAGE_CHANGED`
 
 ### Fallback chain
 ```
@@ -266,16 +266,15 @@ Reload game → SKOR berwarna emas, label sesuai bahasa.
 
 | Key | Aksi |
 |-----|------|
-| F1–F4 | Ganti bahasa (cycle en/id/...) |
-| F5 | Toggle ScoreDebug overlay |
-| Q/W/E | Simulasi kill common/elite/boss |
-| R | Simulasi laser bonus |
-| T | Simulasi ram bonus |
-| Y | Simulasi graze |
-| U | Simulasi player hit |
-| I | Simulasi nuke ×10 |
-| O | Simulasi nuke ×60 |
-| P | Reset score system |
+| F1 | Master toggle semua debug (ikut mati saat pause) |
+| 8 (`EIGHT`) | Ganti bahasa en ⇄ id; hanya saat debug aktif & game berjalan |
+| L | Toggle ScoreDebug overlay |
+| Q / T / Y | Simulasi kill common / elite / boss |
+| U / I | Simulasi kill laser / ram |
+| O | Simulasi graze |
+| P | Simulasi player hit |
+| H / J | Simulasi batch nuke ×10 / ×60 |
+| K | Reset skor |
 
 ---
 

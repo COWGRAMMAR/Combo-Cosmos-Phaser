@@ -47,3 +47,7 @@ Export dan import profil di atas profile service. Satu tombol permanen di menu p
 ## Catatan
 
 - Jangan memakai string mentah `localStorage` sebagai sumber export; sumbernya profile di memori.
+
+## Catatan status (2026-11-29)
+
+- Tetap BACKLOG. Logika export/import bisa dikerjakan tanpa menunggu tahap lain (cukup profile service), tapi tombol dan wiring UI menunggu menu profil yang belum ada di `MainMenu`.

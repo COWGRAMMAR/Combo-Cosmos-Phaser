@@ -1,5 +1,10 @@
 # [1#] Plan Porting Arsitektur TypingDefense → Combo-Cosmos-Phaser
 
+## Status ringkas (2026-11-29)
+
+- **Sudah jalan:** bullet & pooling (musuh/player), power-up (slot, shield, laser, atk-speed, nuke), HUD, combo & skor (damage/kill, graze, high score), save tahap 1–2 (storage layer + profil/settings), keybind & debug.
+- **Belum:** wave/difficulty/spawn queue (`WaveManager`, nomor wave, `WAVE_CLEARED`), skill system, backup/multi-profile. High score belum aktif sampai profil dibuat.
+
 ## 1. Konteks
 
 - **Target game:** Bullet hell bertema 1945 Air Force (pesawat, bullet pattern, wave musuh).

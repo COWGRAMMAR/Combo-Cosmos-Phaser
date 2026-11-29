@@ -1,6 +1,6 @@
 # Panduan Uji Grunt (Tipe 1)
 
-- **Status:** terverifikasi 2026-11-18 terhadap kode `dev` (`f26f814`)
+- **Status:** langkah uji terverifikasi 2026-11-18 terhadap kode `dev` (`f26f814`); kontrak damage/tier/nuke masuk 2026-11-29 dan belum diverifikasi ulang dengan langkah di bawah
 - **Untuk siapa:** yang mau memastikan Grunt berjalan benar tanpa menunggu WaveManager
 - **Sifat:** verifikasi manual di browser; repo ini tidak punya test runner otomatis
 
@@ -127,16 +127,16 @@ Centang yang sudah benar. Kalau ada satu yang gagal, lihat bagian 7.
 - [ ] Tembakan pertama & kedua: siluet Grunt jadi **merah** ±90 ms lalu kembali kuning.
 - [ ] Tembakan ketiga: Grunt hilang dan **ledakan merah** membesar lalu memudar ±250 ms.
 - [ ] Ledakan muncul di posisi Grunt mati dan tidak menggeser Grunt lain.
-- [ ] Laser (`V` lalu slot `1`–`3`): Grunt mati satu tick (damage 50), jadi hanya ledakan
+- [ ] Laser (tekan tombol slot `1`/`2`/`3` yang berisi buff laser): Grunt mati satu tick (damage 50), jadi hanya ledakan
       yang terlihat, tanpa flash.
-- [ ] Bom (`B` lalu slot): semua Grunt aktif meledak. Kalau lebih dari 32 sekaligus,
+- [ ] Nuke (tekan tombol slot `1`/`2`/`3` yang berisi buff nuke): semua Grunt aktif meledak. Kalau lebih dari 32 sekaligus,
       sebagian ledakan tidak muncul, tetapi tidak ada error.
 
 ### 5.4 Tabrakan badan
 
 - [ ] Grunt yang menyentuh pemain hancur **dan** meledak.
 - [ ] Nyawa berkurang 1, bukan 1 per Grunt: menabrak 3 Grunt dalam frame yang sama tetap −1.
-- [ ] Saat shield aktif (`C` lalu slot): shield pecah, nyawa **tidak** berkurang, Grunt tetap meledak.
+- [ ] Saat shield aktif (tekan tombol slot `1`/`2`/`3` yang berisi buff shield): shield pecah, nyawa **tidak** berkurang, Grunt tetap meledak.
 - [ ] Saat dash (`SHIFT`) atau i-frame: Grunt tetap hancur & meledak, nyawa aman.
 
 ### 5.5 Pola

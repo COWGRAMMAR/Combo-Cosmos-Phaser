@@ -1,6 +1,6 @@
 # Tahap 4 — API Flow Menu
 
-**Status:** Logic bisa, wiring UI menunggu menu teman
+**Status:** LOGIC SIAP, UI NUNGGU (2026-11-29)
 **Dependensi:** [2#-validator-dan-profile-service.md](./2#-validator-dan-profile-service.md), [3#-run-service.md](./3#-run-service.md), menu UI teman
 **Plan induk:** [save-system-plan.md](./save-system-plan.md)
 **Tahap berikutnya:** [6#-integrasi-settings.md](./6#-integrasi-settings.md) · [7#-backup-profil.md](./7#-backup-profil.md)
@@ -38,3 +38,4 @@ Fungsi tipis yang dipanggil UI supaya UI tidak pernah menyentuh `localStorage` a
 - Tidak ada pembuatan komponen UI di tahap ini.
 - `Boot.ts`, `MainMenu.ts`, `GameOver.ts`, dan `ScoreSystem` sudah ada; yang ditambah hanya pemanggilan API.
 - Setelah `load()` selesai, boot memanggil `LanguageManager.init(profile.settings.language)`; pada pra-profile (belum ada profile) bahasa selalu `'en'`. Detail di [6#-integrasi-settings.md](./6#-integrasi-settings.md).
+- Status (2026-11-29): logika bisa, UI belum — `ProfileService.loadStatus` masih private, `MainMenu` baru punya Start + Settings (belum ada popup nama / Lanjut / Mulai baru), dan `SaveApi` belum ada.

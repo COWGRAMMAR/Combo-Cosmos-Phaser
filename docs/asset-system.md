@@ -3,7 +3,7 @@
 Dokumen ini untuk yang nanti mengganti placeholder Phaser dengan aset asli (PNG / atlas sprite sheet).
 Tujuannya: migrasi aset **tidak** membongkar entity, pool peluru, atau scene.
 
-- **Status:** fondasi selesai (`plans/6#-asset-manager-foundation.md`)
+- **Status:** fondasi selesai
 - **Belum ada:** loader atlas, audio, ikon power-up berbasis tekstur
 - **Validasi:** `node "node_modules\typescript\bin\tsc" --noEmit` (exit 0)
 

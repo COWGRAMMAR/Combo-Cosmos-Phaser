@@ -3,9 +3,9 @@
 Dokumen ini untuk yang mengerjakan musuh, tipe peluru musuh, dan pola tembakan.
 Tujuannya: kamu bisa menambah perilaku baru **tanpa menyentuh** pool, manager, atau scene.
 
-- **Status:** Fase 1 (fondasi bullet) + Fase 2–4 (survival, efek & power-up, dash) + Grunt Tipe 1 (pola `single`/`wall`/`stream`, `rain`, hit flash, ledakan) selesai
-- **Belum ada:** wave manager, enemy Tipe 2/Boss, score/combo, audio
-- **Validasi:** `bun x tsc --noEmit` lalu `bun run build` (tidak ada test runner otomatis)
+- **Status:** Fase 1 (fondasi bullet) + Fase 2–4 (survival, efek & power-up, dash) + Grunt Tipe 1 (pola `single`/`wall`/`stream`, `rain`, hit flash, ledakan) + graze (radius 42 dari config, 1x per peluru, reset di `launch()`, mati saat dash) selesai
+- **Belum ada:** wave manager, enemy Tipe 2/Boss, audio
+- **Validasi:** `node "node_modules\typescript\bin\tsc" --noEmit`, lalu `npm run build`, dan `npm run lang:check` (tidak ada test runner otomatis)
 - **Panduan uji Grunt:** `docs/panduan-uji-grunt.md`
 
 ---
@@ -144,6 +144,9 @@ Catatan penting:
   logika tambahan di manager.
 - Maksimal **satu** hit pemain per frame, supaya 3000 peluru tidak menghabiskan
   semua nyawa dalam satu frame.
+- Graze memakai `dx`/`dy` yang sama dengan pengecekan hit (satu perhitungan jarak per peluru
+  per frame), jadi tidak ada `sqrt` tambahan. Satu peluru hanya memberi graze sekali
+  (`hasGrazed`, di-reset di `launch()`), dan graze dimatikan selama pemain dash.
 - Manager tidak pernah `destroy()` peluru. Semua peluru dipakai ulang.
 
 ---
@@ -233,7 +236,7 @@ Helper yang sudah dipakai: `Phaser.Math.Distance.Squared` (tanpa `sqrt`), perban
 | `player-damaged` | `Game` setelah nyawa berkurang | aktif, payload `{ lives }` |
 | `player-died` / `game-over` | `Game` saat nyawa habis | aktif |
 | `nuke-used` | `PowerUpManager.useNuke()` | aktif |
-| `enemy-killed` | `Enemy.onDeath()` | aktif — payload `(x, y)`, memicu ledakan di `Game` |
+| `enemy-killed` | `Enemy.onDeath()` | aktif — payload `{ x, y, tier, source }`, memicu ledakan di `Game` |
 | `score-changed`, `combo-changed` | `config/GameEvents.ts` | belum dipakai (menunggu score/combo) |
 
 Aturan: manager/sistem **tidak** mengubah HP atau nyawa pemain secara langsung.
@@ -288,8 +291,7 @@ sistem debug yang lebih lengkap.
 
 ## 10. Yang belum ada (jangan diasumsikan)
 
-- WaveManager/difficulty curve, enemy Tipe 2 & Boss, score/combo
-- Item power-up yang jatuh sendiri dan bisa diambil di lapangan
-- Audio/SFX, HUD permanen di luar overlay debug
+- WaveManager/difficulty curve, enemy Tipe 2 & Boss
+- Audio/SFX
 - `DummyEnemy` masih ada sebagai alat debug, tetapi **tidak** di-wire ke `Game`;
   enemy yang benar-benar berjalan adalah `Grunt` (lihat `docs/panduan-uji-grunt.md`).

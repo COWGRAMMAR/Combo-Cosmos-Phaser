@@ -18,7 +18,7 @@ Kalau kamu menulis teks di layar tanpa lewat dokumen ini, berarti ada yang salah
 
 English adalah bahasa **default** sekaligus **fallback**. Tidak ada bahasa lain, dan tidak ada `locale` (varian wilayah) — kalau nanti butuh format tanggal/angka per wilayah, baru rename ke `locale`.
 
-Kedua file JSON **wajib punya key yang sama persis**. Itu tugas `npm run lang:check`.
+Kedua file JSON **wajib punya key yang sama persis** — saat ini 36 key per file. Itu tugas `npm run lang:check`.
 
 ---
 
@@ -122,7 +122,7 @@ Rancang dan uji tata letak memakai **bahasa Indonesia** karena teksnya paling pa
 Checklist singkat sebelum menyerahkan UI:
 
 1. Teks Indonesia tidak keluar dari panel / play area.
-2. Ganti ke Inggris (`8` saat gameplay, atau `__language.setLanguage('en')`), cek tidak ada teks terpotong.
+2. Ganti ke Inggris (`8` saat debug aktif dan game berjalan, atau lewat menu Settings), cek tidak ada teks terpotong.
 3. Ganti lagi ke Indonesia, pastikan posisi tidak bergeser aneh.
 4. Tidak ada teks yang masih hardcode.
 
@@ -149,8 +149,8 @@ Checklist singkat sebelum menyerahkan UI:
 
 | Alat | Fungsi |
 | --- | --- |
-| Tombol `8` | Ganti bahasa `en` ⇄ `id`; aktif juga saat pause |
-| `window.__language` | Hook console saat `DebugTools` hidup |
+| Tombol `8` (`EIGHT`) | Ganti bahasa `en` ⇄ `id`; hanya saat debug aktif dan game berjalan, mati saat pause |
+| Menu Settings | Ganti bahasa lewat tombol EN/IND |
 | `npm run lang:check` | Bandingkan key antar file bahasa |
 
 `LanguageManager` tidak mengimpor apa pun dari `DebugTools`. Ketergantungan hanya satu arah: debug → manager.

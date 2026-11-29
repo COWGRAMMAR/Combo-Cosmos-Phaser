@@ -19,10 +19,10 @@ Keputusan berikut mengikat semua tahap dan menggantikan angka/asumsi dari sessio
 |---|---|---|
 | 1 | [1#-storage-layer.md](./1#-storage-layer.md) | SELESAI |
 | 2 | [2#-validator-dan-profile-service.md](./2#-validator-dan-profile-service.md) | SELESAI (2026-11-28) |
-| 3a | [3#-run-service.md](./3#-run-service.md) | Bisa, cek ID power-up |
-| 3b | [4#-trigger-run.md](./4#-trigger-run.md) | NUNGGU sistem musuh |
-| 4 | [5#-api-flow-menu.md](./5#-api-flow-menu.md) | Logic bisa, wiring UI nunggu |
-| 5 | [6#-integrasi-settings.md](./6#-integrasi-settings.md) | PR masuk; integrasi menyusul |
+| 3a | [3#-run-service.md](./3#-run-service.md) | SIAP (2026-11-29), belum diimplementasi |
+| 3b | [4#-trigger-run.md](./4#-trigger-run.md) | NUNGGU (2026-11-29) |
+| 4 | [5#-api-flow-menu.md](./5#-api-flow-menu.md) | LOGIC SIAP, UI NUNGGU (2026-11-29) |
+| 5 | [6#-integrasi-settings.md](./6#-integrasi-settings.md) | SELESAI (2026-11-28) |
 | 6 | [7#-backup-profil.md](./7#-backup-profil.md) | BACKLOG |
 
 ## 1. Ringkasan keputusan
@@ -57,6 +57,7 @@ Keputusan berikut mengikat semua tahap dan menggantikan angka/asumsi dari sessio
 
 **Highscore**
 - Hanya ditulis dari run yang tamat (kalah). Kalah: kalau score > highScore, tulis highScore dulu, baru hapus run. "Baru" menghapus run tanpa menyentuh highscore.
+- Status (2026-11-29): skor sudah dikirim ke `GameOver` dan `commitHighScore` dipanggil, tapi **belum aktif** — `createProfile` punya 0 pemanggil sehingga profil tidak pernah ada dan `commitHighScore` selalu `false` (lihat [2#-validator-dan-profile-service.md](./2#-validator-dan-profile-service.md)).
 
 **Flow menu**
 - Boot: baca `cosmos:profile`. ok → lanjut. empty → popup nama. corrupt → backup mentah ke `:corrupt`, info "data lama rusak, mulai baru", lalu popup nama. Kalau profile empty/corrupt, `cosmos:run` ikut dibuang.
@@ -153,11 +154,13 @@ flowchart TD
 |---|---|---|---|
 | 1 | Storage layer generik + flag storageProblem + probe | SELESAI (2026-11-27) | Tidak ada |
 | 2 | Validator profile + profile service (memori, nama, highscore, deleteProfile) | SELESAI (2026-11-28) | Tahap 1 |
-| 3a | Run service: simpan, baca, validasi, hapus | Bisa, cek dulu ID power-up | Tahap 1, `PowerUpBuffType` + `PowerUpConfig.item` |
-| 3b | Trigger: checkpoint saat wave clear, kalah, Lanjut/Baru | Nunggu | Definisi "wave clear" (sistem musuh teman), tahap 3a |
-| 4 | API flow menu untuk UI (boot state, hasValidRun, warning, saran backup) | Logic bisa, wiring UI nunggu | Tahap 2, 3a, menu UI teman |
-| 5 | Integrasi settings | PR masuk; integrasi menyusul | Tahap 2, PR menu setting (sudah masuk) |
-| 6 | Export / import | Backlog | Tahap 2 |
+| 3a | Run service: simpan, baca, validasi, hapus | SIAP (2026-11-29) — dependensi final, belum diimplementasi | Tahap 1, `PowerUpBuffType` + `PowerUpConfig.item` + `PlayerConfig` + `StorageKeys.RUN` |
+| 3b | Trigger: checkpoint saat wave clear, kalah, Lanjut/Baru | NUNGGU (2026-11-29) | `WaveManager`/nomor wave, `WAVE_CLEARED`, `ScoreSystem.onWaveStart()`, `Game.init(data)`, tahap 3a |
+| 4 | API flow menu untuk UI (boot state, hasValidRun, warning, saran backup) | LOGIC SIAP, UI NUNGGU (2026-11-29) | Tahap 2, 3a, menu UI teman |
+| 5 | Integrasi settings | SELESAI (2026-11-28) | Tahap 2, PR menu setting |
+| 6 | Export / import | BACKLOG | Tahap 2 |
+
+> Catatan (2026-11-29): dependensi 3a sudah final — ID `PowerUpBuffType` (termasuk `nuke`), `slotCount` = 3, `maxStackPerSlot` 3/2/2/1, `lives` = 3 / `maxLives` = 5, `storageLayer` + `StorageKeys.RUN`. 3b menunggu sistem wave: `WAVE_CLEARED` belum pernah di-emit, `ScoreSystem.onWaveStart()` belum dipanggil, dan `Game` belum punya `init(data)`.
 
 ## 4. Prompt per tahap
 

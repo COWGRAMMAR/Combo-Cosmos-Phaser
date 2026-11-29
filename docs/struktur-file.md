@@ -1,14 +1,15 @@
 # Struktur File — Combo-Cosmos-Phaser
 
-- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 2 item, jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** + storage layer (Tahap 1 save system) + profile service Tahap 2 (validator, SettingsDefaults, adapter SettingsManager) selesai
-- **Tanggal:** 2026-11-28
-- **Scope dokumen:** **hanya struktur folder/file**. Rencana class, field, method, dan urutan implementasi ada di `plans/2#-entities-class.md`. Rencana porting arsitektur ada di `plans/1#-bullet-hell-porting.md`. Kontrak bullet system ada di `docs/bullet-system.md`.
+- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 2 item, jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** + storage layer (Tahap 1 save system) + profile service Tahap 2 (validator, SettingsDefaults, adapter SettingsManager) + kontrak damage/kill enemy (tier, maxHp, takeDamage, enemy-killed) + nuke batch + **graze (radius config, 1x per peluru, mati saat dash)** + **high score di profil & tampil di layar GameOver**
+- **Catatan save:** Tahap 1, 2, dan 5 selesai di kode, tetapi `createProfile` belum dipanggil dari mana pun — profil tidak pernah dibuat, jadi `commitHighScore` selalu gagal dan rekor belum tersimpan.
+- **Tanggal:** 2026-11-29
+- **Scope dokumen:** **hanya struktur folder/file**. Rencana class, field, method, dan urutan implementasi tidak lagi disimpan sebagai dokumen terpisah (implementasi aktual ada di `src/`). Rencana porting arsitektur ada di `plans/1#-bullet-hell-porting.md`. Kontrak bullet system ada di `docs/bullet-system.md`.
 
 Dokumen ini adalah **sumber kebenaran struktur file**. Jika isinya berbeda dengan kondisi repo, struktur dianggap belum selesai dikerjakan.
 
 ---
 
-## 1. Struktur Folder Saat Ini (verified 2026-11-27)
+## 1. Struktur Folder Saat Ini (verified 2026-11-29)
 
 ```
 Combo-Cosmos-Phaser/
@@ -26,11 +27,9 @@ Combo-Cosmos-Phaser/
 │  └─ check-language-keys.mjs     # pembanding key en vs id (`npm run lang:check`)
 ├─ plans/
 │  ├─ 1#-bullet-hell-porting.md   # (existing)
-│  ├─ 2#-entities-class.md        # rencana class Player & Enemy
-│  ├─ 8#-language-foundation.md   # plan fondasi bahasa (ACC 2026-11-20)
 │  ├─ 9#-combo-score-spec.md      # spesifikasi combo & skor
-│  ├─ 10#-hud-left-score-dash.md  # desain panel kiri HUD (skor, combo, dash)
 │  ├─ 11#-mekanik-buang-power-up.md # DRAFT: rombakan mekanik buang slot power-up
+│  ├─ 12#-debug-toggle-bertingkat.md # DRAFT: rombakan toggle debug F1 → mode → slot bersama
 │  ├─ save-system/                # plan save/persistence, dipecah per tahap
 │  │  ├─ save-system-plan.md      # plan induk: keputusan final, layer, diagram, daftar tahap
 │  │  ├─ 1#-storage-layer.md      # tahap 1: storage layer generik + probe + storageProblem
@@ -43,10 +42,6 @@ Combo-Cosmos-Phaser/
 │  └─ enemy/
 │     ├─ Ide Enemy.md             # desain pola gerak & serangan enemy
 │     └─ Placeholder Enemy.md     # spesifikasi visual placeholder
-├─ issues/                        # catatan bug, gejala, dan repro
-│  ├─ 1#-bug-keybind-waiting-mode.md # dua tombol bisa waiting + tombol stuck
-│  ├─ 2#-toggle-debug-global.md  # F1 master toggle, debug mati saat pause, keybind ScoreDebug
-│  └─ 3#-bug-ui-keybind-swap.md  # label keybind UI tidak ikut berubah saat swap
 ├─ docs/
 │  ├─ struktur-file.md            # dokumen ini
 │  ├─ bullet-system.md            # kontrak fondasi bullet untuk kerja paralel
@@ -156,7 +151,7 @@ Combo-Cosmos-Phaser/
       │     ├─ WallFormation.ts    # pola dasar: satu baris unit, sekali per run
       │     └─ StreamFormation.ts  # pola dasar: satu kolom, unit muncul berurutan
       ├─ debug/
-      │  └─ ScoreDebug.ts         # debug terisolasi skor: overlay teks (score, combo, multiplier, timer), hotkey simulasi (F5 toggle, Q/W/E kill tier, R laser, T ram, Y graze, U hit, I/O nuke batch, P reset)
+      │  └─ ScoreDebug.ts         # debug terisolasi skor: overlay teks (score, combo, multiplier, timer), hotkey simulasi (L toggle overlay, Q/T/Y kill common/elite/boss, U laser, I ram, O graze, P hit, H/J batch nuke 10/60, K reset)
       ├─ ui/
       │  ├─ DebugOverlay.ts       # teks statistik performa, pool, nyawa, status efek & skenario Grunt; visibilitas awal dari DebugConfig.enabled
       │  ├─ HudManager.ts         # koordinator panel HUD kiri + kanan; buat HudDataProvider dari IHudGameSource, inject ke kedua panel
@@ -255,5 +250,5 @@ berada di `entities/bullet/` karena dipakai bersama player dan enemy.
 - Kontrak bahasa (pemakaian `TranslatedText`, konvensi key, aturan restart, larangan teks di gambar): `docs/language.md`
 - **Dokumentasi HUD untuk designer (UI-only workflow, HudConfig, language keys): `docs/hud-system.md`**
 - Panduan build: `docs/build.md`
-- Rencana class & implementasi: `plans/2#-entities-class.md`
+- Kontrak pengaturan/keybind/volume: `docs/settings-system.md`
 - Rencana porting arsitektur (pooling, wave, difficulty, skill, profile): `plans/1#-bullet-hell-porting.md`

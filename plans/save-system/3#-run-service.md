@@ -1,6 +1,6 @@
 # Tahap 3a — Run Service
 
-**Status:** Bisa, cek dulu ID power-up
+**Status:** SIAP (2026-11-29) — dependensi final; belum diimplementasi
 **Dependensi:** [1#-storage-layer.md](./1#-storage-layer.md), `PowerUpBuffType` + `PowerUpConfig.item`
 **Plan induk:** [save-system-plan.md](./save-system-plan.md)
 **Tahap berikutnya:** [4#-trigger-run.md](./4#-trigger-run.md)
@@ -48,3 +48,4 @@ Service yang menyimpan dan membaca snapshot run di key `cosmos:run`, memakai sto
 
 - Jangan mengarang ID: bila sumber ID string stabil belum ada, berhenti dan laporkan. Saat ini sumbernya sudah ada (`PowerUpBuffType`).
 - Angka di session log `AGENTS.md` tidak dipakai; config file otoritatif.
+- Dependensi sudah beres (2026-11-29): `PowerUpBuffType` (ID `'nuke'` final), `PowerUpConfig.item.slotCount` = 3 dan `maxStackPerSlot` 3/2/2/1, `PlayerConfig.lives` = 3 / `maxLives` = 5, `storageLayer` + `StorageKeys.RUN`. Yang kurang tinggal implementasi service dan wiring (3b).

@@ -10,6 +10,10 @@ export const GameEvents = {
     PLAYER_HIT: 'player-hit',
     /** Dipancarkan NukeBuff saat dipakai; memicu PowerUpManager membersihkan layar. */
     NUKE_USED: 'nuke-used',
+    /** Dipancarkan PowerUpManager saat batch damage nuke dimulai; membuka batch skor. */
+    NUKE_BATCH_STARTED: 'nuke-batch-started',
+    /** Dipancarkan PowerUpManager saat batch damage nuke selesai; menutup batch skor. */
+    NUKE_BATCH_ENDED: 'nuke-batch-ended',
     SCORE_CHANGED: 'score-changed',
     COMBO_CHANGED: 'combo-changed',
     GAME_OVER: 'game-over',

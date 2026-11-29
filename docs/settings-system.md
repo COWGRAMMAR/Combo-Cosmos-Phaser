@@ -3,6 +3,8 @@
 Dokumen ini aturan main untuk keybind, volume, dan bahasa di scene Settings.
 Kalau kamu menambah action, tombol, atau pengaturan baru, baca ini dulu.
 
+- **Status:** aktif; `SettingsManager` adapter tanpa state; persistensi lewat `profileService` (`cosmos:profile.settings`); key lama mati (tanpa kompatibilitas mundur).
+
 ## 1. Di mana datanya
 
 | Hal | Lokasi |

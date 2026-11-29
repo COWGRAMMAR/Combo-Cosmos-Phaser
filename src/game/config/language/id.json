@@ -1,6 +1,8 @@
 {
     "main_menu.screen.title": "Menu Utama",
     "game_over.screen.title": "Permainan Berakhir",
+    "game_over.screen.score": "Skor: {score}",
+    "game_over.screen.best": "Terbaik: {score}",
     "pause.overlay.title": "DIJEDA",
     "pause.overlay.hint": "Klik atau tekan ESC untuk melanjutkan",
     "hud.left.score_label": "SKOR",

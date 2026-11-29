@@ -1,7 +1,7 @@
 # Rencana rombakan mekanik buang isi slot power-up
 
 **Status:** DRAFT — menunggu revisi desain; **belum ada implementasi**.
-**Tanggal:** 2026-11-28
+**Tanggal:** 2026-11-28 · dicek ulang 2026-11-29 (tetap DRAFT, belum ada ACC)
 
 ## Keadaan sekarang
 

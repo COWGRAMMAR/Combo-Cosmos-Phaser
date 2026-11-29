@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import { AssetKeys } from '../config/AssetKeys';
 import { ScreenConfig } from '../config/ScreenConfig';
+import { profileService } from '../services/profile/ProfileService';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
 
@@ -17,13 +18,18 @@ export class GameOver extends Scene
         super('GameOver');
     }
 
-    /** Menampilkan layar game over dan menunggu klik untuk kembali ke menu. */
-    create ()
+    /** Menampilkan skor akhir, rekor, dan menunggu klik untuk kembali ke menu. */
+    create (data?: { score?: number })
     {
         this.camera = this.cameras.main
         this.camera.setBackgroundColor(0xff0000);
 
         const center = ScreenConfig.center;
+        const score = data?.score ?? 0;
+
+        // Rekor disimpan sebelum ditampilkan supaya angka "best" sudah termasuk run ini.
+        profileService.commitHighScore(score);
+        const best = profileService.getProfile()?.highScore ?? 0;
 
         this.background = this.add.image(center.x, center.y, AssetKeys.Background)
             .setDisplaySize(ScreenConfig.width, ScreenConfig.height);
@@ -35,6 +41,18 @@ export class GameOver extends Scene
             align: 'center', resolution: 2
         });
         this.gameover_text.setOrigin(0.5);
+
+        new TranslatedText(this, center.x, center.y + 80, 'game_over.screen.score', { score }, {
+            fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff',
+            stroke: '#000000', strokeThickness: 8,
+            align: 'center', resolution: 2
+        }).setOrigin(0.5);
+
+        new TranslatedText(this, center.x, center.y + 140, 'game_over.screen.best', { score: best }, {
+            fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff',
+            stroke: '#000000', strokeThickness: 8,
+            align: 'center', resolution: 2
+        }).setOrigin(0.5);
 
         bindDesignCamera(this);
 

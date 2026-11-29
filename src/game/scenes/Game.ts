@@ -200,13 +200,13 @@ export class Game extends Phaser.Scene implements IHudGameSource
     };
 
     /** Menandai awal batch nuke agar semua kill memakai multiplier akhir. */
-    private readonly handleBombStarted = (): void =>
+    private readonly handleNukeBatchStarted = (): void =>
     {
         this.scoreSystem?.beginBatch();
     };
 
     /** Menutup batch nuke dan mencatat skor seluruh kill-nya. */
-    private readonly handleBombUsed = (): void =>
+    private readonly handleNukeBatchEnded = (): void =>
     {
         this.scoreSystem?.endBatch();
     };
@@ -255,6 +255,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.enemyBullets = new EnemyBulletManager(this, this.player, () =>
         {
             this.events.emit(GameEvents.PLAYER_HIT);
+        }, () =>
+        {
+            this.events.emit(GameEvents.GRAZE);
         });
 
         // Pool harus dibuat sebelum PlayerLaser karena laser meng-cache daftar musuh.
@@ -329,11 +332,11 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
         this.events.on(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
 
-        this.events.off(GameEvents.BOMB_STARTED, this.handleBombStarted);
-        this.events.on(GameEvents.BOMB_STARTED, this.handleBombStarted);
+        this.events.off(GameEvents.NUKE_BATCH_STARTED, this.handleNukeBatchStarted);
+        this.events.on(GameEvents.NUKE_BATCH_STARTED, this.handleNukeBatchStarted);
 
-        this.events.off(GameEvents.BOMB_USED, this.handleBombUsed);
-        this.events.on(GameEvents.BOMB_USED, this.handleBombUsed);
+        this.events.off(GameEvents.NUKE_BATCH_ENDED, this.handleNukeBatchEnded);
+        this.events.on(GameEvents.NUKE_BATCH_ENDED, this.handleNukeBatchEnded);
 
         const resetKey = EnemyTestConfig.enabled && EnemyTestConfig.resetKeyEnabled
             ? EnemyTestConfig.resetKey
@@ -371,6 +374,10 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         // Hook: player kena hit (bukan shield pecah) -> combo reset
         this.events.on(GameEvents.PLAYER_HIT, this.handlePlayerHitScore, this);
+
+        // Hook: graze peluru musuh -> skor graze
+        this.events.off(GameEvents.GRAZE, this.handleGraze, this);
+        this.events.on(GameEvents.GRAZE, this.handleGraze, this);
 
         // Hook: pickup item valid -> skor flat
         this.events.on(GameEvents.POWER_UP_COLLECTED, this.handleScoreItemPickup, this);
@@ -620,7 +627,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
             this.time.delayedCall(WorldConfig.gameOverDelayMs, () =>
             {
-                this.scene.start('GameOver');
+                this.scene.start('GameOver', { score: this.scoreSystem?.score ?? 0 });
             });
 
             return;
@@ -647,6 +654,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private handlePlayerHitScore = (): void =>
     {
         this.scoreSystem?.onPlayerHit();
+    };
+
+    /** Handler skor: peluru musuh lewat dekat pemain (graze). */
+    private handleGraze = (): void =>
+    {
+        this.scoreSystem?.addGraze();
     };
 
     /** Handler skor: pickup item valid. */
@@ -810,11 +823,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHit);
         this.events.off(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
         this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
-        this.events.off(GameEvents.BOMB_STARTED, this.handleBombStarted);
-        this.events.off(GameEvents.BOMB_USED, this.handleBombUsed);
+        this.events.off(GameEvents.NUKE_BATCH_STARTED, this.handleNukeBatchStarted);
+        this.events.off(GameEvents.NUKE_BATCH_ENDED, this.handleNukeBatchEnded);
         this.events.off(GameEvents.POWER_UP_COLLECTED, this.handlePowerUpCollected, this);
         this.events.off(GameEvents.POWER_UP_USED, this.handlePowerUpUsed, this);
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHitScore, this);
+        this.events.off(GameEvents.GRAZE, this.handleGraze, this);
         this.events.off(GameEvents.POWER_UP_COLLECTED, this.handleScoreItemPickup, this);
         this.events.off(GameEvents.POWER_UP_USED, this.handleScoreBuffActivate, this);
         this.events.off(Phaser.Core.Events.PAUSE, this.handleScenePause, this);

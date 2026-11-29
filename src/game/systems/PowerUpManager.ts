@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { GameEvents } from '../config/GameEvents';
-import { PlayerConfig } from '../config/PlayerConfig';
+import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { PowerUpType } from '../types/PowerUpType';
 import type { EffectManager } from './EffectManager';
 import type { EnemyBulletManager } from './EnemyBulletManager';
@@ -129,25 +129,33 @@ export class PowerUpManager
         }
     }
 
-    /** Damage besar ke semua musuh aktif lalu bersihkan seluruh peluru musuh. */
+    /** Damage berbasis rasio max HP ke semua musuh aktif lalu bersihkan seluruh peluru musuh. */
     public useNuke(): void
     {
         // Batas awal batch skor: semua kill nuke dihitung dengan multiplier akhir.
-        this.scene.events.emit(GameEvents.BOMB_STARTED);
+        this.scene.events.emit(GameEvents.NUKE_BATCH_STARTED);
 
-        for (let i = 0; i < this.enemies.length; i++)
+        try
         {
-            const enemy = this.enemies[i];
-
-            if (enemy.active)
+            for (let i = 0; i < this.enemies.length; i++)
             {
-                enemy.takeDamage(PlayerConfig.nuke.damage);
+                const enemy = this.enemies[i];
+
+                if (!enemy.active)
+                {
+                    continue;
+                }
+
+                enemy.takeDamage(enemy.maxHp * ComboScoreConfig.nukeRatio[enemy.tier], 'nuke');
             }
+
+            this.enemyBullets.clearAll();
         }
-
-        this.enemyBullets.clearAll();
-
-        // NukeBuff sudah memancarkan trigger 'nuke-used'; emit ulang di sini akan memicu rekursi tak berujung.
+        finally
+        {
+            // Pastikan batch selalu ditutup walau loop gagal di tengah.
+            this.scene.events.emit(GameEvents.NUKE_BATCH_ENDED);
+        }
     }
 
     /** Mengembalikan registry tipe buff ke instance kelas buff. */

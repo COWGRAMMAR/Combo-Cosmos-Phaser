@@ -59,10 +59,6 @@ export const PlayerConfig = {
         /** Kebal selama dash memakai mekanisme invuln yang sama dengan kena hit. */
         invulnMs: 200
     },
-    /** Ledakan nuke: damage besar ke semua musuh tanpa langsung destroy. */
-    nuke: {
-        damage: 9999
-    },
     weapon: {
         lanes: 1,
         maxLanes: 5,
