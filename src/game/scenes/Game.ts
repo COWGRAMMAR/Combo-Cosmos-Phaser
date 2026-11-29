@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { AssetKeys } from '../config/AssetKeys';
 import { DepthConfig } from '../config/DepthConfig';
 import { EnemyConfig } from '../config/EnemyConfig';
-import { EnemyTestConfig } from '../config/EnemyTestConfig';
+import { EnemyTestConfig } from '../debug/EnemyTestConfig';
 import { GameEvents } from '../config/GameEvents';
 import { SLOT_INPUT_ACTIONS } from '../config/InputBindings';
 import { PlayerConfig } from '../config/PlayerConfig';
@@ -17,12 +17,11 @@ import type { Enemy } from '../entities/enemy/Enemy';
 import { Player } from '../entities/player/Player';
 import { PlayerLaser } from '../entities/player/PlayerLaser';
 import { PlayerWeapon } from '../entities/player/PlayerWeapon';
-import { DebugTools } from '../systems/DebugTools';
+import { DebugTools } from '../debug/DebugTools';
 import { AssetManager } from '../systems/AssetManager';
 import { EffectManager } from '../systems/EffectManager';
 import { EnemyBulletManager } from '../systems/EnemyBulletManager';
 import { InputManager } from '../systems/InputManager';
-import { LanguageManager } from '../systems/LanguageManager';
 import { PauseManager } from '../systems/PauseManager';
 import { PowerUpManager } from '../systems/PowerUpManager';
 import { ScoreSystem } from '../systems/ScoreSystem';
@@ -42,10 +41,11 @@ import type { PowerUpCategory } from '../systems/power-ups/PowerUpCategory';
 import { EffectType } from '../types/EffectType';
 import { InputAction } from '../types/InputAction';
 import { Team } from '../types/Team';
-import { DebugOverlay } from '../ui/DebugOverlay';
+import { DebugOverlay } from '../debug/DebugOverlay';
 import { computeFit } from '../utils/computeFit';
-import type { DebugStats } from '../ui/DebugOverlay';
+import type { DebugStats, DebugOverlayState } from '../debug/DebugOverlay';
 import { ScoreDebug } from '../debug/ScoreDebug';
+import { PowerUpDebugPanel } from '../debug/PowerUpDebugPanel';
 
 /**
  * Scene utama permainan.
@@ -74,6 +74,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private debugTools?: DebugTools;
     private scoreSystem?: ScoreSystem;
     private scoreDebug?: ScoreDebug;
+    private powerUpDebug?: PowerUpDebugPanel;
     private pauseManager?: PauseManager;
     private playerBulletMax: number = 0;
     private gameOverPending: boolean = false;
@@ -338,10 +339,6 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.events.off(GameEvents.NUKE_BATCH_ENDED, this.handleNukeBatchEnded);
         this.events.on(GameEvents.NUKE_BATCH_ENDED, this.handleNukeBatchEnded);
 
-        const resetKey = EnemyTestConfig.enabled && EnemyTestConfig.resetKeyEnabled
-            ? EnemyTestConfig.resetKey
-            : undefined;
-
         // Sistem skor harus ada sebelum ScoreDebug dibuat (debug membaca state di konstruktor).
         const scoreSystem = new ScoreSystem();
         this.scoreSystem = scoreSystem;
@@ -350,23 +347,28 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.applyCameraLayout();
 
         this.debugTools = new DebugTools(this, {
-            toggleOverlay: () => this.overlay?.toggle(),
-            setEnabled: (enabled: boolean) => {
-                if ((this.overlay?.isVisible ?? false) !== enabled) this.overlay?.toggle();
-            },
             stress: (count: number) => this.spawnStressBullets(count),
             cycleLanes: () => this.weapon?.cycleLanes(),
-            powerUp: (kind: PowerUpType) => this.powerUps?.apply(kind),
-            toggleLanguage: () => LanguageManager.getInstance().toggleLanguage(),
-            resetEnemyTest: () =>
+            startEnemyTest: () =>
             {
+                if (!EnemyTestConfig.enabled)
+                {
+                    return;
+                }
+
                 this.enemyBullets?.clearAll();
                 this.gruntTestRunner?.restart();
-            }
-        }, { resetKey });
+            },
+            powerUp: (kind: PowerUpType) =>
+            {
+                this.powerUps?.apply(kind);
+                this.powerUpDebug?.setLastApplied(kind);
+            },
+            scoreAction: (index: number) => this.scoreDebug?.runAction(index)
+        });
 
+        // Skenario enemy tidak dijalankan otomatis; tombol R di mode stress yang memulainya.
         this.gruntTestRunner = new GruntTestRunner(grunts);
-        this.gruntTestRunner.start();
 
         // Event power-up: item disentuh pemain dan power-up dipakai dari slot.
         this.events.on(GameEvents.POWER_UP_COLLECTED, this.handlePowerUpCollected, this);
@@ -385,8 +387,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
         // Hook: aktivasi buff -> skor flat
         this.events.on(GameEvents.POWER_UP_USED, this.handleScoreBuffActivate, this);
 
-        // Debug skor dibuat terakhir, setelah ScoreSystem & hook event terpasang.
+        // Panel debug dibuat terakhir, setelah ScoreSystem & hook event terpasang.
         this.scoreDebug = new ScoreDebug(this, scoreSystem);
+        this.powerUpDebug = new PowerUpDebugPanel(this);
 
         this.pauseManager = new PauseManager(this);
         this.scene.launch('Hud');
@@ -468,15 +471,26 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.updateStats(delta);
 
         this.debugTools?.update();
-        this.overlay?.update(this.stats);
 
-        // Debug skor
-        this.scoreDebug?.update(this.debugTools?.isActive ?? false);
+        const debugActive = this.debugTools?.isActive ?? false;
+        const debugMode = this.debugTools?.mode ?? 'none';
+        const panelVisible = debugMode !== 'none';
+        const panelState: DebugOverlayState = {
+            debugActive,
+            mode: debugMode,
+            panelVisible,
+            legend: this.debugTools?.legend ?? []
+        };
 
-        // Prediksi jalur + zona spawn hanya digambar saat overlay debug terlihat.
+        this.overlay?.setVisible(panelVisible && debugActive);
+        this.overlay?.update(this.stats, panelState);
+        this.scoreDebug?.setState(debugActive, debugMode === 'score');
+        this.powerUpDebug?.setState(debugActive, debugMode === 'powerup');
+
+        // Prediksi jalur + zona spawn hanya digambar saat mode power-up aktif.
         this.debugTools?.renderPowerUpPaths(
             this.spawnManager?.getActiveItems() ?? [],
-            this.overlay?.isVisible ?? false,
+            true,
             this.spawnManager?.getSpawnZone() ?? null,
             {
                 x: this.player?.x ?? ScreenConfig.playArea.centerX,
@@ -836,6 +850,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.scoreDebug?.destroy();
         this.scoreDebug = undefined;
+        this.powerUpDebug?.destroy();
+        this.powerUpDebug = undefined;
         this.scoreSystem = undefined;
     }
 }

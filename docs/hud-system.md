@@ -266,15 +266,12 @@ Reload game → SKOR berwarna emas, label sesuai bahasa.
 
 | Key | Aksi |
 |-----|------|
-| F1 | Master toggle semua debug (ikut mati saat pause) |
-| 8 (`EIGHT`) | Ganti bahasa en ⇄ id; hanya saat debug aktif & game berjalan |
-| L | Toggle ScoreDebug overlay |
-| Q / T / Y | Simulasi kill common / elite / boss |
-| U / I | Simulasi kill laser / ram |
-| O | Simulasi graze |
-| P | Simulasi player hit |
-| H / J | Simulasi batch nuke ×10 / ×60 |
-| K | Reset skor |
+| F1 | Master toggle semua debug; saat mati mode & panel ikut di-reset |
+| `[` / `]` / `\` | Pilih mode stress / power-up / score (tekan lagi untuk keluar) |
+| `;` | Tampilkan/sembunyikan panel sesuai mode aktif |
+| `R` `T` `Y` `U` `F` `G` `H` `J` | Delapan slot unit test; artinya mengikuti mode aktif |
+
+Semua tombol mati saat pause. Detail lengkap ada di `docs/debug-toggles.md`; HUD tidak mengakses tombol debug secara langsung.
 
 ---
 

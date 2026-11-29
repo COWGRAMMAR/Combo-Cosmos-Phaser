@@ -39,10 +39,10 @@ Service yang menyimpan dan membaca snapshot run di key `cosmos:run`, memakai sto
 
 ## Checklist verifikasi
 
-- [ ] Snapshot valid round-trip persis, termasuk slot kosong di tengah.
-- [ ] Tiap jenis invalid (version beda, ID tak dikenal, `lane`/`life` di slot, stack di luar batas, `lives` 0 atau > `maxLives`, slot count salah) membuat run dibuang + warn.
-- [ ] `consumeRun` menghapus key.
-- [ ] `hasValidRun` konsisten dengan `loadRun`.
+- [x] Snapshot valid round-trip persis, termasuk slot kosong di tengah.
+- [x] Tiap jenis invalid (version beda, ID tak dikenal, `lane`/`life` di slot, stack di luar batas, `lives` 0 atau > `maxLives`, slot count salah) membuat run dibuang + warn.
+- [x] `consumeRun` menghapus key.
+- [x] `hasValidRun` konsisten dengan `loadRun`.
 
 ## Catatan
 

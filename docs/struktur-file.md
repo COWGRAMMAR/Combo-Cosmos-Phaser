@@ -61,7 +61,6 @@ Combo-Cosmos-Phaser/
       │  ├─ PlayerConfig.ts       # hp, hitbox, nyawa, weapon, shockwave, atk speed, shield, laser, dash, nuke
       │  ├─ EnemyConfig.ts        # hp musuh, hit flash, ledakan, bullet (speed/radius/pool/margin/lifetime)
       │  ├─ GruntConfig.ts        # hp/radius/despawn/pool + senjata & parameter pola Single/Wall/Stream + rain (termasuk spawnX override)
-      │  ├─ EnemyTestConfig.ts    # skenario tes Grunt (single/wall/stream/rain) + reset key opsional
       │  ├─ WorldConfig.ts        # background, letterbox, delay game over, frame play area
       │  ├─ ScreenConfig.ts       # sumber kebenaran canvas, play area, panel HUD, spawn
       │  ├─ TimeConfig.ts         # target/batas FPS + fixed step dan batas akumulasi
@@ -74,7 +73,6 @@ Combo-Cosmos-Phaser/
       │  ├─ InputBindings.ts      # default binding action → key, daftar tombol sah, action yang bisa di-rebind
       │  ├─ SettingsConfig.ts     # nilai default volume + daftar action rebindable (tanpa kunci storage)
       │  ├─ PowerUpConfig.ts      # power-up 4 domain: render (visual item, ikon) → item (slot, stack, pickup, pool, interval) → spawn (spawnZone, jarak aman player, bobot) → movement (kantong pola + rentang speed/amp/ampY/freq/sudut)
-      │  ├─ DebugConfig.ts        # sumber tunggal debug: enabled (nilai awal, F1 membalik saat runtime), master toggle F1–F4, EIGHT, R, Z–N, key score, stress, graphics
       │  ├─ ComboScoreConfig.ts  # config combo & skor: timerMs, tier multiplier (int), nukeComboCap, base per tier, grazeValue, bonusLaser/Ram, itemPickupScore, buffActivateScore, nukeRatio; types EnemyTier, DamageSource
 │  ├─ IHudGameSource.ts    # kontrak 4 getter sumber data HUD (Game scene wajib implementasikan)
 │  └─ language/             # sumber kebenaran bahasa (config + data JSON)
@@ -120,7 +118,6 @@ Combo-Cosmos-Phaser/
       │  ├─ EffectManager.ts      # satu timer durasi untuk semua efek (refresh, bukan stack)
       │  ├─ PowerUpManager.ts     # eksekusi efek power-up, delegasi ke buff class + slot manager
       │  ├─ PauseManager.ts       # pause/resume Game+Hud, auto-pause BLUR/HIDDEN
-      │  ├─ DebugTools.ts         # tombol debug + visual jalur item, kotak zona spawn, ring jarak player, garis arah straight; semua key & styling dari DebugConfig (detail di docs/debug-toggles.md)
       │  ├─ LanguageManager.ts    # bahasa aktif: init(language), t(), setLanguage(), toggleLanguage(); memori + emit, persistensi dititip ke profileService
       │  ├─ SettingsManager.ts    # adapter tanpa state: baca/tulis lewat profileService, emit KEYBINDS_CHANGED & VOLUME_CHANGED, resetAll
       │  ├─ ScoreSystem.ts        # mesin combo & skor murni (tanpa Phaser): combo, timer fixed-step, tier multiplier, scoring integer math, batch nuke, API: registerKill/addGraze/addFlat/onPlayerHit/beginBatch/endBatch/update/reset + getters read-only
@@ -150,10 +147,15 @@ Combo-Cosmos-Phaser/
       │     ├─ RainFormation.ts    # rain: mengulang satu jenis pola dasar
       │     ├─ WallFormation.ts    # pola dasar: satu baris unit, sekali per run
       │     └─ StreamFormation.ts  # pola dasar: satu kolom, unit muncul berurutan
-      ├─ debug/
-      │  └─ ScoreDebug.ts         # debug terisolasi skor: overlay teks (score, combo, multiplier, timer), hotkey simulasi (L toggle overlay, Q/T/Y kill common/elite/boss, U laser, I ram, O graze, P hit, H/J batch nuke 10/60, K reset)
+      ├─ debug/                     # alat debug: config, state, tombol, overlay, dan panel khusus
+      │  ├─ DebugConfig.ts        # sumber tunggal debug: enabled=false, F1 master, mode `[`/`]`/`\`/`;`, 8 slot R T Y U F G H J, label legend, stress, graphics
+      │  ├─ DebugMode.ts          # union mode debug: none | stress | powerup | score | panel
+      │  ├─ EnemyTestConfig.ts    # skenario tes Grunt (single/wall/stream/rain) + reset key opsional
+      │  ├─ DebugTools.ts         # F1 master lalu 4 mode eksklusif `[`/`]`/`\`/`;`; satu mode aktif, panel mengikuti mode, `;` = panel stat; 8 slot bersama + visual jalur power-up
+      │  ├─ DebugOverlay.ts       # panel stat mode `;`: header DEBUG/MODE/PANEL + legend, FPS, pool, nyawa, status efek & skenario Grunt
+      │  ├─ ScoreDebug.ts         # panel mode score: skor/combo/timer/batch + legend 8 slot; tanpa tombol sendiri (dari DebugTools)
+      │  └─ PowerUpDebugPanel.ts  # panel mode power-up: power-up terakhir + legend 8 slot; tanpa tombol sendiri
       ├─ ui/
-      │  ├─ DebugOverlay.ts       # teks statistik performa, pool, nyawa, status efek & skenario Grunt; visibilitas awal dari DebugConfig.enabled
       │  ├─ HudManager.ts         # koordinator panel HUD kiri + kanan; buat HudDataProvider dari IHudGameSource, inject ke kedua panel
       │  ├─ HudLeftPanel.ts       # panel kiri: SKOR, COMBO (+bar timer), PENGALI, DASH (+bar cooldown); konsumsi HudDataProvider
       │  ├─ HudRightPanel.ts      # panel kanan: HP + slot buff + daftar durasi buff; konsumsi HudDataProvider (tanpa gameScene langsung)
@@ -161,6 +163,10 @@ Combo-Cosmos-Phaser/
       │  ├─ ActiveBuffRow.ts      # komponen satu baris durasi buff aktif
       │  └─ TranslatedText.ts     # Text yang menyimpan key + params dan refresh saat bahasa berubah
       ├─ services/
+      │  ├─ run/                   # Tahap 3a save system: snapshot run sekali pakai (tanpa Phaser)
+      │  │  ├─ RunTypes.ts        # versi skema, ID slot, inventory, bentuk RunSnapshot & hasil load
+      │  │  ├─ RunSnapshotValidator.ts # validasi ketat snapshot mentah; field asing dibuang, tanpa repair/migrasi
+      │  │  └─ RunService.ts      # simpan/baca satu snapshot di `cosmos:run`, validasi sebelum tulis
       │  ├─ storage/              # storage layer generik (Tahap 1 save system, tanpa Phaser)
       │  │  ├─ StorageKeys.ts     # konstanta key/sufiks/sentinel probe + helper backupKeyFor (murni)
       │  │  ├─ StorageResult.ts   # union hasil read: ok (unknown) / empty / corrupt (raw)

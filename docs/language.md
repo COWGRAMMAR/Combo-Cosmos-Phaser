@@ -149,7 +149,6 @@ Checklist singkat sebelum menyerahkan UI:
 
 | Alat | Fungsi |
 | --- | --- |
-| Tombol `8` (`EIGHT`) | Ganti bahasa `en` ⇄ `id`; hanya saat debug aktif dan game berjalan, mati saat pause |
 | Menu Settings | Ganti bahasa lewat tombol EN/IND |
 | `npm run lang:check` | Bandingkan key antar file bahasa |
 

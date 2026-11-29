@@ -29,7 +29,7 @@ Tujuannya: kamu bisa menambah perilaku baru **tanpa menyentuh** pool, manager, a
 | Efek berdurasi (atk speed, shield, laser) | satu `systems/EffectManager.ts` |
 | Power-up | `systems/PowerUpManager.ts` (`apply(kind)`) |
 | Dash | `Player` (aksi input `Dash`, binding `SHIFT`) |
-| Overlay statistik | `ui/DebugOverlay.ts` (F1) |
+| Overlay statistik | `debug/DebugOverlay.ts` (F1) |
 
 ---
 
@@ -80,7 +80,7 @@ src/game/
 │  │  ├─ GruntTestRunner.ts  # pilih & jalankan skenario tes
 │  │  └─ *Formation.ts       # Single / Wall / Stream / Rain
 │  ├─ power-ups/             # buff, slot inventory, spawn manager
-│  └─ DebugTools.ts          # F1–F4, Z–N, R (titik masuk sistem debug nanti)
+│  └─ DebugTools.ts          # F1 master, [/]/\\/; mode, 8 slot R T Y U F G H J (detail di docs/debug-toggles.md)
 ├─ types/
 │  ├─ EffectType.ts          # enum FireRate / Shield / Laser
 │  ├─ AssetRef.ts            # tekstur + frame hasil resolve
@@ -284,7 +284,7 @@ Overlay menampilkan FPS, waktu frame, jumlah peluru pemain/musuh, puncak per poo
 overflow, jumlah hit ke pemain, jumlah jalur, nyawa, serta status `dash`/`kebal`/
 `shield`/`atk+`/`laser`.
 
-`systems/DebugTools.ts` sengaja hardcoded dan terpisah: nanti file ini jadi pintu masuk
+`debug/DebugTools.ts` sengaja hardcoded dan terpisah: nanti file ini jadi pintu masuk
 sistem debug yang lebih lengkap.
 
 ---

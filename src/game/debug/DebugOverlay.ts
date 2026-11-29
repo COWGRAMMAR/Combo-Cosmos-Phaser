@@ -1,4 +1,5 @@
-import { DebugConfig } from '../config/DebugConfig';
+import { DebugConfig } from './DebugConfig';
+import type { DebugMode } from './DebugMode';
 
 /** Angka yang ditampilkan overlay debug; diisi ulang tiap frame oleh scene. */
 export interface DebugStats
@@ -26,6 +27,19 @@ export interface DebugStats
     fireRateActive: boolean;
     laserActive: boolean;
     dashReady: boolean;
+}
+
+/** State panel yang dikirim DebugTools ke overlay agar header dan legend selalu sinkron. */
+export interface DebugOverlayState
+{
+    /** Status master debug. */
+    debugActive: boolean;
+    /** Sub-mode aktif setelah F1. */
+    mode: DebugMode;
+    /** Panel yang sedang ditampilkan; mengikuti mode aktif, bukan tombol tersendiri. */
+    panelVisible: boolean;
+    /** Legend delapan slot sesuai mode aktif. */
+    legend: ReadonlyArray<string>;
 }
 
 /**
@@ -66,15 +80,20 @@ export class DebugOverlay
         return this.visible;
     }
 
-    /** Menampilkan atau menyembunyikan overlay. */
-    public toggle(): void
+    /** Menampilkan atau menyembunyikan overlay dari state DebugTools. */
+    public setVisible(visible: boolean): void
     {
-        this.visible = !this.visible;
+        if (this.visible === visible)
+        {
+            return;
+        }
+
+        this.visible = visible;
         this.element.style.display = this.visible ? 'block' : 'none';
     }
 
     /** Memperbarui isi overlay; tidak melakukan apa pun saat disembunyikan. */
-    public update(stats: DebugStats): void
+    public update(stats: DebugStats, state: DebugOverlayState): void
     {
         if (!this.visible)
         {
@@ -82,8 +101,15 @@ export class DebugOverlay
         }
 
         const status = this.buildStatus(stats);
+        const keys = DebugConfig.keys;
+        const legend = state.legend.length > 0
+            ? state.legend.map((label, i) => `${keys.unitTest[i]}: ${label}`).join('  ')
+            : '-';
 
         this.element.textContent =
+            `DEBUG ${state.debugActive ? 'ON' : 'OFF'} | MODE: ${DebugConfig.modeLabels[state.mode]} | PANEL: ${DebugConfig.modeLabels[state.mode]}\n` +
+            `${keys.masterToggle} master | ${keys.modes.stress} stress | ${keys.modes.powerup} powerup | ${keys.modes.score} score | ${keys.modes.panel} panel\n` +
+            `legend: ${legend}\n` +
             `FPS ${stats.fps.toFixed(0)} | frame ${stats.frameTimeMs.toFixed(1)} ms | lanes ${stats.lanes}\n` +
             `peluru pemain: ${stats.playerBulletsActive} aktif / max ${stats.playerBulletsMax} / overflow ${stats.playerBulletsOverflow}\n` +
             `peluru musuh : ${stats.enemyBulletsActive} aktif / max ${stats.enemyBulletsMax} / overflow ${stats.enemyBulletsOverflow}\n` +

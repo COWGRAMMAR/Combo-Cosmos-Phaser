@@ -42,7 +42,7 @@ ukuran window. Semua posisi di config memakai koordinat lokal, bukan piksel laya
 
 ## 3. Memilih skenario
 
-Skenario diatur di `src/game/config/EnemyTestConfig.ts`:
+Skenario diatur di `src/game/debug/EnemyTestConfig.ts`:
 
 ```ts
 enabled: true,
