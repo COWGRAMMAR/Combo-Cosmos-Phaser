@@ -14,7 +14,7 @@ export type EnemyTestScenario =
 export const EnemyTestConfig = {
     /** Matikan untuk menonaktifkan spawn tes dan tombol reset. */
     enabled: true,
-    scenario: 'rain' as EnemyTestScenario,
+    scenario: 'single' as EnemyTestScenario,
     /** Nama key Phaser untuk memunculkan ulang skenario. */
     resetKey: 'R',
     /** False membuat skenario tetap berjalan sekali, tetapi tombol reset tidak didaftarkan. */

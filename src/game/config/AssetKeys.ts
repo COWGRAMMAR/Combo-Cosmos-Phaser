@@ -10,6 +10,10 @@ export const AssetKeys = {
     PlayerIdleAlt: 'player-idle-alt',
     /** Placeholder lingkaran ledakan musuh; diganti spritesheet asli nanti. */
     EnemyExplosion: 'enemy-explosion',
+    /** Placeholder badan lingkaran machine gun (enemy Tipe 2), lebih besar dari Enemy. */
+    MachineGunBody: 'machine-gun-body',
+    /** Placeholder turret kotak machine gun (enemy Tipe 2). */
+    MachineGunTurret: 'machine-gun-turret',
 
     /** Ikon placeholder power-up (diganti file asli nanti via manifest). */
     PowerUpIconAtkSpeed: 'powerup-icon-atk-speed',

@@ -8,6 +8,7 @@ import type {
 } from '../config/AssetManifest';
 import { AssetManifest } from '../config/AssetManifest';
 import { EnemyConfig } from '../config/EnemyConfig';
+import { MachineGunConfig } from '../config/MachineGunConfig';
 import { PlayerConfig } from '../config/PlayerConfig';
 import type { AssetRef } from '../types/AssetRef';
 
@@ -27,6 +28,10 @@ const EXPLOSION_RING_COLOR = EnemyConfig.explosion.ringColor;
 const PLAYER_BULLET_COLOR = 0x7df9ff;
 /** Warna placeholder peluru musuh. */
 const ENEMY_BULLET_COLOR = 0xff4fd8;
+/** Ukuran kanvas badan machine gun; lingkaran kuning sama seperti Enemy, tapi lebih besar. */
+const MACHINE_GUN_TEXTURE_SIZE = (MachineGunConfig.bodyRadius + 4) * 2;
+/** Warna placeholder turret machine gun; kontras dengan badan kuning. */
+const MACHINE_GUN_TURRET_COLOR = 0x1f2937;
 
 /** Warna placeholder ikon power-up (dipakai PLACEHOLDER_RECIPES di bawah). */
 const POWER_UP_ICON_ATK_SPEED_COLOR = 0x7df9ff;
@@ -95,6 +100,26 @@ const PLACEHOLDER_RECIPES: Partial<Record<AssetKey, PlaceholderRecipe>> = {
             graphics.fillCircle(center, center, center - 8);
             graphics.lineStyle(4, EXPLOSION_RING_COLOR, 1);
             graphics.strokeCircle(center, center, center - 4);
+        }
+    },
+    [AssetKeys.MachineGunBody]: {
+        width: MACHINE_GUN_TEXTURE_SIZE,
+        height: MACHINE_GUN_TEXTURE_SIZE,
+        draw: (graphics) => {
+            graphics.fillStyle(ENEMY_COLOR, 1);
+            graphics.fillCircle(
+                MACHINE_GUN_TEXTURE_SIZE / 2,
+                MACHINE_GUN_TEXTURE_SIZE / 2,
+                MachineGunConfig.bodyRadius
+            );
+        }
+    },
+    [AssetKeys.MachineGunTurret]: {
+        width: MachineGunConfig.turret.width,
+        height: MachineGunConfig.turret.height,
+        draw: (graphics) => {
+            graphics.fillStyle(MACHINE_GUN_TURRET_COLOR, 1);
+            graphics.fillRect(0, 0, MachineGunConfig.turret.width, MachineGunConfig.turret.height);
         }
     },
     [AssetKeys.PlayerBullet]: {

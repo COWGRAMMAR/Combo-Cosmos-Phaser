@@ -70,6 +70,8 @@ export const AssetManifest = {
         { key: AssetKeys.PlayerIdleAlt, source: 'generated', frameCount: 1 },
         { key: AssetKeys.Enemy, source: 'generated', frameCount: 1 },
         { key: AssetKeys.EnemyExplosion, source: 'generated', frameCount: 1 },
+        { key: AssetKeys.MachineGunBody, source: 'generated', frameCount: 1 },
+        { key: AssetKeys.MachineGunTurret, source: 'generated', frameCount: 1 },
         { key: AssetKeys.PlayerBullet, source: 'generated', frameCount: 1 },
         { key: AssetKeys.EnemyBullet, source: 'generated', frameCount: 1 },
         { key: AssetKeys.PowerUpIconAtkSpeed, source: 'generated', frameCount: 1 },

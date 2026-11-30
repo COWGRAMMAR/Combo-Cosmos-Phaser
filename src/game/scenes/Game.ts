@@ -14,6 +14,7 @@ import { PlayerBullet } from '../entities/bullet/PlayerBullet';
 import { Shield } from '../entities/effects/Shield';
 import { Shockwave } from '../entities/effects/Shockwave';
 import type { Enemy } from '../entities/enemy/Enemy';
+import { MachineGun } from '../entities/enemy/MachineGun';
 import { Player } from '../entities/player/Player';
 import { PlayerLaser } from '../entities/player/PlayerLaser';
 import { PlayerWeapon } from '../entities/player/PlayerWeapon';
@@ -23,6 +24,7 @@ import { EffectManager } from '../systems/EffectManager';
 import { EnemyBulletManager } from '../systems/EnemyBulletManager';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
+import { MachineGunConfig } from '../config/MachineGunConfig';
 import { PauseManager } from '../systems/PauseManager';
 import { PowerUpManager } from '../systems/PowerUpManager';
 import { ScoreSystem } from '../systems/ScoreSystem';
@@ -60,6 +62,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private enemies?: Phaser.GameObjects.Group;
     private grunts?: GruntPool;
     private gruntTestRunner?: GruntTestRunner;
+    private machineGun?: MachineGun;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
@@ -266,7 +269,30 @@ export class Game extends Phaser.Scene implements IHudGameSource
         );
 
         this.grunts = grunts;
-        this.enemies = grunts.poolGroup;
+
+        // Group milik GruntPool sudah penuh (maxSize = poolSize), jadi musuh
+        // statis Tipe 2 masuk ke group gabungan tanpa batas yang dipakai
+        // overlap, laser, dan nuke.
+        this.enemies = this.add.group();
+        const pooledGrunts = grunts.poolGroup.getChildren();
+
+        for (let i = 0; i < pooledGrunts.length; i++)
+        {
+            this.enemies.add(pooledGrunts[i], false);
+        }
+
+        this.machineGun = new MachineGun(
+            this,
+            MachineGunConfig.position.x,
+            MachineGunConfig.position.y,
+            AssetManager.resolve(AssetKeys.MachineGunBody),
+            AssetManager.resolve(AssetKeys.MachineGunTurret),
+            this.enemyBullets,
+            this.player
+        );
+
+        this.machineGun.spawn();
+        this.enemies.add(this.machineGun, false);
 
         this.explosions = new EnemyExplosionPool(
             this,
@@ -594,6 +620,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.player?.resetForPool(ScreenConfig.spawn.playerX, ScreenConfig.spawn.playerY);
         this.gruntTestRunner?.start();
+        this.machineGun?.spawn();
     }
 
     /** Mengurangi satu nyawa, lalu memicu game over atau efek damage. */
@@ -796,6 +823,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.gruntTestRunner = undefined;
         this.grunts = undefined;
+        this.machineGun?.destroy();
+        this.machineGun = undefined;
         this.enemies = undefined;
 
         this.spawnManager?.clearAll();
