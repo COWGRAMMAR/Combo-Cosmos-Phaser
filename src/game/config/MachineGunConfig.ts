@@ -25,13 +25,13 @@ export const MachineGunConfig = {
         /** Durasi sesi diam (aiming) sebelum burst, dalam milidetik. */
         aimDurationMs: 2000,
         /** Durasi sesi menembak, dalam milidetik. */
-        burstDurationMs: 1000,
+        burstDurationMs: 10000,
         /** Jeda antar gelombang peluru saat burst, dalam milidetik. */
         fireIntervalMs: 200,
         /** Jumlah peluru per gelombang. */
-        bulletsPerWave: 3,
+        bulletsPerWave: 5,
         /** Total sudut sebaran gelombang, dalam derajat. */
-        spreadAngleDeg: 40,
+        spreadAngleDeg: 50,
         /** Kecepatan tiap peluru dalam piksel/detik. */
         bulletSpeed: 220,
         /** Jarak muzzle dari pusat badan, searah arah tembak. */

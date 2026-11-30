@@ -65,7 +65,7 @@ Combo-Cosmos-Phaser/
       │  ├─ InputBindings.ts      # default binding action → key, daftar tombol sah, action yang bisa di-rebind
       │  ├─ SettingsConfig.ts     # kunci storage pengaturan, tipe & nilai default volume
       │  ├─ PowerUpConfig.ts      # power-up 4 domain: render (visual item, ikon) → item (slot, stack, pickup, pool, interval) → spawn (spawnZone, jarak aman player, bobot) → movement (kantong pola + rentang speed/amp/ampY/freq/sudut)
-      │  ├─ DebugConfig.ts        # sumber tunggal debug: enabled, key F1–F4, digit 8, Z–N, jumlah stress, styling grafis jalur/zona/ring/arah
+      │  ├─ DebugConfig.ts        # sumber tunggal debug: enabled, key F1–F4, digit 8, Z–N, jumlah stress, styling grafis jalur/zona/ring/arah + garis aim enemy
       │  ├─ ComboScoreConfig.ts  # config combo & skor: timerMs, tier multiplier (int), nukeComboCap, base per tier, grazeValue, bonusLaser/Ram, itemPickupScore, buffActivateScore, nukeRatio; types EnemyTier, DamageSource
 │  ├─ IHudGameSource.ts    # kontrak 4 getter sumber data HUD (Game scene wajib implementasikan)
 │  └─ language/             # sumber kebenaran bahasa (config + data JSON)

@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import { DebugConfig } from '../config/DebugConfig';
+import { DepthConfig } from '../config/DepthConfig';
 import { PowerUpConfig } from '../config/PowerUpConfig';
 import { PowerUpType } from '../types/PowerUpType';
+import type { MachineGun } from '../entities/enemy/MachineGun';
 import { LanguageManager } from './LanguageManager';
 import type { PowerUpItem } from './power-ups/PowerUpItem';
 
@@ -64,6 +66,9 @@ export class DebugTools
     /** Layer gambar prediksi jalur item power-up; berdiri sendiri dari sistem item. */
     private readonly pathGraphics: Phaser.GameObjects.Graphics;
 
+    /** Layer khusus garis aim enemy Tipe 2, terpisah dari jalur power-up. */
+    private readonly enemyGraphics: Phaser.GameObjects.Graphics;
+
     /** Mendaftarkan tombol debug; melempar error kalau keyboard tidak tersedia. */
     constructor(scene: Phaser.Scene, actions: DebugActions, options?: DebugOptions)
     {
@@ -91,6 +96,9 @@ export class DebugTools
 
         this.pathGraphics = scene.add.graphics();
         this.pathGraphics.setDepth(PowerUpConfig.render.itemDepth + DebugConfig.graphics.depthOffset);
+
+        this.enemyGraphics = scene.add.graphics();
+        this.enemyGraphics.setDepth(DepthConfig.enemyBullet + DebugConfig.graphics.depthOffset);
     }
 
     /** Memeriksa tombol debug sekali per frame. */
@@ -227,6 +235,31 @@ export class DebugTools
         }
     }
 
+    /**
+     * Menggambar garis aim machine gun dari turret ke posisi player.
+     * Hanya membaca arah dari entity; gameplay tidak bergantung pada visual ini.
+     * Parameter memakai angka supaya tidak ada alokasi objek tiap frame.
+     */
+    public renderEnemyAim (
+        machineGun: MachineGun | undefined,
+        playerX: number,
+        playerY: number,
+        enabled: boolean
+    ): void
+    {
+        this.enemyGraphics.clear();
+
+        if (!enabled || !machineGun || !machineGun.active)
+        {
+            return;
+        }
+
+        const style = DebugConfig.graphics.enemyAim;
+
+        this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
+        this.enemyGraphics.lineBetween(machineGun.x, machineGun.y, playerX, playerY);
+    }
+
     /** Garis pendek dari posisi item mengikuti sudut diagonal pola straight. */
     private renderStraightDirection (item: PowerUpItem): void
     {
@@ -259,6 +292,7 @@ export class DebugTools
         delete this.debugWindow.__language;
 
         this.pathGraphics.destroy();
+        this.enemyGraphics.destroy();
 
         const keyboard = this.scene.input.keyboard;
 

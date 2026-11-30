@@ -38,7 +38,7 @@ Memanggil `DebugOverlay.toggle()`: teks overlay disembunyikan/ditampilkan. Overl
 
 Saat overlay disembunyikan, `DebugOverlay.update()` langsung `return` sehingga tidak ada string yang dibangun tiap frame — biaya performa nol.
 
-F1 juga mengendalikan **visual dunia** power-up (`DebugTools.renderPowerUpPaths()`), digambar di `pathGraphics` dengan depth `PowerUpConfig.itemDepth + 1`:
+F1 juga mengendalikan **visual dunia** power-up (`DebugTools.renderPowerUpPaths()`), digambar di `pathGraphics` dengan depth `PowerUpConfig.itemDepth + 1`, serta garis aim machine gun (`DebugTools.renderEnemyAim()`) di layer `enemyGraphics` terpisah:
 
 | Visual | Sumber | Arti |
 | ------ | ------ | ---- |
@@ -47,6 +47,8 @@ F1 juga mengendalikan **visual dunia** power-up (`DebugTools.renderPowerUpPaths(
 | Titik pusat zona | pusat kotak | Titik acuan spawn item |
 | Ring di pemain | radius `PowerUpConfig.minPlayerSpawnDistance` (150 px) | Item tidak akan di-spawn di dalam ring ini |
 | Garis arah pendek | `item.getDirectionAngleDeg()` (hanya pola `straight`) | Arah diagonal item: 0° = lurus bawah, negatif = miring kiri, positif = miring kanan |
+
+Machine gun (Tipe 2) menambah satu garis transparan dari turret ke posisi player, mengikuti arah aim terkini (juga saat Burst). Warna, alpha, dan ketebalannya ada di `DebugConfig.graphics.enemyAim`; layer memakai depth `DepthConfig.enemyBullet + 1`.
 
 Semua graphics dibersihkan (`clear()`) tiap frame dan ditinggal kosong saat overlay disembunyikan, jadi tidak ada sisa visual setelah F1 ditekan lagi.
 
@@ -150,6 +152,7 @@ Status di baris 6 dirakit dari: `dash siap` / `dash cooldown`, lalu tambahan `ke
 | Sumber konfigurasi debug | `src/game/config/DebugConfig.ts` | `enabled`, `keys` (F1–F4, `8`, Z–N), `stress`, `graphics` (jalur/zona/ring/arah) |
 | Aksi yang dipanggil | `Game.create()` | Satu-satunya tempat `new DebugTools(...)` |
 | Overlay | `src/game/ui/DebugOverlay.ts` | Visibilitas awal dari `DebugConfig.enabled` |
+| Garis aim machine gun | `DebugTools.renderEnemyAim()` | Layer `enemyGraphics`, styling di `DebugConfig.graphics.enemyAim`, mengikuti `overlay.isVisible` |
 | Default overlay tampil | `src/game/config/DebugConfig.ts` (`enabled`) | `enabled: true` |
 | Stress test | `Game.spawnStressBullets()` | Jumlah datang dari `DebugConfig.stress.light/heavy` |
 | Slot & pemakaian | `PowerUpConfig`, `PowerUpSlotManager` | Nilai gameplay (slot, pickup, pool) tetap di `PowerUpConfig`, bukan `DebugConfig` |

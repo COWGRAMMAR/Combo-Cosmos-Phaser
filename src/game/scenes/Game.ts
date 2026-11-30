@@ -504,6 +504,14 @@ export class Game extends Phaser.Scene implements IHudGameSource
                 y: this.player?.y ?? ScreenConfig.playArea.centerY
             }
         );
+
+        // Garis aim machine gun mengikuti F1 yang sama dengan visual debug lain.
+        this.debugTools?.renderEnemyAim(
+            this.machineGun,
+            this.player?.x ?? ScreenConfig.playArea.centerX,
+            this.player?.y ?? ScreenConfig.playArea.centerY,
+            this.overlay?.isVisible ?? false
+        );
     }
 
     /** Getter read-only slot manager untuk konsumsi UI/HUD (UI hanya baca, tidak mengubah gameplay). */
