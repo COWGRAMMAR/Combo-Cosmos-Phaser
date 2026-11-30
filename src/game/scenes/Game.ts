@@ -35,6 +35,7 @@ import type { EnemyKilledPayload } from '../types/Combat';
 import type { PowerUpType } from '../types/PowerUpType';
 import { GruntPool } from '../systems/enemy/GruntPool';
 import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
+import { EnemyTestRunner } from '../systems/enemy/EnemyTestRunner';
 import { EnemyExplosionPool } from '../systems/effects/EnemyExplosionPool';
 import { PowerUpSlotManager } from '../systems/power-ups/PowerUpSlotManager';
 import { ActiveBuffManager } from '../systems/power-ups/ActiveBuffManager';
@@ -61,7 +62,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private weapon?: PlayerWeapon;
     private enemies?: Phaser.GameObjects.Group;
     private grunts?: GruntPool;
-    private gruntTestRunner?: GruntTestRunner;
+    private enemyTestRunner?: EnemyTestRunner;
     private machineGun?: MachineGun;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
@@ -291,7 +292,6 @@ export class Game extends Phaser.Scene implements IHudGameSource
             this.player
         );
 
-        this.machineGun.spawn();
         this.enemies.add(this.machineGun, false);
 
         this.explosions = new EnemyExplosionPool(
@@ -381,12 +381,15 @@ export class Game extends Phaser.Scene implements IHudGameSource
             resetEnemyTest: () =>
             {
                 this.enemyBullets?.clearAll();
-                this.gruntTestRunner?.restart();
+                this.enemyTestRunner?.restart();
             }
         }, { resetKey });
 
-        this.gruntTestRunner = new GruntTestRunner(grunts);
-        this.gruntTestRunner.start();
+        this.enemyTestRunner = new EnemyTestRunner(
+            new GruntTestRunner(grunts),
+            this.machineGun
+        );
+        this.enemyTestRunner.start();
 
         // Event power-up: item disentuh pemain dan power-up dipakai dari slot.
         this.events.on(GameEvents.POWER_UP_COLLECTED, this.handlePowerUpCollected, this);
@@ -407,7 +410,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.pauseManager = new PauseManager(this);
         this.scene.launch('Hud');
 
-        this.stats.gruntScenario = EnemyTestConfig.enabled ? EnemyTestConfig.scenario : 'off';
+        this.stats.gruntScenario = !EnemyTestConfig.enabled || !EnemyTestConfig.enemies.grunt.enabled
+            ? 'off'
+            : EnemyTestConfig.enemies.grunt.scenario;
         this.spawnManager?.start();
         this.playerBulletMax = 0;
         this.gameOverPending = false;
@@ -464,9 +469,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
             }
         );
 
-        // Spawn pola Grunt memakai delta frame, bukan fixed-step, agar jeda pola
-        // tetap mengikuti waktu nyata.
-        this.gruntTestRunner?.update(delta);
+        // Spawn formasi Grunt memakai delta frame, bukan fixed-step, agar jeda
+        // pola tetap mengikuti waktu nyata.
+        this.enemyTestRunner?.update(delta);
 
         if (this.inputManager?.isJustDown(InputAction.Pause))
         {
@@ -619,8 +624,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.lastEnemyContactFrame = -1;
 
         this.player?.resetForPool(ScreenConfig.spawn.playerX, ScreenConfig.spawn.playerY);
-        this.gruntTestRunner?.start();
-        this.machineGun?.spawn();
+        this.enemyTestRunner?.start();
     }
 
     /** Mengurangi satu nyawa, lalu memicu game over atau efek damage. */
@@ -821,7 +825,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.explosions?.destroy();
         this.explosions = undefined;
 
-        this.gruntTestRunner = undefined;
+        this.enemyTestRunner = undefined;
         this.grunts = undefined;
         this.machineGun?.destroy();
         this.machineGun = undefined;

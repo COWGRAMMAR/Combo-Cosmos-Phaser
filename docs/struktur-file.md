@@ -52,7 +52,7 @@ Combo-Cosmos-Phaser/
       │  ├─ EnemyConfig.ts        # hp musuh, hit flash, ledakan, bullet (speed/radius/pool/margin/lifetime)
       │  ├─ GruntConfig.ts        # hp/radius/despawn/pool + senjata & parameter pola Single/Wall/Stream + rain (termasuk spawnX override)
       │  ├─ MachineGunConfig.ts   # konfigurasi enemy Tipe 2 statis: posisi, HP, turret, timer Aim/Burst, spread peluru
-      │  ├─ EnemyTestConfig.ts    # skenario tes Grunt (single/wall/stream/rain) + reset key opsional
+      │  ├─ EnemyTestConfig.ts    # pusat tes enemy: toggle per jenis (grunt, machineGun) + skenario Grunt + reset key
       │  ├─ WorldConfig.ts        # background, letterbox, delay game over, frame play area
       │  ├─ ScreenConfig.ts       # sumber kebenaran canvas, play area, panel HUD, spawn
       │  ├─ TimeConfig.ts         # target/batas FPS + fixed step dan batas akumulasi
@@ -136,6 +136,7 @@ Combo-Cosmos-Phaser/
       │  │  └─ EnemyExplosionPool.ts # pool ledakan musuh: membesar + memudar, tanpa tween
       │  └─ enemy/
       │     ├─ GruntPool.ts       # pool prewarm Grunt + group untuk overlap/laser/bom
+      │     ├─ EnemyTestRunner.ts # pintu tes terpusat: nyalakan/matikan tiap jenis enemy sesuai EnemyTestConfig
       │     ├─ GruntTestRunner.ts # skenario tes Grunt tanpa WaveManager
       │     ├─ IGruntFormation.ts  # kontrak formasi spawn tes
       │     ├─ SingleFormation.ts  # pola dasar: satu unit meluncur ke bawah

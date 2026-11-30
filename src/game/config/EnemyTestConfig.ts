@@ -6,16 +6,26 @@ export type EnemyTestScenario =
     | 'rain';
 
 /**
- * Konfigurasi harness tes enemy.
- * Ubah `scenario` lalu tekan tombol reset untuk menjalankan skenario dari awal.
- * Skenario single/wall/stream memunculkan satu pola dasar; rain mengulang
- * jenis pola yang dipilih di `GruntConfig.rain`.
+ * Pusat konfigurasi harness tes enemy.
+ * Tiap jenis enemy bisa dinyalakan atau dimatikan sendiri, jadi beberapa jenis
+ * boleh muncul bersamaan. Ubah nilai di sini lalu tekan tombol reset untuk
+ * menjalankan ulang keadaan dari awal.
  */
 export const EnemyTestConfig = {
-    /** Matikan untuk menonaktifkan spawn tes dan tombol reset. */
+    /** Matikan untuk menonaktifkan semua spawn tes dan tombol reset. */
     enabled: true,
-    scenario: 'single' as EnemyTestScenario,
-    /** Nama key Phaser untuk memunculkan ulang skenario. */
+    enemies: {
+        /** Grunt (Tipe 1); `scenario` memakai pola dari GruntConfig. */
+        grunt: {
+            enabled: false,
+            scenario: 'single' as EnemyTestScenario
+        },
+        /** Machine gun (Tipe 2) yang diam di posisi MachineGunConfig. */
+        machineGun: {
+            enabled: true
+        }
+    },
+    /** Nama key Phaser untuk memunculkan ulang semua enemy yang aktif. */
     resetKey: 'R',
     /** False membuat skenario tetap berjalan sekali, tetapi tombol reset tidak didaftarkan. */
     resetKeyEnabled: true
