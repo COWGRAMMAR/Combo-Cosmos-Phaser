@@ -14,6 +14,10 @@ export const AssetKeys = {
     MachineGunBody: 'machine-gun-body',
     /** Placeholder turret kotak machine gun (enemy Tipe 2). */
     MachineGunTurret: 'machine-gun-turret',
+    /** Placeholder badan lingkaran sharpshooter (enemy Tipe 2), dibedakan oleh warna biru. */
+    SharpshooterBody: 'sharpshooter-body',
+    /** Placeholder turret kotak sharpshooter; lebih terang agar indikator charge terlihat. */
+    SharpshooterTurret: 'sharpshooter-turret',
 
     /** Ikon placeholder power-up (diganti file asli nanti via manifest). */
     PowerUpIconAtkSpeed: 'powerup-icon-atk-speed',

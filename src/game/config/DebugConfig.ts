@@ -99,13 +99,25 @@ export const DebugConfig = {
             alpha: 0.5
         },
 
-        /** Garis aim enemy Tipe 2 dari turret ke posisi player. */
+        /** Garis aim machine gun dari turret ke posisi player. */
         enemyAim: {
             /** Warna garis (hex). */
             color: 0x00ff96,
 
             /** Alpha garis agar tidak menutupi gameplay. */
             alpha: 0.3,
+
+            /** Ketebalan garis. */
+            lineWidth: 2
+        },
+
+        /** Garis aim sharpshooter; warna biru agar beda dari machine gun. */
+        sharpshooterAim: {
+            /** Warna garis (hex). */
+            color: 0x4da6ff,
+
+            /** Alpha garis agar tidak menutupi gameplay. */
+            alpha: 0.45,
 
             /** Ketebalan garis. */
             lineWidth: 2

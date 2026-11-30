@@ -1,5 +1,6 @@
 import { EnemyTestConfig } from '../../config/EnemyTestConfig';
 import type { MachineGun } from '../../entities/enemy/MachineGun';
+import type { Sharpshooter } from '../../entities/enemy/Sharpshooter';
 import { GruntTestRunner } from './GruntTestRunner';
 
 /**
@@ -11,12 +12,14 @@ export class EnemyTestRunner
 {
     private readonly grunts: GruntTestRunner;
     private readonly machineGun: MachineGun;
+    private readonly sharpshooter: Sharpshooter;
 
-    /** Menyimpan runner Grunt dan instance machine gun yang akan diatur. */
-    constructor(grunts: GruntTestRunner, machineGun: MachineGun)
+    /** Menyimpan runner Grunt dan instance enemy Tipe 2 yang akan diatur. */
+    constructor(grunts: GruntTestRunner, machineGun: MachineGun, sharpshooter: Sharpshooter)
     {
         this.grunts = grunts;
         this.machineGun = machineGun;
+        this.sharpshooter = sharpshooter;
     }
 
     /** Menyiapkan ulang semua enemy sesuai config yang aktif sekarang. */
@@ -26,6 +29,7 @@ export class EnemyTestRunner
         {
             this.grunts.reset();
             this.machineGun.die();
+            this.sharpshooter.die();
             return;
         }
 
@@ -46,6 +50,15 @@ export class EnemyTestRunner
         {
             this.machineGun.die();
         }
+
+        if (EnemyTestConfig.enemies.sharpshooter.enabled)
+        {
+            this.sharpshooter.spawn();
+        }
+        else
+        {
+            this.sharpshooter.die();
+        }
     }
 
     /** Menjalankan ulang skenario dari awal (dipakai tombol reset). */
@@ -54,7 +67,7 @@ export class EnemyTestRunner
         this.start();
     }
 
-    /** Memajukan formasi Grunt; machine gun mengatur dirinya sendiri lewat preUpdate. */
+    /** Memajukan formasi Grunt; enemy Tipe 2 mengatur dirinya sendiri lewat preUpdate. */
     public update(delta: number): void
     {
         this.grunts.update(delta);

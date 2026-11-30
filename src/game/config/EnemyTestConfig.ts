@@ -22,6 +22,10 @@ export const EnemyTestConfig = {
         },
         /** Machine gun (Tipe 2) yang diam di posisi MachineGunConfig. */
         machineGun: {
+            enabled: false
+        },
+        /** Sharpshooter (Tipe 2) yang diam di posisi SharpshooterConfig. */
+        sharpshooter: {
             enabled: true
         }
     },

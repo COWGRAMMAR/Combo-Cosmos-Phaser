@@ -1,6 +1,6 @@
 # Struktur File — Combo-Cosmos-Phaser
 
-- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 2 item, jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** selesai + **enemy Tipe 2 (machine gun statis, siklus Aim/Burst)** selesai
+- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 2 item, jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** selesai + **enemy Tipe 2 (machine gun statis, siklus Aim/Burst)** selesai + **enemy Tipe 2 (sharpshooter statis, Charge → voli spread)** selesai
 - **Tanggal:** 2026-11-30
 - **Scope dokumen:** **hanya struktur folder/file**. Rencana class, field, method, dan urutan implementasi ada di `plans/2#-entities-class.md`. Rencana porting arsitektur ada di `plans/1#-bullet-hell-porting.md`. Kontrak bullet system ada di `docs/bullet-system.md`.
 
@@ -30,7 +30,8 @@ Combo-Cosmos-Phaser/
 │  ├─ 8#-language-foundation.md   # plan fondasi bahasa (ACC 2026-11-20)
 │  └─ enemy/
 │     ├─ Ide Enemy.md             # desain pola gerak & serangan enemy
-│     └─ Placeholder Enemy.md     # spesifikasi visual placeholder
+│     ├─ Placeholder Enemy.md     # spesifikasi visual placeholder
+│     └─ Rencana Implementasi Sharpshooter.md # plan sharpshooter statis Tipe 2
 ├─ issues/                        # (dibuat saat ada bug)
 ├─ docs/
 │  ├─ struktur-file.md            # dokumen ini
@@ -52,7 +53,8 @@ Combo-Cosmos-Phaser/
       │  ├─ EnemyConfig.ts        # hp musuh, hit flash, ledakan, bullet (speed/radius/pool/margin/lifetime)
       │  ├─ GruntConfig.ts        # hp/radius/despawn/pool + senjata & parameter pola Single/Wall/Stream + rain (termasuk spawnX override)
       │  ├─ MachineGunConfig.ts   # konfigurasi enemy Tipe 2 statis: posisi, HP, turret, timer Aim/Burst, spread peluru
-      │  ├─ EnemyTestConfig.ts    # pusat tes enemy: toggle per jenis (grunt, machineGun) + skenario Grunt + reset key
+      │  ├─ SharpshooterConfig.ts # konfigurasi enemy Tipe 2 statis: posisi, HP, turret, durasi Charge, voli spread, garis telegraph
+      │  ├─ EnemyTestConfig.ts    # pusat tes enemy: toggle per jenis (grunt, machineGun, sharpshooter) + skenario Grunt + reset key
       │  ├─ WorldConfig.ts        # background, letterbox, delay game over, frame play area
       │  ├─ ScreenConfig.ts       # sumber kebenaran canvas, play area, panel HUD, spawn
       │  ├─ TimeConfig.ts         # target/batas FPS + fixed step dan batas akumulasi
@@ -102,6 +104,7 @@ Combo-Cosmos-Phaser/
       │     ├─ DummyEnemy.ts      # alat debug musuh diam; TIDAK di-wire ke Game
       │     ├─ Grunt.ts           # musuh Tipe 1: gerak via pattern + tembak + despawn
       │     ├─ MachineGun.ts      # musuh Tipe 2 statis: badan + turret child, siklus Aim/Burst, spread
+      │     ├─ Sharpshooter.ts    # musuh Tipe 2 statis: badan + turret child, Charge → voli spread, garis telegraph putus-putus
       │     └─ patterns/
       │        ├─ IMovementPattern.ts # kontrak pola gerak musuh
       │        └─ LinearMovement.ts   # gerak lurus dengan speed + sudut

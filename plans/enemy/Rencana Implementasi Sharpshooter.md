@@ -9,7 +9,7 @@ entry/overflow movement, homing missile, atau boss. Yang dibuat:
 
 - badan + turret yang mengarah ke player,
 - siklus **Charge → satu voli spread berkecepatan tinggi → Charge**,
-- indikator charge sederhana (visual placeholder),
+- garis bidik putus-putus sebagai telegraph selama charge,
 - integrasi ke harness tes enemy supaya bisa di-toggle dan di-reset.
 
 ## Keputusan (sudah disetujui)
@@ -18,7 +18,7 @@ entry/overflow movement, homing missile, atau boss. Yang dibuat:
 |---|---|
 | Cara muncul | `EnemyTestConfig.enemies.sharpshooter.enabled = true`, **aktif bareng MachineGun**, ikut tombol `R` |
 | Arah bidik | **Terus mengikuti player** sampai peluru dilepas (sama seperti MachineGun), tidak dikunci di awal charge |
-| Indikator charge | **Ya**, sederhana: turret berubah warna + sedikit membesar selama charge, semua angka di config |
+| Indikator charge | **Ya**: garis bidik putus-putus dari muzzle ke player, alpha naik selama charge. Garis aim F1 tetap solid dan **tidak diubah** |
 | Pergerakan | Statis, `moveSpeed: 0`, posisi dari config; bukan pool (satu instance seperti MachineGun) |
 | Tier | `'elite'` (HP > `ramDamage` shield, memakai rasio nuke elite) |
 
@@ -43,10 +43,13 @@ weapon: {
     bulletSpeed: 520,           // jauh lebih cepat dari MachineGun (220)
     muzzleOffset: 26
 },
-chargeVisual: {
-    tintColor: 0x7df9ff,        // biru terang, kontras dengan turret gelap
-    scaleFrom: 1,
-    scaleTo: 1.25
+telegraph: {
+    color: 0xffb347,            // hangat, beda dari garis aim debug F1
+    alphaFrom: 0.2,
+    alphaTo: 0.85,
+    lineWidth: 1,
+    dashLength: 12,
+    gapLength: 10
 }
 ```
 
@@ -72,26 +75,33 @@ Meniru struktur `MachineGun.ts`, bukan menyalin logika Grunt:
 - `extends Enemy`, `super(..., { team: Team.Enemy, maxHp, moveSpeed: 0,
   bodyRadius }, SharpshooterConfig.tier)`.
 - Field: `bulletSpawner: IEnemyBulletSpawner`, `target: ITargetPosition`,
-  `turret: Sprite`, `chargeRemainingMs`, `aimDirX/aimDirY` (default `0, 1`).
+  `turret: Sprite`, `telegraph: Graphics`, `chargeRemainingMs`,
+  `aimDirX/aimDirY` (default `0, 1`).
 - Konstruktor membuat turret child via `scene.add.sprite`, depth
-  `DepthConfig.enemy + 1`, langsung `setActive(false)` + `setVisible(false)`.
+  `DepthConfig.enemy + 1`, langsung `setActive(false)` + `setVisible(false)`;
+  serta `scene.add.graphics()` untuk telegraph pada depth yang sama, awalnya
+  `setVisible(false)`.
 - `spawn()`: reset timer ke `chargeDurationMs`, arah default, `entityState =
   EnemyState.Active`, `resetForPool(config.position.x, config.position.y)`,
-  `syncTurret()`, rotasi 0, reset tint/scale turret, lalu aktifkan turret.
-- `die()`: `super.die()` lalu nonaktifkan turret dan kembalikan tint/scale.
-- `destroy(fromScene)`: `turret.destroy()` lalu `super.destroy()`.
+  `syncTurret()`, rotasi 0, sembunyikan telegraph, lalu aktifkan turret.
+- `die()`: `super.die()`, nonaktifkan turret, dan sembunyikan telegraph.
+- `destroy(fromScene)`: `telegraph.destroy()`, `turret.destroy()`, lalu
+  `super.destroy()`.
 - `updateEntity(_time, delta)`: guard `active` + `EnemyState.Active`; tiap frame
   `updateAimDirection()` (salin pola MachineGun: arah normalisasi ke target,
   rotasi `Math.atan2(-dirX, dirY)`, pakai arah lama bila target tidak aktif),
   `syncTurret()`, lalu hitung mundur `chargeRemainingMs`;
-  saat `<= 0` → `fireVolley()`, reset timer ke `chargeDurationMs`, reset visual.
+  saat `<= 0` → `fireVolley()`, reset timer ke `chargeDurationMs`, sembunyikan
+  telegraph.
 - `fireVolley()`: satu voli saja (tanpa `burstDurationMs`). Hitung `baseAngle =
   atan2(aimDirX, aimDirY)`, `stepRad = spread / (count - 1)`, loop `for` biasa
   dari `0..count` memanggil `bulletSpawner.spawn(x, y, vx, vy)` dengan muzzle
   offset dan `bulletSpeed` dari config. Tidak boleh alokasi array/objek/closure.
-- `updateChargeVisual(progress)`: `setTintMode(FILL)` + `setTint(tintColor)` dan
-  `setScale(lerp(scaleFrom, scaleTo, progress))` selama charge; `clearTint()` +
-  `setScale(1)` saat menembak. Semua nilai dari `chargeVisual`.
+- `drawTelegraph(progress)`: `Graphics.clear()` lalu gambar segmen putus-putus
+  dari titik muzzle (`aimDir * muzzleOffset`) searah bidik sampai ke player,
+  `lineStyle` dengan alpha `lerp(alphaFrom, alphaTo, progress)`; loop `for`
+  biasa tanpa alokasi. `clearTelegraph()` mengosongkan + menyembunyikan graphics
+  saat voli dilepas, `die()`, dan `destroy()`. Garis F1 tidak disentuh.
 
 Catatan: tidak ada event baru. Kematian tetap lewat `Enemy.onDeath()` →
 `GameEvents.ENEMY_KILLED` → `Game` (skor + ledakan), dan `Game.resetRun()` tidak
@@ -142,16 +152,18 @@ Tambah `sharpshooter: { enabled: true }` di dalam `enemies` (di bawah
 2. Browser (`bun run dev`), tekan `R` untuk memulai ulang:
    - MachineGun **dan** Sharpshooter muncul berdampingan; turret keduanya
      mengikuti player saat player bergerak.
-   - Turret sniper berubah warna/membesar selama ~1.4 detik, lalu kembali normal
-     tepat saat voli dilepas.
+   - Garis putus-putus hangat muncul dari muzzle ke player selama ~1,4 detik,
+     alpha naik, lalu hilang tepat saat voli dilepas.
    - Voli terdiri dari 3 peluru menyebar ~20° dan jauh lebih cepat dari peluru
      MachineGun; arah mengincar posisi player pada saat tembakan.
    - Sharpshooter ditembak mati → satu ledakan, skor/combo naik sekali; panel
      HUD tetap memakai `HudDataProvider` seperti biasa.
    - Nuke menyisakan 25% HP (elite), tabrakan shield tidak membunuhnya.
-   - `R` mengembalikan posisi, timer charge, warna, dan skala turret; pause →
-     resume tidak membuat voli ganda.
-   - F1 menampilkan garis bidik untuk kedua enemy (jika langkah opsional diambil).
+   - `R` mengembalikan posisi, timer charge, dan menyembunyikan telegraph; pause
+     → resume tidak membuat voli ganda.
+   - F1 tetap menampilkan garis solid hijau/biru dari tengah turret ke player,
+     berdampingan dengan garis telegraph putus-putus; toggle F1 tidak
+     menghilangkan telegraph.
 3. Regresi: matikan `machineGun`/`sharpshooter` di `EnemyTestConfig` satu per
    satu → enemy lain tetap normal; formasi Grunt, laser, F2/F3 tidak berubah.
 

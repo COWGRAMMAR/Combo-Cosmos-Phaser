@@ -10,6 +10,7 @@ import { AssetManifest } from '../config/AssetManifest';
 import { EnemyConfig } from '../config/EnemyConfig';
 import { MachineGunConfig } from '../config/MachineGunConfig';
 import { PlayerConfig } from '../config/PlayerConfig';
+import { SharpshooterConfig } from '../config/SharpshooterConfig';
 import type { AssetRef } from '../types/AssetRef';
 
 /** Ukuran kanvas tekstur placeholder untuk entity (bukan ukuran hitbox). */
@@ -32,6 +33,12 @@ const ENEMY_BULLET_COLOR = 0xff4fd8;
 const MACHINE_GUN_TEXTURE_SIZE = (MachineGunConfig.bodyRadius + 4) * 2;
 /** Warna placeholder turret machine gun; kontras dengan badan kuning. */
 const MACHINE_GUN_TURRET_COLOR = 0x1f2937;
+/** Ukuran kanvas badan sharpshooter; diameter sama dengan Tipe 2 lain. */
+const SHARPSHOOTER_TEXTURE_SIZE = (SharpshooterConfig.bodyRadius + 4) * 2;
+/** Warna placeholder badan sharpshooter; biru agar beda dari machine gun kuning. */
+const SHARPSHOOTER_BODY_COLOR = 0x4da6ff;
+/** Warna placeholder turret sharpshooter; lebih terang supaya tint charge terlihat. */
+const SHARPSHOOTER_TURRET_COLOR = 0x93c5fd;
 
 /** Warna placeholder ikon power-up (dipakai PLACEHOLDER_RECIPES di bawah). */
 const POWER_UP_ICON_ATK_SPEED_COLOR = 0x7df9ff;
@@ -120,6 +127,26 @@ const PLACEHOLDER_RECIPES: Partial<Record<AssetKey, PlaceholderRecipe>> = {
         draw: (graphics) => {
             graphics.fillStyle(MACHINE_GUN_TURRET_COLOR, 1);
             graphics.fillRect(0, 0, MachineGunConfig.turret.width, MachineGunConfig.turret.height);
+        }
+    },
+    [AssetKeys.SharpshooterBody]: {
+        width: SHARPSHOOTER_TEXTURE_SIZE,
+        height: SHARPSHOOTER_TEXTURE_SIZE,
+        draw: (graphics) => {
+            graphics.fillStyle(SHARPSHOOTER_BODY_COLOR, 1);
+            graphics.fillCircle(
+                SHARPSHOOTER_TEXTURE_SIZE / 2,
+                SHARPSHOOTER_TEXTURE_SIZE / 2,
+                SharpshooterConfig.bodyRadius
+            );
+        }
+    },
+    [AssetKeys.SharpshooterTurret]: {
+        width: SharpshooterConfig.turret.width,
+        height: SharpshooterConfig.turret.height,
+        draw: (graphics) => {
+            graphics.fillStyle(SHARPSHOOTER_TURRET_COLOR, 1);
+            graphics.fillRect(0, 0, SharpshooterConfig.turret.width, SharpshooterConfig.turret.height);
         }
     },
     [AssetKeys.PlayerBullet]: {

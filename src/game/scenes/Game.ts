@@ -15,6 +15,7 @@ import { Shield } from '../entities/effects/Shield';
 import { Shockwave } from '../entities/effects/Shockwave';
 import type { Enemy } from '../entities/enemy/Enemy';
 import { MachineGun } from '../entities/enemy/MachineGun';
+import { Sharpshooter } from '../entities/enemy/Sharpshooter';
 import { Player } from '../entities/player/Player';
 import { PlayerLaser } from '../entities/player/PlayerLaser';
 import { PlayerWeapon } from '../entities/player/PlayerWeapon';
@@ -25,6 +26,7 @@ import { EnemyBulletManager } from '../systems/EnemyBulletManager';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
 import { MachineGunConfig } from '../config/MachineGunConfig';
+import { SharpshooterConfig } from '../config/SharpshooterConfig';
 import { PauseManager } from '../systems/PauseManager';
 import { PowerUpManager } from '../systems/PowerUpManager';
 import { ScoreSystem } from '../systems/ScoreSystem';
@@ -64,6 +66,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private grunts?: GruntPool;
     private enemyTestRunner?: EnemyTestRunner;
     private machineGun?: MachineGun;
+    private sharpshooter?: Sharpshooter;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
@@ -294,6 +297,18 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.enemies.add(this.machineGun, false);
 
+        this.sharpshooter = new Sharpshooter(
+            this,
+            SharpshooterConfig.position.x,
+            SharpshooterConfig.position.y,
+            AssetManager.resolve(AssetKeys.SharpshooterBody),
+            AssetManager.resolve(AssetKeys.SharpshooterTurret),
+            this.enemyBullets,
+            this.player
+        );
+
+        this.enemies.add(this.sharpshooter, false);
+
         this.explosions = new EnemyExplosionPool(
             this,
             AssetManager.resolve(AssetKeys.EnemyExplosion)
@@ -387,7 +402,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.enemyTestRunner = new EnemyTestRunner(
             new GruntTestRunner(grunts),
-            this.machineGun
+            this.machineGun,
+            this.sharpshooter
         );
         this.enemyTestRunner.start();
 
@@ -505,12 +521,13 @@ export class Game extends Phaser.Scene implements IHudGameSource
             }
         );
 
-        // Garis aim machine gun mengikuti F1 yang sama dengan visual debug lain.
+        // Garis aim enemy Tipe 2 mengikuti F1 yang sama dengan visual debug lain.
         this.debugTools?.renderEnemyAim(
             this.machineGun,
             this.player?.x ?? ScreenConfig.playArea.centerX,
             this.player?.y ?? ScreenConfig.playArea.centerY,
-            this.overlay?.isVisible ?? false
+            this.overlay?.isVisible ?? false,
+            this.sharpshooter
         );
     }
 
@@ -837,6 +854,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.grunts = undefined;
         this.machineGun?.destroy();
         this.machineGun = undefined;
+        this.sharpshooter?.destroy();
+        this.sharpshooter = undefined;
         this.enemies = undefined;
 
         this.spawnManager?.clearAll();

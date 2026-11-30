@@ -4,6 +4,7 @@ import { DepthConfig } from '../config/DepthConfig';
 import { PowerUpConfig } from '../config/PowerUpConfig';
 import { PowerUpType } from '../types/PowerUpType';
 import type { MachineGun } from '../entities/enemy/MachineGun';
+import type { Sharpshooter } from '../entities/enemy/Sharpshooter';
 import { LanguageManager } from './LanguageManager';
 import type { PowerUpItem } from './power-ups/PowerUpItem';
 
@@ -236,28 +237,40 @@ export class DebugTools
     }
 
     /**
-     * Menggambar garis aim machine gun dari turret ke posisi player.
-     * Hanya membaca arah dari entity; gameplay tidak bergantung pada visual ini.
+     * Menggambar garis aim enemy Tipe 2 dari turret ke posisi player.
+     * Hanya membaca posisi dari entity; gameplay tidak bergantung pada visual ini.
      * Parameter memakai angka supaya tidak ada alokasi objek tiap frame.
      */
     public renderEnemyAim (
         machineGun: MachineGun | undefined,
         playerX: number,
         playerY: number,
-        enabled: boolean
+        enabled: boolean,
+        sharpshooter?: Sharpshooter
     ): void
     {
         this.enemyGraphics.clear();
 
-        if (!enabled || !machineGun || !machineGun.active)
+        if (!enabled)
         {
             return;
         }
 
-        const style = DebugConfig.graphics.enemyAim;
+        if (machineGun && machineGun.active)
+        {
+            const style = DebugConfig.graphics.enemyAim;
 
-        this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
-        this.enemyGraphics.lineBetween(machineGun.x, machineGun.y, playerX, playerY);
+            this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
+            this.enemyGraphics.lineBetween(machineGun.x, machineGun.y, playerX, playerY);
+        }
+
+        if (sharpshooter && sharpshooter.active)
+        {
+            const style = DebugConfig.graphics.sharpshooterAim;
+
+            this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
+            this.enemyGraphics.lineBetween(sharpshooter.x, sharpshooter.y, playerX, playerY);
+        }
     }
 
     /** Garis pendek dari posisi item mengikuti sudut diagonal pola straight. */
