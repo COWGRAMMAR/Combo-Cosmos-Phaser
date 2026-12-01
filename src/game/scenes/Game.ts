@@ -15,6 +15,7 @@ import { Shield } from '../entities/effects/Shield';
 import { Shockwave } from '../entities/effects/Shockwave';
 import type { Enemy } from '../entities/enemy/Enemy';
 import { MachineGun } from '../entities/enemy/MachineGun';
+import { MissileCruiser } from '../entities/enemy/MissileCruiser';
 import { Sharpshooter } from '../entities/enemy/Sharpshooter';
 import { Player } from '../entities/player/Player';
 import { PlayerLaser } from '../entities/player/PlayerLaser';
@@ -26,6 +27,7 @@ import { EnemyBulletManager } from '../systems/EnemyBulletManager';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
 import { MachineGunConfig } from '../config/MachineGunConfig';
+import { MissileCruiserConfig } from '../config/MissileCruiserConfig';
 import { SharpshooterConfig } from '../config/SharpshooterConfig';
 import { PauseManager } from '../systems/PauseManager';
 import { PowerUpManager } from '../systems/PowerUpManager';
@@ -67,6 +69,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private enemyTestRunner?: EnemyTestRunner;
     private machineGun?: MachineGun;
     private sharpshooter?: Sharpshooter;
+    private missileCruiser?: MissileCruiser;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
@@ -309,6 +312,18 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.enemies.add(this.sharpshooter, false);
 
+        this.missileCruiser = new MissileCruiser(
+            this,
+            MissileCruiserConfig.position.x,
+            MissileCruiserConfig.position.y,
+            AssetManager.resolve(AssetKeys.MissileCruiserBody),
+            AssetManager.resolve(AssetKeys.MissileCruiserTurret),
+            this.enemyBullets,
+            this.player
+        );
+
+        this.enemies.add(this.missileCruiser, false);
+
         this.explosions = new EnemyExplosionPool(
             this,
             AssetManager.resolve(AssetKeys.EnemyExplosion)
@@ -403,7 +418,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.enemyTestRunner = new EnemyTestRunner(
             new GruntTestRunner(grunts),
             this.machineGun,
-            this.sharpshooter
+            this.sharpshooter,
+            this.missileCruiser
         );
         this.enemyTestRunner.start();
 
@@ -527,7 +543,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
             this.player?.x ?? ScreenConfig.playArea.centerX,
             this.player?.y ?? ScreenConfig.playArea.centerY,
             this.overlay?.isVisible ?? false,
-            this.sharpshooter
+            this.sharpshooter,
+            this.missileCruiser
         );
     }
 
@@ -856,6 +873,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.machineGun = undefined;
         this.sharpshooter?.destroy();
         this.sharpshooter = undefined;
+        this.missileCruiser?.destroy();
+        this.missileCruiser = undefined;
         this.enemies = undefined;
 
         this.spawnManager?.clearAll();

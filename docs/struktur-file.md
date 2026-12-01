@@ -1,7 +1,7 @@
 # Struktur File — Combo-Cosmos-Phaser
 
-- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 2 item, jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** selesai + **enemy Tipe 2 (machine gun statis, siklus Aim/Burst)** selesai + **enemy Tipe 2 (sharpshooter statis, Charge → voli spread)** selesai
-- **Tanggal:** 2026-11-30
+- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 2 item, jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** selesai + **enemy Tipe 2 (machine gun statis, siklus Aim/Burst)** selesai + **enemy Tipe 2 (sharpshooter statis, Charge → voli spread)** selesai + **enemy Tipe 2 (missile cruiser statis, salvo 3 misil homing)** selesai
+- **Tanggal:** 2026-12-01
 - **Scope dokumen:** **hanya struktur folder/file**. Rencana class, field, method, dan urutan implementasi ada di `plans/2#-entities-class.md`. Rencana porting arsitektur ada di `plans/1#-bullet-hell-porting.md`. Kontrak bullet system ada di `docs/bullet-system.md`.
 
 Dokumen ini adalah **sumber kebenaran struktur file**. Jika isinya berbeda dengan kondisi repo, struktur dianggap belum selesai dikerjakan.
@@ -68,6 +68,7 @@ Combo-Cosmos-Phaser/
       │  ├─ SettingsConfig.ts     # kunci storage pengaturan, tipe & nilai default volume
       │  ├─ PowerUpConfig.ts      # power-up 4 domain: render (visual item, ikon) → item (slot, stack, pickup, pool, interval) → spawn (spawnZone, jarak aman player, bobot) → movement (kantong pola + rentang speed/amp/ampY/freq/sudut)
       │  ├─ DebugConfig.ts        # sumber tunggal debug: enabled, key F1–F4, digit 8, Z–N, jumlah stress, styling grafis jalur/zona/ring/arah + garis aim enemy
+      │  ├─ MissileCruiserConfig.ts # nilai tunable musuh Tipe 2 statis (Missile Cruiser): posisi, HP, bodyRadius, turret, weapon (cooldown, salvo, spread, speed, homing)
       │  ├─ ComboScoreConfig.ts  # config combo & skor: timerMs, tier multiplier (int), nukeComboCap, base per tier, grazeValue, bonusLaser/Ram, itemPickupScore, buffActivateScore, nukeRatio; types EnemyTier, DamageSource
 │  ├─ IHudGameSource.ts    # kontrak 4 getter sumber data HUD (Game scene wajib implementasikan)
 │  └─ language/             # sumber kebenaran bahasa (config + data JSON)
@@ -105,6 +106,7 @@ Combo-Cosmos-Phaser/
       │     ├─ Grunt.ts           # musuh Tipe 1: gerak via pattern + tembak + despawn
       │     ├─ MachineGun.ts      # musuh Tipe 2 statis: badan + turret child, siklus Aim/Burst, spread
       │     ├─ Sharpshooter.ts    # musuh Tipe 2 statis: badan + turret child, Charge → voli spread, garis telegraph putus-putus
+      │     ├─ MissileCruiser.ts  # musuh Tipe 2 statis: badan + turret child, cooldown → salvo 3 misil homing
       │     └─ patterns/
       │        ├─ IMovementPattern.ts # kontrak pola gerak musuh
       │        └─ LinearMovement.ts   # gerak lurus dengan speed + sudut
@@ -165,6 +167,7 @@ Combo-Cosmos-Phaser/
       │  ├─ InputAction.ts        # enum aksi input lintas layer
       │  ├─ EffectType.ts         # enum jenis efek durasi
       │  ├─ IEnemyBulletSpawner.ts # kontrak spawn peluru musuh untuk entity
+      │  ├─ IHomingMissileSpawner.ts # kontrak spawn misil penjejak (homing) ke target
       │  ├─ ITargetPosition.ts    # kontrak posisi target tembakan musuh
       │  ├─ IInputSource.ts       # kontrak sumber input (tanpa Phaser)
       │  └─ Language.ts           # LanguageCode, TranslationParams, TranslationTable

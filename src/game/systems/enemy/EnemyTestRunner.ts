@@ -1,5 +1,6 @@
 import { EnemyTestConfig } from '../../config/EnemyTestConfig';
 import type { MachineGun } from '../../entities/enemy/MachineGun';
+import type { MissileCruiser } from '../../entities/enemy/MissileCruiser';
 import type { Sharpshooter } from '../../entities/enemy/Sharpshooter';
 import { GruntTestRunner } from './GruntTestRunner';
 
@@ -13,13 +14,20 @@ export class EnemyTestRunner
     private readonly grunts: GruntTestRunner;
     private readonly machineGun: MachineGun;
     private readonly sharpshooter: Sharpshooter;
+    private readonly missileCruiser: MissileCruiser;
 
     /** Menyimpan runner Grunt dan instance enemy Tipe 2 yang akan diatur. */
-    constructor(grunts: GruntTestRunner, machineGun: MachineGun, sharpshooter: Sharpshooter)
+    constructor(
+        grunts: GruntTestRunner,
+        machineGun: MachineGun,
+        sharpshooter: Sharpshooter,
+        missileCruiser: MissileCruiser
+    )
     {
         this.grunts = grunts;
         this.machineGun = machineGun;
         this.sharpshooter = sharpshooter;
+        this.missileCruiser = missileCruiser;
     }
 
     /** Menyiapkan ulang semua enemy sesuai config yang aktif sekarang. */
@@ -30,6 +38,7 @@ export class EnemyTestRunner
             this.grunts.reset();
             this.machineGun.die();
             this.sharpshooter.die();
+            this.missileCruiser.die();
             return;
         }
 
@@ -58,6 +67,15 @@ export class EnemyTestRunner
         else
         {
             this.sharpshooter.die();
+        }
+
+        if (EnemyTestConfig.enemies.missileCruiser.enabled)
+        {
+            this.missileCruiser.spawn();
+        }
+        else
+        {
+            this.missileCruiser.die();
         }
     }
 

@@ -121,6 +121,18 @@ export const DebugConfig = {
 
             /** Ketebalan garis. */
             lineWidth: 2
+        },
+
+        /** Garis aim missile cruiser; warna hijau agar beda dari dua Tipe 2 lain. */
+        missileCruiserAim: {
+            /** Warna garis (hex). */
+            color: 0x4ade80,
+
+            /** Alpha garis agar tidak menutupi gameplay. */
+            alpha: 0.45,
+
+            /** Ketebalan garis. */
+            lineWidth: 2
         }
     }
 } as const;

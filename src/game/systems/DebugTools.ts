@@ -4,6 +4,7 @@ import { DepthConfig } from '../config/DepthConfig';
 import { PowerUpConfig } from '../config/PowerUpConfig';
 import { PowerUpType } from '../types/PowerUpType';
 import type { MachineGun } from '../entities/enemy/MachineGun';
+import type { MissileCruiser } from '../entities/enemy/MissileCruiser';
 import type { Sharpshooter } from '../entities/enemy/Sharpshooter';
 import { LanguageManager } from './LanguageManager';
 import type { PowerUpItem } from './power-ups/PowerUpItem';
@@ -246,7 +247,8 @@ export class DebugTools
         playerX: number,
         playerY: number,
         enabled: boolean,
-        sharpshooter?: Sharpshooter
+        sharpshooter?: Sharpshooter,
+        missileCruiser?: MissileCruiser
     ): void
     {
         this.enemyGraphics.clear();
@@ -270,6 +272,14 @@ export class DebugTools
 
             this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
             this.enemyGraphics.lineBetween(sharpshooter.x, sharpshooter.y, playerX, playerY);
+        }
+
+        if (missileCruiser && missileCruiser.active)
+        {
+            const style = DebugConfig.graphics.missileCruiserAim;
+
+            this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
+            this.enemyGraphics.lineBetween(missileCruiser.x, missileCruiser.y, playerX, playerY);
         }
     }
 

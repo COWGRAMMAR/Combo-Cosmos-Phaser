@@ -9,6 +9,7 @@ import type {
 import { AssetManifest } from '../config/AssetManifest';
 import { EnemyConfig } from '../config/EnemyConfig';
 import { MachineGunConfig } from '../config/MachineGunConfig';
+import { MissileCruiserConfig } from '../config/MissileCruiserConfig';
 import { PlayerConfig } from '../config/PlayerConfig';
 import { SharpshooterConfig } from '../config/SharpshooterConfig';
 import type { AssetRef } from '../types/AssetRef';
@@ -39,6 +40,14 @@ const SHARPSHOOTER_TEXTURE_SIZE = (SharpshooterConfig.bodyRadius + 4) * 2;
 const SHARPSHOOTER_BODY_COLOR = 0x4da6ff;
 /** Warna placeholder turret sharpshooter; lebih terang supaya tint charge terlihat. */
 const SHARPSHOOTER_TURRET_COLOR = 0x93c5fd;
+/** Ukuran kanvas badan missile cruiser; diameter sama dengan Tipe 2 lain. */
+const MISSILE_CRUISER_TEXTURE_SIZE = (MachineGunConfig.bodyRadius + 4) * 2;
+/** Warna placeholder badan missile cruiser; hijau agar beda dari dua Tipe 2 lain. */
+const MISSILE_CRUISER_BODY_COLOR = 0x4ade80;
+/** Warna placeholder turret missile cruiser; lebih terang, berwarna hijau. */
+const MISSILE_CRUISER_TURRET_COLOR = 0x86efac;
+/** Warna placeholder misil penjejak; hijau muda. */
+const MISSILE_COLOR = 0x4ade80;
 
 /** Warna placeholder ikon power-up (dipakai PLACEHOLDER_RECIPES di bawah). */
 const POWER_UP_ICON_ATK_SPEED_COLOR = 0x7df9ff;
@@ -147,6 +156,41 @@ const PLACEHOLDER_RECIPES: Partial<Record<AssetKey, PlaceholderRecipe>> = {
         draw: (graphics) => {
             graphics.fillStyle(SHARPSHOOTER_TURRET_COLOR, 1);
             graphics.fillRect(0, 0, SharpshooterConfig.turret.width, SharpshooterConfig.turret.height);
+        }
+    },
+    [AssetKeys.MissileCruiserBody]: {
+        width: MISSILE_CRUISER_TEXTURE_SIZE,
+        height: MISSILE_CRUISER_TEXTURE_SIZE,
+        draw: (graphics) => {
+            graphics.fillStyle(MISSILE_CRUISER_BODY_COLOR, 1);
+            graphics.fillCircle(
+                MISSILE_CRUISER_TEXTURE_SIZE / 2,
+                MISSILE_CRUISER_TEXTURE_SIZE / 2,
+                MachineGunConfig.bodyRadius
+            );
+        }
+    },
+    [AssetKeys.MissileCruiserTurret]: {
+        width: SharpshooterConfig.turret.width,
+        height: SharpshooterConfig.turret.height,
+        draw: (graphics) => {
+            graphics.fillStyle(MISSILE_CRUISER_TURRET_COLOR, 1);
+            graphics.fillRect(0, 0, SharpshooterConfig.turret.width, SharpshooterConfig.turret.height);
+        }
+    },
+    [AssetKeys.Missile]: {
+        width: MissileCruiserConfig.weapon.muzzleOffset * 2,
+        height: MissileCruiserConfig.weapon.muzzleOffset * 1.2,
+        draw: (graphics) => {
+            // Segitiga menghadap kanan (rotasi 0 = kanan)
+            const w = MissileCruiserConfig.weapon.muzzleOffset * 2;
+            const h = w * 0.866; // tinggi = base * sin(60°) untuk segitiga sama sisi
+            graphics.fillStyle(MISSILE_COLOR, 1);
+            graphics.fillTriangle(
+                w / 2, 0,
+                w, h / 2,
+                w, h * 1.5
+            );
         }
     },
     [AssetKeys.PlayerBullet]: {

@@ -18,6 +18,12 @@ export const AssetKeys = {
     SharpshooterBody: 'sharpshooter-body',
     /** Placeholder turret kotak sharpshooter; lebih terang agar indikator charge terlihat. */
     SharpshooterTurret: 'sharpshooter-turret',
+    /** Placeholder badan lingkaran missile cruiser (enemy Tipe 2), berwarna hijau. */
+    MissileCruiserBody: 'missile-cruiser-body',
+    /** Placeholder turret kotak missile cruiser; lebih terang, berwarna hijau. */
+    MissileCruiserTurret: 'missile-cruiser-turret',
+    /** Placeholder misil penjejak berbentuk segitiga menghadap kanan. */
+    Missile: 'missile',
 
     /** Ikon placeholder power-up (diganti file asli nanti via manifest). */
     PowerUpIconAtkSpeed: 'powerup-icon-atk-speed',
