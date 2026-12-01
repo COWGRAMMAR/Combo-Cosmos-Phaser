@@ -3,6 +3,7 @@ import { Scene, GameObjects, Input } from 'phaser';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
 import { SettingsManager } from '../systems/SettingsManager';
+import { SoundManager } from '../systems/SoundManager';
 import { InputAction } from '../types/InputAction';
 import { TranslatedText } from '../ui/TranslatedText';
 import { GameEvents } from '../config/GameEvents';
@@ -317,8 +318,7 @@ export class Settings extends Scene
             valueText.setText(`${pctInt}%`);
 
             // Update volume Phaser secara real-time.
-            const volume = pctInt / 100;
-            this.setVolume(volumeType, volume);
+            this.setVolume(volumeType, pctInt);
         };
 
         knob.on('pointerdown', (pointer: Input.Pointer) => {
@@ -338,14 +338,10 @@ export class Settings extends Scene
         });
     }
 
-    /** Terapkan volume ke Phaser saat drag berjalan. */
-    private setVolume(type: VolumeType, volume: number): void
+    /** Terapkan volume saat drag berjalan lewat satu pintu penerapan. */
+    private setVolume(type: VolumeType, pct: number): void
     {
-        if (type === 'master')
-        {
-            this.sound.volume = volume;
-        }
-        // Music dan SFX belum punya suara yang diputar terpisah.
+        SoundManager.getInstance().apply(type, pct);
     }
 
     /** Simpan volume lewat store saat drag selesai. */
