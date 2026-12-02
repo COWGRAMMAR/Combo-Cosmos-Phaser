@@ -3,6 +3,7 @@ import { DebugConfig } from '../config/DebugConfig';
 import { DepthConfig } from '../config/DepthConfig';
 import { PowerUpConfig } from '../config/PowerUpConfig';
 import { PowerUpType } from '../types/PowerUpType';
+import type { AnchoringNodeManager } from '../entities/enemy/movement/AnchoringNodeManager';
 import type { Tier2Enemy } from '../entities/enemy/Tier2Enemy';
 import type { Tier2EnemyType } from '../types/Tier2EnemyType';
 import { LanguageManager } from './LanguageManager';
@@ -72,6 +73,9 @@ export class DebugTools
     /** Layer khusus garis aim enemy Tipe 2, terpisah dari jalur power-up. */
     private readonly enemyGraphics: Phaser.GameObjects.Graphics;
 
+    /** Layer status node anchoring Tier 2; terpisah dari garis aim. */
+    private readonly nodeGraphics: Phaser.GameObjects.Graphics;
+
     /** Mendaftarkan tombol debug; melempar error kalau keyboard tidak tersedia. */
     constructor(scene: Phaser.Scene, actions: DebugActions, options?: DebugOptions)
     {
@@ -104,6 +108,9 @@ export class DebugTools
 
         this.enemyGraphics = scene.add.graphics();
         this.enemyGraphics.setDepth(DepthConfig.enemyBullet + DebugConfig.graphics.depthOffset);
+
+        this.nodeGraphics = scene.add.graphics();
+        this.nodeGraphics.setDepth(DepthConfig.enemyBullet + DebugConfig.graphics.depthOffset + 1);
     }
 
     /** Memeriksa tombol debug sekali per frame. */
@@ -284,6 +291,40 @@ export class DebugTools
         }
     }
 
+    /**
+     * Menggambar enam node anchoring beserta statusnya: abu-abu kosong,
+     * kuning dipesan, hijau terisi. Hanya tampil saat overlay F1 aktif.
+     */
+    public renderAnchoringNodes (
+        nodes: AnchoringNodeManager | undefined,
+        enabled: boolean
+    ): void
+    {
+        this.nodeGraphics.clear();
+
+        if (!enabled || !nodes)
+        {
+            return;
+        }
+
+        const style = DebugConfig.graphics.anchoringNodes;
+        const count = nodes.getActiveCount();
+
+        for (let i = 0; i < count; i++)
+        {
+            const node = nodes.getNode(i);
+            const state = nodes.getState(i);
+            const color = state === 'free'
+                ? style.freeColor
+                : state === 'booked'
+                    ? style.bookedColor
+                    : style.occupiedColor;
+
+            this.nodeGraphics.lineStyle(style.lineWidth, color, style.alpha);
+            this.nodeGraphics.strokeCircle(node.x, node.y, style.radius);
+        }
+    }
+
     /** Style garis aim sesuai jenis Tier 2, diambil dari DebugConfig tanpa alokasi. */
     private getAimStyle (kind: Tier2EnemyType): { color: number; alpha: number; lineWidth: number }
     {
@@ -333,6 +374,7 @@ export class DebugTools
 
         this.pathGraphics.destroy();
         this.enemyGraphics.destroy();
+        this.nodeGraphics.destroy();
 
         const keyboard = this.scene.input.keyboard;
 

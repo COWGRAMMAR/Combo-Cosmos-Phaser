@@ -511,6 +511,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
             this.player?.y ?? ScreenConfig.playArea.centerY,
             this.overlay?.isVisible ?? false
         );
+
+        // Status node anchoring: kosong, dipesan, atau terisi.
+        this.debugTools?.renderAnchoringNodes(
+            this.tier2SpawnManager?.getNodeManager(),
+            this.overlay?.isVisible ?? false
+        );
     }
 
     /** Getter read-only slot manager untuk konsumsi UI/HUD (UI hanya baca, tidak mengubah gameplay). */

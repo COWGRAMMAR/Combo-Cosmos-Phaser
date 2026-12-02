@@ -1,6 +1,6 @@
 # Debug Toggles — Daftar Tombol Debug
 
-Status: terverifikasi 2026-11-20 terhadap `src/game/systems/DebugTools.ts`.
+Status: terverifikasi 2026-12-02 terhadap `src/game/systems/DebugTools.ts`.
 Dokumen ini menjawab satu pertanyaan: **tombol apa saja yang bisa dipakai saat game berjalan, dan apa efeknya.**
 Untuk urutan uji Grunt memakai tombol-tombol ini, lihat `docs/panduan-uji-grunt.md`.
 
@@ -14,8 +14,11 @@ Untuk urutan uji Grunt memakai tombol-tombol ini, lihat `docs/panduan-uji-grunt.
 | `F2`   | `stress(1000)`         | Hujan 1000 peluru musuh dari atas layar | Tidak |
 | `F3`   | `stress(3000)`         | Hujan 3000 peluru musuh dari atas layar | Tidak |
 | `F4`   | `cycleLanes`           | Putar jumlah jalur tembak pemain 1 → 5 → 1 | Tidak |
+| `4`    | `spawnTier2('machineGun')`    | Munculkan 1 Machine Gun Tier 2 dari atas layar | Tidak |
+| `5`    | `spawnTier2('sharpshooter')`  | Munculkan 1 Sharpshooter Tier 2 dari atas layar | Tidak |
+| `6`    | `spawnTier2('missileCruiser')`| Munculkan 1 Missile Cruiser Tier 2 dari atas layar | Tidak |
 | `8`    | `toggleLanguage`       | Ganti bahasa aktif `en` ⇄ `id` (teks di layar langsung berubah) | Tidak |
-| `R`    | `resetEnemyTest`       | Ulangi skenario tes Grunt dari awal + bersihkan peluru musuh | Tidak |
+| `R`    | `resetEnemyTest`       | Ulangi skenario tes Grunt, bersihkan semua Tier 2 + node, dan peluru musuh | Tidak |
 | `Z`    | `powerUp(Lane)`        | Tambah 1 jalur tembak permanen (run ini) | Tidak |
 | `X`    | `powerUp(AtkSpeed)`    | Masukkan AtkSpeed ke slot inventory | Ya — tekan `1`/`2`/`3` |
 | `C`    | `powerUp(Shield)`      | Masukkan Shield ke slot inventory | Ya — tekan `1`/`2`/`3` |
@@ -38,7 +41,7 @@ Memanggil `DebugOverlay.toggle()`: teks overlay disembunyikan/ditampilkan. Overl
 
 Saat overlay disembunyikan, `DebugOverlay.update()` langsung `return` sehingga tidak ada string yang dibangun tiap frame — biaya performa nol.
 
-F1 juga mengendalikan **visual dunia** power-up (`DebugTools.renderPowerUpPaths()`), digambar di `pathGraphics` dengan depth `PowerUpConfig.itemDepth + 1`, serta garis aim enemy Tipe 2 (`DebugTools.renderEnemyAim()`) di layer `enemyGraphics` terpisah:
+F1 juga mengendalikan **visual dunia** power-up (`DebugTools.renderPowerUpPaths()`), digambar di `pathGraphics` dengan depth `PowerUpConfig.itemDepth + 1`, garis aim semua Tier 2 aktif (`DebugTools.renderEnemyAim()`) di layer `enemyGraphics`, serta status node anchoring (`DebugTools.renderAnchoringNodes()`) di layer `nodeGraphics`:
 
 | Visual | Sumber | Arti |
 | ------ | ------ | ---- |
@@ -47,8 +50,9 @@ F1 juga mengendalikan **visual dunia** power-up (`DebugTools.renderPowerUpPaths(
 | Titik pusat zona | pusat kotak | Titik acuan spawn item |
 | Ring di pemain | radius `PowerUpConfig.minPlayerSpawnDistance` (150 px) | Item tidak akan di-spawn di dalam ring ini |
 | Garis arah pendek | `item.getDirectionAngleDeg()` (hanya pola `straight`) | Arah diagonal item: 0° = lurus bawah, negatif = miring kiri, positif = miring kanan |
+| Lingkaran node | `AnchoringNodeManager.getState()` | Abu-abu `0x64748b` = kosong, kuning `0xfacc15` = dipesan, hijau `0x22c55e` = terisi |
 
-Machine gun (Tipe 2) menambah satu garis transparan dari turret ke posisi player, mengikuti arah aim terkini (juga saat Burst). Warna, alpha, dan ketebalannya ada di `DebugConfig.graphics.enemyAim`; layer memakai depth `DepthConfig.enemyBullet + 1`. Sharpshooter memakai garis yang sama dengan warna biru dari `DebugConfig.graphics.sharpshooterAim`.
+Setiap unit Tier 2 aktif menambah satu garis transparan dari badannya ke posisi player, mengikuti arah aim terkini (termasuk saat terbang ke node dan saat Burst). Warna per jenis ada di `DebugConfig.graphics.enemyAim` (Machine Gun), `sharpshooterAim` (Sharpshooter), dan `missileCruiserAim` (Missile Cruiser); layer memakai depth `DepthConfig.enemyBullet + 1`.
 
 Semua graphics dibersihkan (`clear()`) tiap frame dan ditinggal kosong saat overlay disembunyikan, jadi tidak ada sisa visual setelah F1 ditekan lagi.
 
@@ -72,6 +76,36 @@ Efeknya: pola tembakan berubah langsung (1 peluru → 2 peluru sejajar → dst).
 
 Lokasi: `Game.create()` → `this.weapon?.cycleLanes()` (`PlayerWeapon.cycleLanes()`).
 
+### 4 / 5 / 6 — Spawn enemy Tier 2
+
+| Tombol | Jenis | Aksi |
+| ------ | ----- | ---- |
+| `4` | Machine Gun | `spawnTier2('machineGun')` |
+| `5` | Sharpshooter | `spawnTier2('sharpshooter')` |
+| `6` | Missile Cruiser | `spawnTier2('missileCruiser')` |
+
+Tier 2 **tidak lagi di-spawn otomatis**: `EnemyTestConfig.enemies.*.enabled` untuk ketiga jenis bernilai `false`. Unit hanya muncul lewat hotkey ini (atau kalau flag itu dinyalakan lagi untuk pengujian).
+
+Alur satu spawn:
+
+1. `Tier2SpawnManager.spawn(kind)` mengambil instance idle pertama dari pool jenis tersebut (8 unit per jenis).
+2. `Tier2Enemy.spawn()` memilih X acak `80..980`, lahir di `y = -48`, lalu memesan node kosong terdekat.
+3. Unit terbang ke node sambil menembak (serangan aktif sejak spawn).
+4. Setelah tiba, unit diam di node sampai mati.
+5. Kalau keenam node penuh, unit baru masuk mode overflow: lewat lurus ke bawah, tetap menembak, lalu despawn di `y = 1128`.
+6. Node dilepas saat unit mati, despawn, atau di-reset.
+
+Node tersedia dalam grid 2 baris × 3 kolom:
+
+| Baris | X | Y |
+| ----- | -- | - |
+| Atas | 265 / 530 / 795 | 170 |
+| Bawah | 265 / 530 / 795 | 310 |
+
+Nilai lengkap (kecepatan entry/overflow, timeout booking, rentang spawn) ada di `src/game/config/EnemyMovementConfig.ts`. Booking node yang tidak kunjung tiba dilepas otomatis setelah `bookingTimeoutMs` (5 detik) dan unit beralih ke overflow.
+
+Lokasi: `Game.create()` → aksi `spawnTier2` → `Tier2SpawnManager.spawn()`; key & jenis dibaca dari `DebugConfig.keys.spawnTier2` (`FOUR`/`FIVE`/`SIX`, bukan string digit).
+
 ### 8 — Ganti bahasa
 
 Memanggil `LanguageManager.toggleLanguage()`: bahasa aktif berpindah ke bahasa berikutnya di `LanguageConfig.supportedLanguages` (`en` → `id` → `en`). Pilihan disimpan ke `localStorage` di key `LanguageConfig.storageKey`, lalu diumumkan lewat `GameEvents.LANGUAGE_CHANGED` sehingga semua `TranslatedText` yang masih hidup langsung menulis ulang teksnya.
@@ -90,9 +124,13 @@ __language.setLanguage('id')
 
 Hook itu **hanya ada** saat `DebugTools` hidup; `LanguageManager` sendiri tidak tahu apa-apa soal debug.
 
-### R — Ulangi skenario tes Grunt
+### R — Ulangi skenario tes enemy
 
-Memanggil `GruntTestRunner.restart()` setelah `EnemyBulletManager.clearAll()`. Skenario dijalankan ulang dari pola pertama, sehingga bisa dipakai membandingkan `single`, `wall`, `stream`, dan `rain` tanpa reload halaman.
+Memanggil `EnemyBulletManager.clearAll()` lalu `EnemyTestRunner.restart()`. Efeknya:
+
+- Semua unit Tier 2 dimatikan dan seluruh node anchoring dikosongkan, termasuk unit yang lahir dari hotkey `4/5/6`.
+- Skenario Grunt dijalankan ulang dari pola pertama (`single`, `wall`, `stream`, atau `rain`).
+- Tier 2 hanya muncul lagi kalau flag `enabled` jenisnya dinyalakan; default-nya tidak, jadi `R` murni membersihkan.
 
 Tombol ini hanya didaftarkan kalau `EnemyTestConfig.enabled` dan `EnemyTestConfig.resetKeyEnabled` bernilai true. Nama tombolnya diambil dari `EnemyTestConfig.resetKey` (default `R`).
 
@@ -149,10 +187,12 @@ Status di baris 6 dirakit dari: `dash siap` / `dash cooldown`, lalu tambahan `ke
 | Hal | Lokasi | Catatan |
 | --- | ------ | ------- |
 | Tombol & pengecekan | `src/game/systems/DebugTools.ts` | Key & styling dibaca dari `DebugConfig`, bukan `InputAction` |
-| Sumber konfigurasi debug | `src/game/config/DebugConfig.ts` | `enabled`, `keys` (F1–F4, `8`, Z–N), `stress`, `graphics` (jalur/zona/ring/arah) |
+| Sumber konfigurasi debug | `src/game/config/DebugConfig.ts` | `enabled`, `keys` (F1–F4, `4/5/6`, `8`, Z–N), `stress`, `graphics` (jalur/zona/ring/arah/node) |
 | Aksi yang dipanggil | `Game.create()` | Satu-satunya tempat `new DebugTools(...)` |
 | Overlay | `src/game/ui/DebugOverlay.ts` | Visibilitas awal dari `DebugConfig.enabled` |
-| Garis aim machine gun & sharpshooter | `DebugTools.renderEnemyAim()` | Layer `enemyGraphics`, styling di `DebugConfig.graphics.enemyAim` / `sharpshooterAim`, mengikuti `overlay.isVisible` |
+| Garis aim semua Tier 2 | `DebugTools.renderEnemyAim()` | Layer `enemyGraphics`, styling per jenis di `DebugConfig.graphics.enemyAim` / `sharpshooterAim` / `missileCruiserAim`, mengikuti `overlay.isVisible` |
+| Status node anchoring | `DebugTools.renderAnchoringNodes()` | Layer `nodeGraphics`, warna dari `DebugConfig.graphics.anchoringNodes` |
+| Spawn Tier 2 | `Tier2SpawnManager` (`systems/enemy`) | Pool 8 unit/jenis, node dari `EnemyMovementConfig`, dipanggil aksi `spawnTier2` |
 | Default overlay tampil | `src/game/config/DebugConfig.ts` (`enabled`) | `enabled: true` |
 | Stress test | `Game.spawnStressBullets()` | Jumlah datang dari `DebugConfig.stress.light/heavy` |
 | Slot & pemakaian | `PowerUpConfig`, `PowerUpSlotManager` | Nilai gameplay (slot, pickup, pool) tetap di `PowerUpConfig`, bukan `DebugConfig` |
@@ -170,6 +210,7 @@ Tombol debug **tidak** didaftarkan di `InputAction`/`InputBindings` supaya keybi
 | `F3` | Browser: find/search | Sama seperti F1 |
 | `F4` | Umumnya aman (di beberapa aplikasi = close window) | Tidak dipakai browser sebagai shortcut utama |
 | `F5`, `F11`, `F12` | Reload / fullscreen / devtools | **Sengaja tidak dipakai** — alasan `Z..N` dipilih untuk power-up |
+| `4/5/6` | Tidak ada; slot power-up memakai `1/2/3`, jadi digit >3 bebas dipakai debug | — |
 | `Z..N` | Tidak ada; gameplay memakai WASD/arrow, `SPACE`, `SHIFT`, `1/2/3`, `E`, `ESC` | — |
 | `8` | Tidak ada; gameplay memakai `1`/`2`/`3` untuk slot, bukan `8` | — |
 
@@ -215,6 +256,9 @@ Belum ada dan sengaja tidak dibuat di sini:
 7. `X`/`C`/`V`/`B` → slot terisi, lalu `1/2/3` mengaktifkan; `E` + `1/2/3` membuang.
 8. `B` lalu pakai → semua peluru musuh hilang, musuh aktif menerima damage besar.
 9. Restart run → jalur kembali 1, slot kosong, nyawa kembali ke `PlayerConfig.lives`.
-10. `R` → skenario Grunt mulai lagi dari pola pertama dan peluru musuh hilang.
-11. `F1` saat overlay tampil → terlihat kotak zona 300×300 + titik pusat, ring 150 px di pemain, titik-titik jalur item, dan garis arah untuk item `straight`; `F1` lagi → semua visual itu hilang tanpa sisa.
+10. `R` → skenario Grunt mulai lagi dari pola pertama, semua Tier 2 hilang, node kosong, dan peluru musuh hilang.
+11. `F1` saat overlay tampil → terlihat kotak zona 300×300 + titik pusat, ring 150 px di pemain, titik-titik jalur item, garis arah untuk item `straight`, dan 6 lingkaran node; `F1` lagi → semua visual itu hilang tanpa sisa.
 12. `8` di dalam `Game` → label HUD dan overlay pause berganti bahasa seketika; tekan lagi → kembali. Setelah itu reload halaman → bahasa tersimpan dipakai lagi oleh judul `MainMenu`.
+13. `4`, `5`, `6` → unit sesuai jenis muncul dari atas, terbang ke node, menembak selama terbang.
+14. Node berubah kuning saat dipesan lalu hijau saat unit tiba; tidak ada dua unit di node yang sama.
+15. Setelah 6 node terisi, spawn berikutnya overflow ke bawah; unit yang mati melepas node-nya.

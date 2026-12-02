@@ -1,6 +1,6 @@
 # Panduan Uji Enemy — Combo-Cosmos-Phaser
 
-Dokumen ini merangkum cara menguji seluruh enemy yang sudah diimplementasikan: **Grunt (Tipe 1)** dan **3 varian Tipe 2 statis** (Machine Gun, Sharpshooter, Missile Cruiser). Semua konfigurasi diambil dari `config/*Config.ts` dan `EnemyTestConfig.ts`.
+Dokumen ini merangkum cara menguji seluruh enemy yang sudah diimplementasikan: **Grunt (Tipe 1)** dan **3 varian Tipe 2 dengan gerak anchoring** (Machine Gun, Sharpshooter, Missile Cruiser). Semua konfigurasi diambil dari `config/*Config.ts`, `EnemyMovementConfig.ts`, dan `EnemyTestConfig.ts`.
 
 ---
 
@@ -27,10 +27,14 @@ Masuk ke scene `Game` (lewati MainMenu). Semua uji dilakukan di scene ini.
 | **F2** | Spawn 1000 peluru musuh (stress ringan) |
 | **F3** | Spawn 3000 peluru musuh (stress berat) |
 | **F4** | Siklus jumlah jalur tembak pemain (1–5) |
+| **4** | Spawn 1 Machine Gun Tier 2 |
+| **5** | Spawn 1 Sharpshooter Tier 2 |
+| **6** | Spawn 1 Missile Cruiser Tier 2 |
 | **8** | Ganti bahasa (EN/ID) — jalan saat pause |
 | **Z–N** | Spawn power-up: Z=Lane, X=AtkSpeed, C=Shield, V=Laser, B=Bomb, N=Life |
 | **1/2/3** | Gunakan slot power-up 1/2/3 |
 | **E + 1/2/3** | Buang slot power-up 1/2/3 |
+| **R** | Reset: bersihkan semua Tier 2 + node + peluru, ulangi skenario Grunt |
 
 ---
 
@@ -43,22 +47,23 @@ export const EnemyTestConfig = {
     enabled: true,
     enemies: {
         grunt:        { enabled: false, scenario: 'single' },
-        machineGun:   { enabled: true },
-        sharpshooter: { enabled: true },
-        missileCruiser: { enabled: true }
+        machineGun:   { enabled: false },
+        sharpshooter: { enabled: false },
+        missileCruiser: { enabled: false }
     },
+    tier2PoolSizePerType: 8,
     resetKey: 'R',
     resetKeyEnabled: true
 };
 ```
 
 ### Cara pakai
-1. Ubah `enabled: true/false` per enemy di `EnemyTestConfig.ts`
-2. Simpan file → Vite HMR reload otomatis
-3. Tekan **R** untuk reset/spawn ulang semua enemy yang `enabled: true`
-4. Grunt butuh `scenario` dipilih: `'single' | 'wall' | 'stream' | 'rain'`
+1. Tier 2 default **tidak auto-spawn**; tekan `4`/`5`/`6` di scene `Game` untuk memunculkan unit.
+2. Kalau ingin auto-spawn saat reset, ubah `enabled: true` untuk jenis terkait.
+3. Grunt butuh `scenario` dipilih: `'single' | 'wall' | 'stream' | 'rain'`.
+4. Tekan **R** untuk membersihkan semua Tier 2 + node dan mengulang skenario Grunt.
 
-> **Catatan:** Hanya **satu** scenario Grunt yang aktif per run. Tipe 2 statis tidak pakai scenario — muncul di posisi config masing-masing.
+> **Catatan:** Hanya **satu** scenario Grunt yang aktif per run. Tier 2 memakai node bersama, bukan posisi config `position`. Posisi `position` pada config tiap jenis tinggal nilai awal konstruksi dan tidak dipakai saat spawn.
 
 ---
 
@@ -129,11 +134,11 @@ Mengulang satu pola dasar berulang kali.
 
 ---
 
-## 5. Machine Gun (Tipe 2 — Static, Aim/Burst Spread)
+## 5. Machine Gun (Tipe 2 — Anchoring, Aim/Burst Spread)
 
 **File:** `src/game/config/MachineGunConfig.ts`  
 **Tier:** `elite` | **HP:** 120 | **Body Radius:** 28  
-**Posisi:** Tengah play area (X=530, Y=30% = 324)
+**Spawn:** hotkey `4`; lahir di `y = -48`, X acak `80..980`, lalu menempati node kosong terdekat.
 
 ### Visual
 - **Badan:** Lingkaran radius 28 (placeholder biru)
@@ -156,24 +161,24 @@ Mengulang satu pola dasar berulang kali.
 
 ### Debug Visual (F1 Overlay)
 - **Garis aim:** Warna `0x00ff96` (hijau muda), alpha 0.3, tebal 2px
-- Garis dari turret ke posisi player real-time
+- Satu garis per unit aktif dari badan ke posisi player real-time, termasuk saat terbang ke node
 
 ### Checklist Uji
-- [ ] Spawn di posisi config (tengah, Y=324)
-- [ ] Turret rotasi smooth mengikuti player
+- [ ] Tekan `4` → unit muncul dari atas, terbang ke node terdekat sambil menembak
+- [ ] Sampai di node → berhenti, turret rotasi smooth mengikuti player
 - [ ] Fase Aim 3 detik: **tidak ada peluru** keluar
 - [ ] Fase Burst 0.6 detik: 3 gelombang (200ms interval), tiap gelombang 3 peluru spread ±15°
 - [ ] Peluru kecepatan 220, lurus (tanpa homing)
 - [ ] Kembali ke Aim setelah Burst habis
-- [ ] HP 120, mati setelah damage cukup, event `ENEMY_KILLED` terbang
+- [ ] HP 120, mati setelah damage cukup, event `ENEMY_KILLED` terbang, node langsung bebas
 
 ---
 
-## 6. Sharpshooter (Tipe 2 — Static, Charge/Volley)
+## 6. Sharpshooter (Tipe 2 — Anchoring, Charge/Volley)
 
 **File:** `src/game/config/SharpshooterConfig.ts`  
 **Tier:** `elite` | **HP:** 100 | **Body Radius:** 28  
-**Posisi:** Kanan Machine Gun (X=750, Y=324)
+**Spawn:** hotkey `5`; lahir di `y = -48`, X acak `80..980`, lalu menempati node kosong terdekat.
 
 ### Visual
 - **Badan:** Lingkaran radius 28 (placeholder merah)
@@ -208,20 +213,20 @@ Mengulang satu pola dasar berulang kali.
 - **Garis aim:** Warna `0x4da6ff` (biru), alpha 0.45, tebal 2px
 
 ### Checklist Uji
-- [ ] Spawn di posisi config (kanan, X=750, Y=324)
-- [ ] Turret rotasi smooth mengikuti player
+- [ ] Tekan `5` → unit muncul dari atas, terbang ke node terdekat sambil charge
+- [ ] Sampai di node → berhenti; turret rotasi smooth mengikuti player
 - [ ] Fase Charge 2 detik: garis telegraph **putus-putus** dari turret ke player, alpha naik 0.2→0.85
 - [ ] Volley instan: 3 peluru spread ±15° sekaligus, kecepatan **2000** (hampir instan hit)
 - [ ] Cooldown 2 detik sebelum charge berikutnya
-- [ ] HP 100, mati setelah damage cukup
+- [ ] HP 100, mati setelah damage cukup, node langsung bebas
 
 ---
 
-## 7. Missile Cruiser (Tipe 2 — Static, Aim/Burst Homing Salvo)
+## 7. Missile Cruiser (Tipe 2 — Anchoring, Aim/Burst Homing Salvo)
 
 **File:** `src/game/config/MissileCruiserConfig.ts`  
 **Tier:** `elite` | **HP:** 120 | **Body Radius:** 28  
-**Posisi:** Kiri Machine Gun (X=310, Y=324)
+**Spawn:** hotkey `6`; lahir di `y = -48`, X acak `80..980`, lalu menempati node kosong terdekat.
 
 ### Visual
 - **Badan:** Lingkaran radius 28 (placeholder hijau `0x4ade80`)
@@ -230,13 +235,13 @@ Mengulang satu pola dasar berulang kali.
 ### Siklus Serangan (Aim → Burst → Aim → ...)
 | Fase | Durasi | Perilaku |
 |------|--------|----------|
-| **Aim** | `aimDurationMs: 2000ms` | Turret lock ke player, **tidak menembak** |
-| **Burst** | `burstDurationMs: 5000ms` | Salvo misil tiap `salvoIntervalMs` |
+| **Aim** | `aimDurationMs: 5000ms` | Turret lock ke player, **tidak menembak** |
+| **Burst** | `burstDurationMs: 300ms` | Salvo misil tiap `salvoIntervalMs` |
 
 ### Weapon (Salvo)
 | Parameter | Nilai | Keterangan |
 |-----------|-------|------------|
-| `salvoIntervalMs` | 500ms | Jeda antar salvo saat burst |
+| `salvoIntervalMs` | 100ms | Jeda antar salvo saat burst |
 | `missilesPerSalvo` | 3 | Misil per salvo |
 | `spreadAngleDeg` | 60° | Total sebaran (center ±30°) |
 | `missileSpeed` | **320 px/detik** | Lebih cepat dari peluru biasa |
@@ -245,41 +250,46 @@ Mengulang satu pola dasar berulang kali.
 ### Homing (Misil Penjejak)
 | Parameter | Nilai | Keterangan |
 |-----------|-------|------------|
-| `homingDurationMs` | 2200ms | Durasi belok ke player |
-| `steerRadPerSec` | 2.4 rad/s | Kecepatan belok (~137°/detik) |
+| `homingDurationMs` | 10000ms | Durasi belok ke player |
+| `steerRadPerSec` | 1.5 rad/s | Kecepatan belok (~86°/detik) |
 
-> **Mekanisme:** Misil spawn dengan velocity awal ke arah player saat itu. Selama 2.2 detik, misil membelok (`homingMoveStep`) mengikuti posisi **real-time** player. Setelah habis, lurus terus.
+> **Mekanisme:** Misil spawn dengan velocity awal ke arah player saat itu. Selama 10 detik, misil membelok (`homingMoveStep`) mengikuti posisi **real-time** player. Setelah habis, lurus terus.
 
 ### Debug Visual (F1 Overlay)
 - **Garis aim:** Warna `0x4ade80` (hijau), alpha 0.45, tebal 2px
 
 ### Checklist Uji
-- [ ] Spawn di posisi config (kiri, X=310, Y=324)
-- [ ] Turret rotasi smooth mengikuti player
-- [ ] Fase Aim 2 detik: **tidak ada misil** keluar
-- [ ] Fase Burst 5 detik: salvo 3 misil tiap 500ms (total ~10 salvo)
+- [ ] Tekan `6` → unit muncul dari atas, terbang ke node terdekat sambil menembak
+- [ ] Sampai di node → berhenti; turret rotasi smooth mengikuti player
+- [ ] Fase Aim 5 detik: **tidak ada misil** keluar
+- [ ] Fase Burst 0.3 detik: salvo 3 misil tiap 100ms
 - [ ] Tiap salvo: 3 misil spread ±30° dari arah player
-- [ ] Misil **homing aktif 2.2 detik**: belok mengikuti player bergerak
-- [ ] Kecepatan misil 320 (lebih cepat dari player 360? → ya, mendekati)
-- [ ] Setelah 2.2 detik misil lurus terus (tidak homing)
-- [ ] HP 120, mati setelah damage cukup
+- [ ] Misil **homing aktif 10 detik**: belok mengikuti player bergerak
+- [ ] Setelah 10 detik misil lurus terus (tidak homing)
+- [ ] HP 120, mati setelah damage cukup, node langsung bebas
 
 ---
 
-## 8. Ringkasan Posisi Tipe 2 (Play Area 1060×1080)
+## 8. Node Anchoring Tipe 2 (Play Area 1060×1080)
 
 ```
-X=310 (centerX - 220)     X=530 (centerX)        X=750 (centerX + 220)
-┌──────────────────┐      ┌──────────────────┐    ┌──────────────────┐
-│  MISSILE CRUISER │      │  MACHINE GUN     │    │  SHARPSHOOTER    │
-│  (Hijau)         │      │  (Biru)          │    │  (Merah/Oranye)  │
-│  Aim/Burst       │      │  Aim/Burst       │    │  Charge/Volley   │
-│  Homing Salvo    │      │  Spread Bullet   │    │  Telegraph       │
-└──────────────────┘      └──────────────────┘    └──────────────────┘
-        Y = 324 (30% height)         Y = 324                 Y = 324
+              X=265            X=530            X=795
+        ┌──────────────┬──────────────┬──────────────┐
+ Y=170  │    node 0    │    node 1    │    node 2    │
+        ├──────────────┼──────────────┼──────────────┤
+ Y=310  │    node 3    │    node 4    │    node 5    │
+        └──────────────┴──────────────┴──────────────┘
 ```
+
+- Keenam node dipakai bersama oleh Machine Gun, Sharpshooter, dan Missile Cruiser.
+- Satu node hanya boleh dipakai satu unit; unit memilih node kosong **terdekat** dari titik spawn.
+- Unit masuk dari `y = -48` dengan X acak `80..980`, terbang dengan `entrySpeed` 180 px/detik, lalu diam sampai mati.
+- Kalau semua node penuh, unit baru overflow lurus ke bawah dengan `overflowSpeed` 160 px/detik dan despawn di `y = 1128`.
+- Booking node yang tidak kunjung tiba dilepas setelah `bookingTimeoutMs` 5 detik (memakai delta game, jadi beku saat pause).
 
 Semua Tipe 2: `bodyRadius: 28`, `turret: 34×22`, `muzzleOffset: 26`, `tier: 'elite'`
+
+Nilai node dan gerak ada di `src/game/config/EnemyMovementConfig.ts`, bukan di config masing-masing jenis.
 
 ---
 
@@ -296,9 +306,9 @@ Peluru stress **bukan** dari enemy — langsung di-spawn `EnemyBulletManager` un
 
 ## 10. Reset & Ulang
 
-- **Tekan R** → Semua enemy `enabled: true` di `EnemyTestConfig` di-spawn ulang di posisi config
-- Grunt pakai `scenario` yang dipilih
-- Tipe 2 statis selalu di posisi tetap
+- **Tekan R** → semua unit Tier 2 dimatikan, semua node dikosongkan, peluru musuh dibersihkan
+- Skenario Grunt dijalankan ulang sesuai `scenario` yang dipilih
+- Tier 2 hanya muncul lagi kalau flag `enabled` jenisnya dinyalakan; default mati, jadi pakai `4/5/6` untuk spawn manual
 - Player direset ke tengah bawah, nyawa penuh, combo 0
 
 ---
@@ -320,7 +330,7 @@ rain:   { type: 'wall', count: 10, intervalMs: 1000 }
 ```typescript
 // MachineGunConfig.ts
 tier: 'elite', maxHp: 120, bodyRadius: 28
-position: { x: centerX, y: height*0.3 }
+// position tidak dipakai saat spawn; unit memakai node dari EnemyMovementConfig
 weapon: {
   aimDurationMs: 3000, burstDurationMs: 600,
   fireIntervalMs: 200, bulletsPerWave: 3,
@@ -332,7 +342,7 @@ weapon: {
 ```typescript
 // SharpshooterConfig.ts
 tier: 'elite', maxHp: 100, bodyRadius: 28
-position: { x: centerX+220, y: height*0.3 }
+// position tidak dipakai saat spawn; unit memakai node dari EnemyMovementConfig
 weapon: {
   chargeDurationMs: 2000, bulletsPerVolley: 3,
   spreadAngleDeg: 30, bulletSpeed: 2000, muzzleOffset: 26
@@ -344,12 +354,22 @@ telegraph: { color: 0xffb347, alphaFrom: 0.2, alphaTo: 0.85, dashLength: 12, gap
 ```typescript
 // MissileCruiserConfig.ts
 tier: 'elite', maxHp: 120, bodyRadius: 28
-position: { x: centerX-220, y: height*0.3 }
+// position tidak dipakai saat spawn; unit memakai node dari EnemyMovementConfig
 weapon: {
-  aimDurationMs: 2000, burstDurationMs: 5000, salvoIntervalMs: 500,
+  aimDurationMs: 5000, burstDurationMs: 300, salvoIntervalMs: 100,
   missilesPerSalvo: 3, spreadAngleDeg: 60, missileSpeed: 320, muzzleOffset: 26
 }
-homing: { homingDurationMs: 2200, steerRadPerSec: 2.4 }
+homing: { homingDurationMs: 10000, steerRadPerSec: 1.5 }
+```
+
+### Anchoring (semua Tier 2)
+```typescript
+// EnemyMovementConfig.ts
+nodes: [ (265,170), (530,170), (795,170), (265,310), (530,310), (795,310) ]
+activeNodeCount: 6, selection: 'nearest'
+entrySpeed: 180, overflowSpeed: 160, overflowAngleDeg: 0
+spawnMargin: 48, spawnXRange: { min: 80, max: 980 }
+bookingTimeoutMs: 5000, despawnY: 1128
 ```
 
 ---
@@ -358,12 +378,15 @@ homing: { homingDurationMs: 2200, steerRadPerSec: 2.4 }
 
 | Gejala | Penyebab | Solusi |
 |--------|----------|--------|
-| Enemy tidak muncul | `enabled: false` di `EnemyTestConfig` | Set `true`, save, tekan R |
+| Tier 2 tidak muncul | Auto-spawn memang dimatikan | Tekan `4`/`5`/`6`, atau set `enabled: true` lalu `R` |
+| Semua Tier 2 lewat ke bawah | Keenam node sedang dipakai/booking belum lepas | Normal (overflow); bunuh unit atau tekan `R` |
+| Unit berhenti di tepi bawah | `setCollideWorldBounds` masih aktif | Pastikan `Tier2Enemy` mematikan world bounds |
+| Node tidak pernah bebas | `die()` tidak melepas node | Cek `AnchoringMovement.release()` dipanggil |
 | Grunt tidak spawn | `scenario` tidak valid | Pilih `'single'\|'wall'\|'stream'\|'rain'` |
-| Misil tidak homing | `steerRadPerSec` terlalu kecil/besar | Cek `homing.steerRadPerSec: 2.4` |
+| Misil tidak homing | `steerRadPerSec` terlalu kecil/besar | Cek `homing.steerRadPerSec: 1.5` |
 | Peluru tidak hit player | `player.isDamageImmune()` atau shield | Cek i-frame/shield, matikan power-up Shield |
 | FPS drop drastis | Pool overflow | Cek `DebugConfig.stress.heavy`, kurangi angka |
-| Garis aim tidak tampil | `DebugConfig.enabled: false` | Set `true` di `DebugConfig.ts` |
+| Garis aim/node tidak tampil | `DebugConfig.enabled: false` atau overlay F1 mati | Set `true` dan tekan F1 |
 
 ---
 
@@ -371,19 +394,24 @@ homing: { homingDurationMs: 2200, steerRadPerSec: 2.4 }
 
 | File | Peran |
 |------|-------|
-| `src/game/config/EnemyTestConfig.ts` | Master switch tiap enemy + reset key |
+| `src/game/config/EnemyTestConfig.ts` | Master switch tiap enemy, pool Tier 2, reset key |
+| `src/game/config/EnemyMovementConfig.ts` | Node anchoring, kecepatan entry/overflow, rentang spawn, timeout |
 | `src/game/config/GruntConfig.ts` | Semua parameter Grunt (Tipe 1) |
-| `src/game/config/MachineGunConfig.ts` | Parameter Machine Gun (Tipe 2) |
-| `src/game/config/SharpshooterConfig.ts` | Parameter Sharpshooter (Tipe 2) |
-| `src/game/config/MissileCruiserConfig.ts` | Parameter Missile Cruiser (Tipe 2) |
-| `src/game/config/DebugConfig.ts` | Tombol debug, styling garis aim, stress test |
-| `src/game/systems/enemy/EnemyTestRunner.ts` | Eksekusi spawn/die/reset per config |
-| `src/game/scenes/Game.ts` | Wiring: `enemyTestRunner.update(delta)` di loop |
+| `src/game/config/MachineGunConfig.ts` | Parameter serangan Machine Gun (Tipe 2) |
+| `src/game/config/SharpshooterConfig.ts` | Parameter serangan Sharpshooter (Tipe 2) |
+| `src/game/config/MissileCruiserConfig.ts` | Parameter serangan Missile Cruiser (Tipe 2) |
+| `src/game/config/DebugConfig.ts` | Tombol debug (termasuk `4/5/6`), styling aim & node, stress test |
+| `src/game/entities/enemy/Tier2Enemy.ts` | Base badan, turret, aim, lifecycle anchoring |
+| `src/game/entities/enemy/movement/AnchoringNodeManager.ts` | Status 6 node, booking, timeout, release |
+| `src/game/entities/enemy/movement/AnchoringMovement.ts` | Gerak entry/anchor/overflow per unit |
+| `src/game/systems/enemy/Tier2SpawnManager.ts` | Pool 8 unit/jenis + spawn/reset/update |
+| `src/game/systems/enemy/EnemyTestRunner.ts` | Eksekusi spawn/reset Grunt dan Tier 2 |
+| `src/game/scenes/Game.ts` | Wiring: manager, hotkey, debug render, reset |
 | `docs/panduan-uji-grunt.md` | Detail khusus Grunt (lama, masih berlaku) |
 | `docs/enemy-api.md` | Kontrak `takeDamage`, `ENEMY_KILLED`, scoring |
 
 ---
 
-**Versi:** 2026-12-01  
-**Branch:** `enemy-tier2-static-complete`  
-**Status:** 3/3 Tipe 2 statis selesai (Machine Gun, Sharpshooter, Missile Cruiser)
+**Versi:** 2026-12-02  
+**Branch:** `dev`  
+**Status:** Grunt + 3 varian Tipe 2 dengan gerak anchoring node, spawn manual lewat hotkey `4/5/6`
