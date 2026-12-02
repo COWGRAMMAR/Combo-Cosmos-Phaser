@@ -1,4 +1,4 @@
-import { EnemyMovementConfig } from '../../../config/EnemyMovementConfig';
+import { Tier2MovementConfig } from '../../../config/Tier2MovementConfig';
 import type { AnchoringNodeManager } from './AnchoringNodeManager';
 
 /** Fase gerak satu unit Tier 2. */
@@ -41,8 +41,8 @@ export class AnchoringMovement
     {
         this.nodes = nodes;
 
-        const angleRad = EnemyMovementConfig.overflowAngleDeg * DEG_TO_RAD;
-        const speed = EnemyMovementConfig.overflowSpeed;
+        const angleRad = Tier2MovementConfig.overflowAngleDeg * DEG_TO_RAD;
+        const speed = Tier2MovementConfig.overflowSpeed;
 
         this.overflowVelocityX = Math.sin(angleRad) * speed;
         this.overflowVelocityY = Math.cos(angleRad) * speed;
@@ -118,7 +118,7 @@ export class AnchoringMovement
     /** True saat unit sudah melewati batas bawah dan harus didespawn. */
     public shouldDespawn(target: IAnchoringMovementTarget): boolean
     {
-        return target.y > EnemyMovementConfig.despawnY;
+        return target.y > Tier2MovementConfig.despawnY;
     }
 
     /** Bergerak lurus ke node; pindah ke overflow kalau pesanan dilepas. */
@@ -136,7 +136,7 @@ export class AnchoringMovement
         const deltaX = this.targetX - target.x;
         const deltaY = this.targetY - target.y;
         const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-        const step = EnemyMovementConfig.entrySpeed * deltaMs * MS_TO_SECONDS;
+        const step = Tier2MovementConfig.entrySpeed * deltaMs * MS_TO_SECONDS;
 
         // Satu langkah cukup untuk sampai: snap agar unit tidak melewati node.
         if (distance <= step)
@@ -148,7 +148,7 @@ export class AnchoringMovement
             return;
         }
 
-        const scale = EnemyMovementConfig.entrySpeed / distance;
+        const scale = Tier2MovementConfig.entrySpeed / distance;
 
         target.setVelocity(deltaX * scale, deltaY * scale);
     }

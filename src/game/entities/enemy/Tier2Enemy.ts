@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { DepthConfig } from '../../config/DepthConfig';
-import { EnemyMovementConfig } from '../../config/EnemyMovementConfig';
+import { Tier2MovementConfig } from '../../config/Tier2MovementConfig';
 import type { AssetRef } from '../../types/AssetRef';
 import type { EnemyTier } from '../../types/Combat';
 import type { EntityConfig } from '../../types/EntityConfig';
@@ -76,9 +76,9 @@ export abstract class Tier2Enemy extends Enemy implements IAnchoringMovementTarg
     {
         this.movement.release();
 
-        const range = EnemyMovementConfig.spawnXRange;
+        const range = Tier2MovementConfig.spawnXRange;
         const spawnX = range.min + Math.random() * (range.max - range.min);
-        const spawnY = -EnemyMovementConfig.spawnMargin;
+        const spawnY = -Tier2MovementConfig.spawnMargin;
         const nodeIndex = this.nodeManager.requestNode(this, spawnX, spawnY);
 
         this.spawnAt(nodeIndex, spawnX, spawnY);

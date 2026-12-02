@@ -16,7 +16,7 @@ const spawnEdgeMargin = 80;
  * Semua nilai posisi diturunkan dari play area agar tetap sinkron dengan
  * `ScreenConfig`; tidak ada state runtime di file ini.
  */
-export const EnemyMovementConfig = {
+export const Tier2MovementConfig = {
     /** Enam titik hinggap tetap: 2 baris × 3 kolom. */
     nodes: [
         { x: nodeColumnLeft, y: nodeRowTop },
@@ -34,10 +34,10 @@ export const EnemyMovementConfig = {
     selection: 'nearest' as NodeSelectionStrategy,
 
     /** Kecepatan unit saat terbang dari atas menuju node, dalam piksel/detik. */
-    entrySpeed: 180,
+    entrySpeed: 50,
 
     /** Kecepatan unit saat tidak mendapat node (overflow), dalam piksel/detik. */
-    overflowSpeed: 160,
+    overflowSpeed: 50,
 
     /** Sudut overflow dari arah bawah; 0 berarti lurus ke bawah. */
     overflowAngleDeg: 0,
@@ -52,7 +52,7 @@ export const EnemyMovementConfig = {
     },
 
     /** Batas waktu node tetap berstatus booked sebelum dilepas, dalam milidetik. */
-    bookingTimeoutMs: 5000,
+    bookingTimeoutMs: 10000,
 
     /** Posisi Y tempat unit overflow dihapus, dalam koordinat play area. */
     despawnY: playArea.height + 48

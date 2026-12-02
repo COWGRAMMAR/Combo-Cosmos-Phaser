@@ -1,7 +1,7 @@
 import {
-    EnemyMovementConfig,
+    Tier2MovementConfig,
     type NodeSelectionStrategy
-} from '../../../config/EnemyMovementConfig';
+} from '../../../config/Tier2MovementConfig';
 
 /** Status satu node anchoring pada satu waktu. */
 export type AnchoringNodeState = 'free' | 'booked' | 'occupied';
@@ -27,12 +27,12 @@ export class AnchoringNodeManager
     private readonly nodeCount: number;
     private readonly selection: NodeSelectionStrategy;
 
-    constructor(selection: NodeSelectionStrategy = EnemyMovementConfig.selection)
+    constructor(selection: NodeSelectionStrategy = Tier2MovementConfig.selection)
     {
         this.selection = selection;
         this.nodeCount = Math.min(
-            EnemyMovementConfig.activeNodeCount,
-            EnemyMovementConfig.nodes.length
+            Tier2MovementConfig.activeNodeCount,
+            Tier2MovementConfig.nodes.length
         );
 
         for (let i = 0; i < this.nodeCount; i++)
@@ -121,7 +121,7 @@ export class AnchoringNodeManager
 
             slot.bookedMs += deltaMs;
 
-            if (slot.bookedMs < EnemyMovementConfig.bookingTimeoutMs)
+            if (slot.bookedMs < Tier2MovementConfig.bookingTimeoutMs)
             {
                 continue;
             }
@@ -151,7 +151,7 @@ export class AnchoringNodeManager
      */
     public getNode(index: number): { readonly x: number; readonly y: number }
     {
-        return EnemyMovementConfig.nodes[index];
+        return Tier2MovementConfig.nodes[index];
     }
 
     /** Status node saat ini; index di luar jangkauan dianggap `free`. */
@@ -247,7 +247,7 @@ export class AnchoringNodeManager
                 continue;
             }
 
-            const node = EnemyMovementConfig.nodes[i];
+            const node = Tier2MovementConfig.nodes[i];
             const dx = node.x - spawnX;
             const dy = node.y - spawnY;
             const distance = dx * dx + dy * dy;

@@ -1,6 +1,6 @@
 # Panduan Uji Enemy — Combo-Cosmos-Phaser
 
-Dokumen ini merangkum cara menguji seluruh enemy yang sudah diimplementasikan: **Grunt (Tipe 1)** dan **3 varian Tipe 2 dengan gerak anchoring** (Machine Gun, Sharpshooter, Missile Cruiser). Semua konfigurasi diambil dari `config/*Config.ts`, `EnemyMovementConfig.ts`, dan `EnemyTestConfig.ts`.
+Dokumen ini merangkum cara menguji seluruh enemy yang sudah diimplementasikan: **Grunt (Tipe 1)** dan **3 varian Tipe 2 dengan gerak anchoring** (Machine Gun, Sharpshooter, Missile Cruiser). Semua konfigurasi diambil dari `config/*Config.ts`, `Tier2MovementConfig.ts`, dan `EnemyTestConfig.ts`.
 
 ---
 
@@ -289,7 +289,7 @@ Mengulang satu pola dasar berulang kali.
 
 Semua Tipe 2: `bodyRadius: 28`, `turret: 34×22`, `muzzleOffset: 26`, `tier: 'elite'`
 
-Nilai node dan gerak ada di `src/game/config/EnemyMovementConfig.ts`, bukan di config masing-masing jenis.
+Nilai node dan gerak ada di `src/game/config/Tier2MovementConfig.ts`, bukan di config masing-masing jenis.
 
 ---
 
@@ -330,7 +330,7 @@ rain:   { type: 'wall', count: 10, intervalMs: 1000 }
 ```typescript
 // MachineGunConfig.ts
 tier: 'elite', maxHp: 120, bodyRadius: 28
-// position tidak dipakai saat spawn; unit memakai node dari EnemyMovementConfig
+// position tidak dipakai saat spawn; unit memakai node dari Tier2MovementConfig
 weapon: {
   aimDurationMs: 3000, burstDurationMs: 600,
   fireIntervalMs: 200, bulletsPerWave: 3,
@@ -342,7 +342,7 @@ weapon: {
 ```typescript
 // SharpshooterConfig.ts
 tier: 'elite', maxHp: 100, bodyRadius: 28
-// position tidak dipakai saat spawn; unit memakai node dari EnemyMovementConfig
+// position tidak dipakai saat spawn; unit memakai node dari Tier2MovementConfig
 weapon: {
   chargeDurationMs: 2000, bulletsPerVolley: 3,
   spreadAngleDeg: 30, bulletSpeed: 2000, muzzleOffset: 26
@@ -354,7 +354,7 @@ telegraph: { color: 0xffb347, alphaFrom: 0.2, alphaTo: 0.85, dashLength: 12, gap
 ```typescript
 // MissileCruiserConfig.ts
 tier: 'elite', maxHp: 120, bodyRadius: 28
-// position tidak dipakai saat spawn; unit memakai node dari EnemyMovementConfig
+// position tidak dipakai saat spawn; unit memakai node dari Tier2MovementConfig
 weapon: {
   aimDurationMs: 5000, burstDurationMs: 300, salvoIntervalMs: 100,
   missilesPerSalvo: 3, spreadAngleDeg: 60, missileSpeed: 320, muzzleOffset: 26
@@ -364,7 +364,7 @@ homing: { homingDurationMs: 10000, steerRadPerSec: 1.5 }
 
 ### Anchoring (semua Tier 2)
 ```typescript
-// EnemyMovementConfig.ts
+// Tier2MovementConfig.ts
 nodes: [ (265,170), (530,170), (795,170), (265,310), (530,310), (795,310) ]
 activeNodeCount: 6, selection: 'nearest'
 entrySpeed: 180, overflowSpeed: 160, overflowAngleDeg: 0
@@ -395,7 +395,7 @@ bookingTimeoutMs: 5000, despawnY: 1128
 | File | Peran |
 |------|-------|
 | `src/game/config/EnemyTestConfig.ts` | Master switch tiap enemy, pool Tier 2, reset key |
-| `src/game/config/EnemyMovementConfig.ts` | Node anchoring, kecepatan entry/overflow, rentang spawn, timeout |
+| `src/game/config/Tier2MovementConfig.ts` | Node anchoring, kecepatan entry/overflow, rentang spawn, timeout |
 | `src/game/config/GruntConfig.ts` | Semua parameter Grunt (Tipe 1) |
 | `src/game/config/MachineGunConfig.ts` | Parameter serangan Machine Gun (Tipe 2) |
 | `src/game/config/SharpshooterConfig.ts` | Parameter serangan Sharpshooter (Tipe 2) |

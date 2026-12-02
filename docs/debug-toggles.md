@@ -102,7 +102,7 @@ Node tersedia dalam grid 2 baris × 3 kolom:
 | Atas | 265 / 530 / 795 | 170 |
 | Bawah | 265 / 530 / 795 | 310 |
 
-Nilai lengkap (kecepatan entry/overflow, timeout booking, rentang spawn) ada di `src/game/config/EnemyMovementConfig.ts`. Booking node yang tidak kunjung tiba dilepas otomatis setelah `bookingTimeoutMs` (5 detik) dan unit beralih ke overflow.
+Nilai lengkap (kecepatan entry/overflow, timeout booking, rentang spawn) ada di `src/game/config/Tier2MovementConfig.ts`. Booking node yang tidak kunjung tiba dilepas otomatis setelah `bookingTimeoutMs` (5 detik) dan unit beralih ke overflow.
 
 Lokasi: `Game.create()` → aksi `spawnTier2` → `Tier2SpawnManager.spawn()`; key & jenis dibaca dari `DebugConfig.keys.spawnTier2` (`FOUR`/`FIVE`/`SIX`, bukan string digit).
 
@@ -192,7 +192,7 @@ Status di baris 6 dirakit dari: `dash siap` / `dash cooldown`, lalu tambahan `ke
 | Overlay | `src/game/ui/DebugOverlay.ts` | Visibilitas awal dari `DebugConfig.enabled` |
 | Garis aim semua Tier 2 | `DebugTools.renderEnemyAim()` | Layer `enemyGraphics`, styling per jenis di `DebugConfig.graphics.enemyAim` / `sharpshooterAim` / `missileCruiserAim`, mengikuti `overlay.isVisible` |
 | Status node anchoring | `DebugTools.renderAnchoringNodes()` | Layer `nodeGraphics`, warna dari `DebugConfig.graphics.anchoringNodes` |
-| Spawn Tier 2 | `Tier2SpawnManager` (`systems/enemy`) | Pool 8 unit/jenis, node dari `EnemyMovementConfig`, dipanggil aksi `spawnTier2` |
+| Spawn Tier 2 | `Tier2SpawnManager` (`systems/enemy`) | Pool 8 unit/jenis, node dari `Tier2MovementConfig`, dipanggil aksi `spawnTier2` |
 | Default overlay tampil | `src/game/config/DebugConfig.ts` (`enabled`) | `enabled: true` |
 | Stress test | `Game.spawnStressBullets()` | Jumlah datang dari `DebugConfig.stress.light/heavy` |
 | Slot & pemakaian | `PowerUpConfig`, `PowerUpSlotManager` | Nilai gameplay (slot, pickup, pool) tetap di `PowerUpConfig`, bukan `DebugConfig` |

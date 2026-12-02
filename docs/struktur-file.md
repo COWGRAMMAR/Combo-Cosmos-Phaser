@@ -55,7 +55,7 @@ Combo-Cosmos-Phaser/
       │  ├─ MachineGunConfig.ts   # serangan Machine Gun Tipe 2: HP, turret, timer Aim/Burst, spread peluru (posisi hanya nilai awal konstruksi)
       │  ├─ SharpshooterConfig.ts # serangan Sharpshooter Tipe 2: HP, turret, durasi Charge, voli spread, garis telegraph (posisi hanya nilai awal)
       │  ├─ EnemyTestConfig.ts    # pusat tes enemy: toggle per jenis (grunt, machineGun, sharpshooter, missileCruiser), ukuran pool Tier 2, skenario Grunt, reset key
-      │  ├─ EnemyMovementConfig.ts # gerak anchoring Tier 2: 6 node 2×3, strategi pemilihan, entry/overflow speed, rentang spawn, timeout booking, despawnY
+      │  ├─ Tier2MovementConfig.ts # gerak anchoring Tier 2: 6 node 2×3, strategi pemilihan, entry/overflow speed, rentang spawn, timeout booking, despawnY
       │  ├─ WorldConfig.ts        # background, letterbox, delay game over, frame play area
       │  ├─ ScreenConfig.ts       # sumber kebenaran canvas, play area, panel HUD, spawn
       │  ├─ TimeConfig.ts         # target/batas FPS + fixed step dan batas akumulasi

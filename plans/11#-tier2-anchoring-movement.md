@@ -78,7 +78,7 @@ Aturan dependensi:
 
 ## 5. Konfigurasi awal
 
-### `EnemyMovementConfig`
+### `Tier2MovementConfig`
 
 | Field | Nilai awal | Catatan |
 | --- | --- | --- |
@@ -392,14 +392,14 @@ renderAnchoringNodes(
 **Tugas:**
 
 1. Tambah `src/game/types/Tier2EnemyType.ts`.
-2. Tambah `src/game/config/EnemyMovementConfig.ts`.
+2. Tambah `src/game/config/Tier2MovementConfig.ts`.
 3. Tambah `tier2PoolSizePerType` di `EnemyTestConfig`; jangan ubah flag auto-spawn dulu.
 4. Tambah key `spawnTier2` dan style `anchoringNodes` di `DebugConfig`.
 
 **File:**
 
 - `src/game/types/Tier2EnemyType.ts` (baru)
-- `src/game/config/EnemyMovementConfig.ts` (baru)
+- `src/game/config/Tier2MovementConfig.ts` (baru)
 - `src/game/config/EnemyTestConfig.ts`
 - `src/game/config/DebugConfig.ts`
 
