@@ -33,6 +33,8 @@ export const EnemyTestConfig = {
             enabled: true
         }
     },
+    /** Jumlah instance yang di-prewarm untuk tiap jenis Tier 2. */
+    tier2PoolSizePerType: 8,
     /** Nama key Phaser untuk memunculkan ulang semua enemy yang aktif. */
     resetKey: 'R',
     /** False membuat skenario tetap berjalan sekali, tetapi tombol reset tidak didaftarkan. */

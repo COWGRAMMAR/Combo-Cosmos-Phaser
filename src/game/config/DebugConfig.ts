@@ -1,4 +1,12 @@
 import { PowerUpType } from '../types/PowerUpType';
+import type { Tier2EnemyType } from '../types/Tier2EnemyType';
+
+/** Pemetaan tombol debug ke jenis enemy Tier 2; key memakai nama KeyCodes Phaser. */
+const tier2SpawnKeys: readonly { readonly type: Tier2EnemyType; readonly key: string }[] = [
+    { type: 'machineGun', key: 'FOUR' },
+    { type: 'sharpshooter', key: 'FIVE' },
+    { type: 'missileCruiser', key: 'SIX' }
+];
 
 /**
  * Konfigurasi seluruh alat debug: saklar global, tombol, jumlah stress,
@@ -34,7 +42,10 @@ export const DebugConfig = {
             { type: PowerUpType.Laser, key: 'V' },
             { type: PowerUpType.Bomb, key: 'B' },
             { type: PowerUpType.Life, key: 'N' }
-        ]
+        ],
+
+        /** Pemetaan tombol 4/5/6 ke jenis enemy Tier 2. */
+        spawnTier2: tier2SpawnKeys
     },
 
     /** Jumlah peluru yang dijatuhkan saat tombol stress ditekan. */
@@ -133,6 +144,27 @@ export const DebugConfig = {
 
             /** Ketebalan garis. */
             lineWidth: 2
+        },
+
+        /** Visual status node anchoring enemy Tier 2. */
+        anchoringNodes: {
+            /** Radius lingkaran node, dalam piksel. */
+            radius: 14,
+
+            /** Ketebalan garis lingkaran. */
+            lineWidth: 2,
+
+            /** Warna node kosong. */
+            freeColor: 0x64748b,
+
+            /** Warna node yang sedang dipesan unit. */
+            bookedColor: 0xfacc15,
+
+            /** Warna node yang sudah ditempati unit. */
+            occupiedColor: 0x22c55e,
+
+            /** Alpha garis node. */
+            alpha: 0.8
         }
     }
 } as const;
