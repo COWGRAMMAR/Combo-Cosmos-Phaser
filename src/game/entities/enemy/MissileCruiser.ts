@@ -1,33 +1,26 @@
 import * as Phaser from 'phaser';
-import { DepthConfig } from '../../config/DepthConfig';
 import { MissileCruiserConfig } from '../../config/MissileCruiserConfig';
 import { Team } from '../../types/Team';
 import type { AssetRef } from '../../types/AssetRef';
 import type { IHomingMissileSpawner } from '../../types/IHomingMissileSpawner';
 import type { ITargetPosition } from '../../types/ITargetPosition';
-import { Enemy } from './Enemy';
-import { EnemyState } from './EnemyState';
+import { Tier2Enemy } from './Tier2Enemy';
+import type { AnchoringNodeManager } from './movement/AnchoringNodeManager';
 
 /**
- * Musuh Tipe 2 (Missile Cruiser) yang diam di satu titik.
+ * Musuh Tipe 2 (Missile Cruiser) dengan gerak anchoring.
  * Badan lingkaran memakai sprite ini; turret kotak menjadi child yang
  * mengikuti posisi badan dan berputar mengarah ke pemain.
  * Serangan bergiliran: sesi Aim (mengunci arah) lalu Burst (salvo misil homing).
  */
-export class MissileCruiser extends Enemy
+export class MissileCruiser extends Tier2Enemy
 {
     private readonly missileSpawner: IHomingMissileSpawner;
-    private readonly target: ITargetPosition;
-    private readonly turret: Phaser.GameObjects.Sprite;
 
     private isAiming: boolean = true;
     private aimRemainingMs: number = 0;
     private burstRemainingMs: number = 0;
     private salvoRemainingMs: number = 0;
-
-    /** Arah terkini ke pemain; rotasi 0 berarti menghadap ke bawah. Dipakai Aim maupun Burst. */
-    private aimDirX: number = 0;
-    private aimDirY: number = 1;
 
     /** Menyiapkan missile cruiser dan turret child-nya; aktif dimulai lewat spawn(). */
     constructor(
@@ -37,77 +30,32 @@ export class MissileCruiser extends Enemy
         bodyAsset: AssetRef,
         turretAsset: AssetRef,
         missileSpawner: IHomingMissileSpawner,
-        target: ITargetPosition
+        target: ITargetPosition,
+        nodeManager: AnchoringNodeManager
     )
     {
-        super(scene, x, y, bodyAsset, {
+        super(scene, x, y, bodyAsset, turretAsset, {
             team: Team.Enemy,
             maxHp: MissileCruiserConfig.maxHp,
             moveSpeed: 0,
             bodyRadius: MissileCruiserConfig.bodyRadius
-        }, MissileCruiserConfig.tier);
+        }, MissileCruiserConfig.tier, target, nodeManager, 'missileCruiser');
 
         this.missileSpawner = missileSpawner;
-        this.target = target;
-
-        this.turret = scene.add.sprite(
-            x,
-            y,
-            turretAsset.texture,
-            turretAsset.frame
-        );
-
-        this.turret.setDepth(DepthConfig.enemy + 1);
-        this.turret.setActive(false);
-        this.turret.setVisible(false);
     }
 
-    /** Mengaktifkan ulang missile cruiser di posisi config dengan siklus Aim dari awal. */
-    public spawn(): void
+    /** Memulai ulang siklus Aim dari awal. */
+    protected resetAttackState(): void
     {
         this.isAiming = true;
         this.aimRemainingMs = MissileCruiserConfig.weapon.aimDurationMs;
         this.burstRemainingMs = 0;
         this.salvoRemainingMs = 0;
-        this.aimDirX = 0;
-        this.aimDirY = 1;
-        this.entityState = EnemyState.Active;
-
-        this.resetForPool(MissileCruiserConfig.position.x, MissileCruiserConfig.position.y);
-        this.syncTurret();
-        this.turret.setRotation(0);
-        this.turret.setActive(true);
-        this.turret.setVisible(true);
     }
 
-    /** Melepas entity dan child turret saat scene dimatikan. */
-    public destroy(fromScene?: boolean): void
+    /** Menjalankan siklus Aim/Burst; aim tetap mengikuti pemain. */
+    protected updateAttack(delta: number): void
     {
-        this.turret.destroy(fromScene);
-        super.destroy(fromScene);
-    }
-
-    /** Menonaktifkan badan dan turret tanpa menghancurkannya. */
-    public die(): void
-    {
-        super.die();
-        this.turret.setActive(false);
-        this.turret.setVisible(false);
-    }
-
-    /** Menjalankan siklus Aim/Burst; dipanggil otomatis dari preUpdate(). */
-    protected updateEntity(_time: number, delta: number): void
-    {
-        if (!this.active || this.entityState !== EnemyState.Active)
-        {
-            return;
-        }
-
-        // Aim berjalan terus, termasuk saat Burst, supaya turret dan tembakan
-        // selalu mengikuti posisi player.
-        this.updateAimDirection();
-        this.syncTurret();
-
         if (this.isAiming)
         {
             this.updateAim(delta);
@@ -115,12 +63,6 @@ export class MissileCruiser extends Enemy
         }
 
         this.updateBurst(delta);
-    }
-
-    /** Menempatkan turret tepat di tengah badan yang tidak bergerak. */
-    private syncTurret(): void
-    {
-        this.turret.setPosition(this.x, this.y);
     }
 
     /** Menghitung sisa sesi Aim dan beralih ke Burst saat habis. */
@@ -136,30 +78,6 @@ export class MissileCruiser extends Enemy
         this.isAiming = false;
         this.burstRemainingMs = MissileCruiserConfig.weapon.burstDurationMs;
         this.salvoRemainingMs = 0;
-    }
-
-    /** Menghitung arah ke target dan memutar turret; arah lama dipakai bila target mati. */
-    private updateAimDirection(): void
-    {
-        if (!this.target.active)
-        {
-            return;
-        }
-
-        const deltaX = this.target.x - this.x;
-        const deltaY = this.target.y - this.y;
-        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-
-        if (distance <= 0)
-        {
-            return;
-        }
-
-        this.aimDirX = deltaX / distance;
-        this.aimDirY = deltaY / distance;
-
-        // Tekstur turret menghadap ke bawah saat rotasi 0.
-        this.turret.setRotation(Math.atan2(-this.aimDirX, this.aimDirY));
     }
 
     /** Melepaskan salvo misil tiap interval selama sesi Burst. */

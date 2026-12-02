@@ -17,6 +17,7 @@ import type { Enemy } from '../entities/enemy/Enemy';
 import { MachineGun } from '../entities/enemy/MachineGun';
 import { MissileCruiser } from '../entities/enemy/MissileCruiser';
 import { Sharpshooter } from '../entities/enemy/Sharpshooter';
+import { AnchoringNodeManager } from '../entities/enemy/movement/AnchoringNodeManager';
 import { Player } from '../entities/player/Player';
 import { PlayerLaser } from '../entities/player/PlayerLaser';
 import { PlayerWeapon } from '../entities/player/PlayerWeapon';
@@ -70,6 +71,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private machineGun?: MachineGun;
     private sharpshooter?: Sharpshooter;
     private missileCruiser?: MissileCruiser;
+    private anchoringNodes?: AnchoringNodeManager;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
@@ -288,6 +290,10 @@ export class Game extends Phaser.Scene implements IHudGameSource
             this.enemies.add(pooledGrunts[i], false);
         }
 
+        const anchoringNodes = new AnchoringNodeManager();
+
+        this.anchoringNodes = anchoringNodes;
+
         this.machineGun = new MachineGun(
             this,
             MachineGunConfig.position.x,
@@ -295,7 +301,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
             AssetManager.resolve(AssetKeys.MachineGunBody),
             AssetManager.resolve(AssetKeys.MachineGunTurret),
             this.enemyBullets,
-            this.player
+            this.player,
+            anchoringNodes
         );
 
         this.enemies.add(this.machineGun, false);
@@ -307,7 +314,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
             AssetManager.resolve(AssetKeys.SharpshooterBody),
             AssetManager.resolve(AssetKeys.SharpshooterTurret),
             this.enemyBullets,
-            this.player
+            this.player,
+            anchoringNodes
         );
 
         this.enemies.add(this.sharpshooter, false);
@@ -319,7 +327,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
             AssetManager.resolve(AssetKeys.MissileCruiserBody),
             AssetManager.resolve(AssetKeys.MissileCruiserTurret),
             this.enemyBullets,
-            this.player
+            this.player,
+            anchoringNodes
         );
 
         this.enemies.add(this.missileCruiser, false);
@@ -666,6 +675,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.lastEnemyContactFrame = -1;
 
         this.player?.resetForPool(ScreenConfig.spawn.playerX, ScreenConfig.spawn.playerY);
+        this.anchoringNodes?.reset();
         this.enemyTestRunner?.start();
     }
 
@@ -875,6 +885,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.sharpshooter = undefined;
         this.missileCruiser?.destroy();
         this.missileCruiser = undefined;
+        this.anchoringNodes?.reset();
+        this.anchoringNodes = undefined;
         this.enemies = undefined;
 
         this.spawnManager?.clearAll();

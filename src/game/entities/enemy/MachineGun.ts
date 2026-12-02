@@ -1,33 +1,26 @@
 import * as Phaser from 'phaser';
-import { DepthConfig } from '../../config/DepthConfig';
 import { MachineGunConfig } from '../../config/MachineGunConfig';
 import { Team } from '../../types/Team';
 import type { AssetRef } from '../../types/AssetRef';
 import type { IEnemyBulletSpawner } from '../../types/IEnemyBulletSpawner';
 import type { ITargetPosition } from '../../types/ITargetPosition';
-import { Enemy } from './Enemy';
-import { EnemyState } from './EnemyState';
+import { Tier2Enemy } from './Tier2Enemy';
+import type { AnchoringNodeManager } from './movement/AnchoringNodeManager';
 
 /**
- * Musuh Tipe 2 (Machine Gun) yang diam di satu titik.
+ * Musuh Tipe 2 (Machine Gun) dengan gerak anchoring.
  * Badan lingkaran memakai sprite ini; turret kotak menjadi child yang
  * mengikuti posisi badan dan berputar mengarah ke pemain.
  * Serangan bergiliran: sesi Aim (mengunci arah) lalu Burst (spread).
  */
-export class MachineGun extends Enemy
+export class MachineGun extends Tier2Enemy
 {
     private readonly bulletSpawner: IEnemyBulletSpawner;
-    private readonly target: ITargetPosition;
-    private readonly turret: Phaser.GameObjects.Sprite;
 
     private isAiming: boolean = true;
     private aimRemainingMs: number = 0;
     private burstRemainingMs: number = 0;
     private fireRemainingMs: number = 0;
-
-    /** Arah terkini ke pemain; rotasi 0 berarti menghadap ke bawah. Dipakai Aim maupun Burst. */
-    private aimDirX: number = 0;
-    private aimDirY: number = 1;
 
     /** Menyiapkan machine gun dan turret child-nya; aktif dimulai lewat spawn(). */
     constructor(
@@ -37,77 +30,32 @@ export class MachineGun extends Enemy
         bodyAsset: AssetRef,
         turretAsset: AssetRef,
         bulletSpawner: IEnemyBulletSpawner,
-        target: ITargetPosition
+        target: ITargetPosition,
+        nodeManager: AnchoringNodeManager
     )
     {
-        super(scene, x, y, bodyAsset, {
+        super(scene, x, y, bodyAsset, turretAsset, {
             team: Team.Enemy,
             maxHp: MachineGunConfig.maxHp,
             moveSpeed: 0,
             bodyRadius: MachineGunConfig.bodyRadius
-        }, MachineGunConfig.tier);
+        }, MachineGunConfig.tier, target, nodeManager, 'machineGun');
 
         this.bulletSpawner = bulletSpawner;
-        this.target = target;
-
-        this.turret = scene.add.sprite(
-            x,
-            y,
-            turretAsset.texture,
-            turretAsset.frame
-        );
-
-        this.turret.setDepth(DepthConfig.enemy + 1);
-        this.turret.setActive(false);
-        this.turret.setVisible(false);
     }
 
-    /** Mengaktifkan ulang machine gun di posisi config dengan siklus Aim dari awal. */
-    public spawn(): void
+    /** Memulai ulang siklus Aim dari awal. */
+    protected resetAttackState(): void
     {
         this.isAiming = true;
         this.aimRemainingMs = MachineGunConfig.weapon.aimDurationMs;
         this.burstRemainingMs = 0;
         this.fireRemainingMs = 0;
-        this.aimDirX = 0;
-        this.aimDirY = 1;
-        this.entityState = EnemyState.Active;
-
-        this.resetForPool(MachineGunConfig.position.x, MachineGunConfig.position.y);
-        this.syncTurret();
-        this.turret.setRotation(0);
-        this.turret.setActive(true);
-        this.turret.setVisible(true);
     }
 
-    /** Melepas entity dan child turret saat scene dimatikan. */
-    public destroy(fromScene?: boolean): void
+    /** Menjalankan siklus Aim/Burst; aim tetap mengikuti pemain. */
+    protected updateAttack(delta: number): void
     {
-        this.turret.destroy(fromScene);
-        super.destroy(fromScene);
-    }
-
-    /** Menonaktifkan badan dan turret tanpa menghancurkannya. */
-    public die(): void
-    {
-        super.die();
-        this.turret.setActive(false);
-        this.turret.setVisible(false);
-    }
-
-    /** Menjalankan siklus Aim/Burst; dipanggil otomatis dari preUpdate(). */
-    protected updateEntity(_time: number, delta: number): void
-    {
-        if (!this.active || this.entityState !== EnemyState.Active)
-        {
-            return;
-        }
-
-        // Aim berjalan terus, termasuk saat Burst, supaya turret dan tembakan
-        // selalu mengikuti posisi player.
-        this.updateAimDirection();
-        this.syncTurret();
-
         if (this.isAiming)
         {
             this.updateAim(delta);
@@ -115,12 +63,6 @@ export class MachineGun extends Enemy
         }
 
         this.updateBurst(delta);
-    }
-
-    /** Menempatkan turret tepat di tengah badan yang tidak bergerak. */
-    private syncTurret(): void
-    {
-        this.turret.setPosition(this.x, this.y);
     }
 
     /** Menghitung sisa sesi Aim dan beralih ke Burst saat habis. */
@@ -136,30 +78,6 @@ export class MachineGun extends Enemy
         this.isAiming = false;
         this.burstRemainingMs = MachineGunConfig.weapon.burstDurationMs;
         this.fireRemainingMs = 0;
-    }
-
-    /** Menghitung arah ke target dan memutar turret; arah lama dipakai bila target mati. */
-    private updateAimDirection(): void
-    {
-        if (!this.target.active)
-        {
-            return;
-        }
-
-        const deltaX = this.target.x - this.x;
-        const deltaY = this.target.y - this.y;
-        const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-
-        if (distance <= 0)
-        {
-            return;
-        }
-
-        this.aimDirX = deltaX / distance;
-        this.aimDirY = deltaY / distance;
-
-        // Tekstur turret menghadap ke bawah saat rotasi 0.
-        this.turret.setRotation(Math.atan2(-this.aimDirX, this.aimDirY));
     }
 
     /** Melepaskan gelombang peluru tiap interval selama sesi Burst. */
