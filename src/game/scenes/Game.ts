@@ -14,10 +14,6 @@ import { PlayerBullet } from '../entities/bullet/PlayerBullet';
 import { Shield } from '../entities/effects/Shield';
 import { Shockwave } from '../entities/effects/Shockwave';
 import type { Enemy } from '../entities/enemy/Enemy';
-import { MachineGun } from '../entities/enemy/MachineGun';
-import { MissileCruiser } from '../entities/enemy/MissileCruiser';
-import { Sharpshooter } from '../entities/enemy/Sharpshooter';
-import { AnchoringNodeManager } from '../entities/enemy/movement/AnchoringNodeManager';
 import { Player } from '../entities/player/Player';
 import { PlayerLaser } from '../entities/player/PlayerLaser';
 import { PlayerWeapon } from '../entities/player/PlayerWeapon';
@@ -27,9 +23,6 @@ import { EffectManager } from '../systems/EffectManager';
 import { EnemyBulletManager } from '../systems/EnemyBulletManager';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
-import { MachineGunConfig } from '../config/MachineGunConfig';
-import { MissileCruiserConfig } from '../config/MissileCruiserConfig';
-import { SharpshooterConfig } from '../config/SharpshooterConfig';
 import { PauseManager } from '../systems/PauseManager';
 import { PowerUpManager } from '../systems/PowerUpManager';
 import { ScoreSystem } from '../systems/ScoreSystem';
@@ -41,6 +34,7 @@ import type { PowerUpType } from '../types/PowerUpType';
 import { GruntPool } from '../systems/enemy/GruntPool';
 import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
 import { EnemyTestRunner } from '../systems/enemy/EnemyTestRunner';
+import { Tier2SpawnManager } from '../systems/enemy/Tier2SpawnManager';
 import { EnemyExplosionPool } from '../systems/effects/EnemyExplosionPool';
 import { PowerUpSlotManager } from '../systems/power-ups/PowerUpSlotManager';
 import { ActiveBuffManager } from '../systems/power-ups/ActiveBuffManager';
@@ -68,10 +62,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private enemies?: Phaser.GameObjects.Group;
     private grunts?: GruntPool;
     private enemyTestRunner?: EnemyTestRunner;
-    private machineGun?: MachineGun;
-    private sharpshooter?: Sharpshooter;
-    private missileCruiser?: MissileCruiser;
-    private anchoringNodes?: AnchoringNodeManager;
+    private tier2SpawnManager?: Tier2SpawnManager;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
@@ -290,48 +281,16 @@ export class Game extends Phaser.Scene implements IHudGameSource
             this.enemies.add(pooledGrunts[i], false);
         }
 
-        const anchoringNodes = new AnchoringNodeManager();
-
-        this.anchoringNodes = anchoringNodes;
-
-        this.machineGun = new MachineGun(
+        // Semua Tier 2 dipegang satu manager: pool per jenis, node bersama,
+        // dan hotkey spawn 4/5/6 lewat DebugTools.
+        const tier2SpawnManager = new Tier2SpawnManager(
             this,
-            MachineGunConfig.position.x,
-            MachineGunConfig.position.y,
-            AssetManager.resolve(AssetKeys.MachineGunBody),
-            AssetManager.resolve(AssetKeys.MachineGunTurret),
             this.enemyBullets,
             this.player,
-            anchoringNodes
+            this.enemies
         );
 
-        this.enemies.add(this.machineGun, false);
-
-        this.sharpshooter = new Sharpshooter(
-            this,
-            SharpshooterConfig.position.x,
-            SharpshooterConfig.position.y,
-            AssetManager.resolve(AssetKeys.SharpshooterBody),
-            AssetManager.resolve(AssetKeys.SharpshooterTurret),
-            this.enemyBullets,
-            this.player,
-            anchoringNodes
-        );
-
-        this.enemies.add(this.sharpshooter, false);
-
-        this.missileCruiser = new MissileCruiser(
-            this,
-            MissileCruiserConfig.position.x,
-            MissileCruiserConfig.position.y,
-            AssetManager.resolve(AssetKeys.MissileCruiserBody),
-            AssetManager.resolve(AssetKeys.MissileCruiserTurret),
-            this.enemyBullets,
-            this.player,
-            anchoringNodes
-        );
-
-        this.enemies.add(this.missileCruiser, false);
+        this.tier2SpawnManager = tier2SpawnManager;
 
         this.explosions = new EnemyExplosionPool(
             this,
@@ -421,14 +380,13 @@ export class Game extends Phaser.Scene implements IHudGameSource
             {
                 this.enemyBullets?.clearAll();
                 this.enemyTestRunner?.restart();
-            }
+            },
+            spawnTier2: (kind) => this.tier2SpawnManager?.spawn(kind)
         }, { resetKey });
 
         this.enemyTestRunner = new EnemyTestRunner(
             new GruntTestRunner(grunts),
-            this.machineGun,
-            this.sharpshooter,
-            this.missileCruiser
+            tier2SpawnManager
         );
         this.enemyTestRunner.start();
 
@@ -546,14 +504,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
             }
         );
 
-        // Garis aim enemy Tipe 2 mengikuti F1 yang sama dengan visual debug lain.
+        // Garis aim semua Tier 2 aktif mengikuti F1 yang sama dengan visual debug lain.
         this.debugTools?.renderEnemyAim(
-            this.machineGun,
+            this.tier2SpawnManager?.getActiveUnits(),
             this.player?.x ?? ScreenConfig.playArea.centerX,
             this.player?.y ?? ScreenConfig.playArea.centerY,
-            this.overlay?.isVisible ?? false,
-            this.sharpshooter,
-            this.missileCruiser
+            this.overlay?.isVisible ?? false
         );
     }
 
@@ -675,7 +631,6 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.lastEnemyContactFrame = -1;
 
         this.player?.resetForPool(ScreenConfig.spawn.playerX, ScreenConfig.spawn.playerY);
-        this.anchoringNodes?.reset();
         this.enemyTestRunner?.start();
     }
 
@@ -879,14 +834,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.enemyTestRunner = undefined;
         this.grunts = undefined;
-        this.machineGun?.destroy();
-        this.machineGun = undefined;
-        this.sharpshooter?.destroy();
-        this.sharpshooter = undefined;
-        this.missileCruiser?.destroy();
-        this.missileCruiser = undefined;
-        this.anchoringNodes?.reset();
-        this.anchoringNodes = undefined;
+        this.tier2SpawnManager?.destroy();
+        this.tier2SpawnManager = undefined;
         this.enemies = undefined;
 
         this.spawnManager?.clearAll();

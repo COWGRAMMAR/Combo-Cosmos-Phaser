@@ -1,44 +1,36 @@
 import { EnemyTestConfig } from '../../config/EnemyTestConfig';
-import type { MachineGun } from '../../entities/enemy/MachineGun';
-import type { MissileCruiser } from '../../entities/enemy/MissileCruiser';
-import type { Sharpshooter } from '../../entities/enemy/Sharpshooter';
 import { GruntTestRunner } from './GruntTestRunner';
+import type { Tier2SpawnManager } from './Tier2SpawnManager';
 
 /**
  * Satu pintu untuk menjalankan seluruh enemy tes sesuai EnemyTestConfig.
  * GruntTestRunner tetap mengurus formasi; runner ini yang memutuskan jenis
- * mana yang boleh muncul dan memastikan keadaan lama dibersihkan.
+ * mana yang boleh muncul otomatis dan memastikan keadaan lama dibersihkan.
+ *
+ * Tier 2 sekarang dipegang oleh Tier2SpawnManager: spawn normal lewat hotkey,
+ * sedangkan flag `enabled` hanya dipakai kalau ingin auto-spawn saat reset.
  */
 export class EnemyTestRunner
 {
     private readonly grunts: GruntTestRunner;
-    private readonly machineGun: MachineGun;
-    private readonly sharpshooter: Sharpshooter;
-    private readonly missileCruiser: MissileCruiser;
+    private readonly tier2: Tier2SpawnManager;
 
-    /** Menyimpan runner Grunt dan instance enemy Tipe 2 yang akan diatur. */
-    constructor(
-        grunts: GruntTestRunner,
-        machineGun: MachineGun,
-        sharpshooter: Sharpshooter,
-        missileCruiser: MissileCruiser
-    )
+    /** Menyimpan runner Grunt dan manager pool Tier 2 yang akan diatur. */
+    constructor(grunts: GruntTestRunner, tier2: Tier2SpawnManager)
     {
         this.grunts = grunts;
-        this.machineGun = machineGun;
-        this.sharpshooter = sharpshooter;
-        this.missileCruiser = missileCruiser;
+        this.tier2 = tier2;
     }
 
     /** Menyiapkan ulang semua enemy sesuai config yang aktif sekarang. */
     public start(): void
     {
+        // Reset selalu membersihkan Tier 2 dan node, termasuk yang lahir dari hotkey.
+        this.tier2.reset();
+
         if (!EnemyTestConfig.enabled)
         {
             this.grunts.reset();
-            this.machineGun.die();
-            this.sharpshooter.die();
-            this.missileCruiser.die();
             return;
         }
 
@@ -53,29 +45,17 @@ export class EnemyTestRunner
 
         if (EnemyTestConfig.enemies.machineGun.enabled)
         {
-            this.machineGun.spawn();
-        }
-        else
-        {
-            this.machineGun.die();
+            this.tier2.spawn('machineGun');
         }
 
         if (EnemyTestConfig.enemies.sharpshooter.enabled)
         {
-            this.sharpshooter.spawn();
-        }
-        else
-        {
-            this.sharpshooter.die();
+            this.tier2.spawn('sharpshooter');
         }
 
         if (EnemyTestConfig.enemies.missileCruiser.enabled)
         {
-            this.missileCruiser.spawn();
-        }
-        else
-        {
-            this.missileCruiser.die();
+            this.tier2.spawn('missileCruiser');
         }
     }
 
@@ -85,9 +65,10 @@ export class EnemyTestRunner
         this.start();
     }
 
-    /** Memajukan formasi Grunt; enemy Tipe 2 mengatur dirinya sendiri lewat preUpdate. */
+    /** Memajukan formasi Grunt dan timeout node Tier 2. */
     public update(delta: number): void
     {
         this.grunts.update(delta);
+        this.tier2.update(delta);
     }
 }

@@ -3,9 +3,8 @@ import { DebugConfig } from '../config/DebugConfig';
 import { DepthConfig } from '../config/DepthConfig';
 import { PowerUpConfig } from '../config/PowerUpConfig';
 import { PowerUpType } from '../types/PowerUpType';
-import type { MachineGun } from '../entities/enemy/MachineGun';
-import type { MissileCruiser } from '../entities/enemy/MissileCruiser';
-import type { Sharpshooter } from '../entities/enemy/Sharpshooter';
+import type { Tier2Enemy } from '../entities/enemy/Tier2Enemy';
+import type { Tier2EnemyType } from '../types/Tier2EnemyType';
 import { LanguageManager } from './LanguageManager';
 import type { PowerUpItem } from './power-ups/PowerUpItem';
 
@@ -18,6 +17,7 @@ export interface DebugActions
     powerUp: (kind: PowerUpType) => void;
     toggleLanguage: () => void;
     resetEnemyTest: () => void;
+    spawnTier2: (kind: Tier2EnemyType) => void;
 }
 
 /** Jendela browser dengan hook console khusus debug; properti dihapus saat alat debug mati. */
@@ -46,6 +46,7 @@ export class DebugTools
     private readonly stress3000Key: Phaser.Input.Keyboard.Key;
     private readonly lanesKey: Phaser.Input.Keyboard.Key;
     private readonly powerUpKeys: Phaser.Input.Keyboard.Key[];
+    private readonly spawnTier2Keys: Phaser.Input.Keyboard.Key[];
     private readonly resetKey?: Phaser.Input.Keyboard.Key;
 
     /** Tombol bahasa dari config; dibandingkan langsung dengan `event.key`. */
@@ -89,6 +90,8 @@ export class DebugTools
         this.lanesKey = keyboard.addKey(DebugConfig.keys.cycleLanes);
         // Urutan power-up mengikuti DebugConfig.keys.powerUps agar tombol dan jenis tetap sinkron.
         this.powerUpKeys = DebugConfig.keys.powerUps.map((entry) => keyboard.addKey(entry.key));
+        // Tombol 4/5/6 memakai nama KeyCodes Phaser dari DebugConfig.
+        this.spawnTier2Keys = DebugConfig.keys.spawnTier2.map((entry) => keyboard.addKey(entry.key));
         this.resetKey = options?.resetKey ? keyboard.addKey(options.resetKey) : undefined;
 
         this.languageKey = DebugConfig.keys.toggleLanguage;
@@ -136,6 +139,15 @@ export class DebugTools
             {
                 // Z..N: aktifkan satu power-up langsung sesuai urutan DebugConfig.keys.powerUps.
                 this.actions.powerUp(DebugConfig.keys.powerUps[i].type);
+            }
+        }
+
+        for (let i = 0; i < this.spawnTier2Keys.length; i++)
+        {
+            if (Phaser.Input.Keyboard.JustDown(this.spawnTier2Keys[i]))
+            {
+                // 4/5/6: munculkan satu unit Tier 2 sesuai DebugConfig.keys.spawnTier2.
+                this.actions.spawnTier2(DebugConfig.keys.spawnTier2[i].type);
             }
         }
 
@@ -238,49 +250,54 @@ export class DebugTools
     }
 
     /**
-     * Menggambar garis aim enemy Tipe 2 dari turret ke posisi player.
-     * Hanya membaca posisi dari entity; gameplay tidak bergantung pada visual ini.
-     * Parameter memakai angka supaya tidak ada alokasi objek tiap frame.
+     * Menggambar garis aim semua unit Tier 2 aktif dari badan ke posisi player.
+     * Warna mengikuti jenis unit. Hanya membaca posisi; gameplay tidak
+     * bergantung pada visual ini.
      */
     public renderEnemyAim (
-        machineGun: MachineGun | undefined,
+        units: readonly Tier2Enemy[] | undefined,
         playerX: number,
         playerY: number,
-        enabled: boolean,
-        sharpshooter?: Sharpshooter,
-        missileCruiser?: MissileCruiser
+        enabled: boolean
     ): void
     {
         this.enemyGraphics.clear();
 
-        if (!enabled)
+        if (!enabled || !units)
         {
             return;
         }
 
-        if (machineGun && machineGun.active)
+        for (let i = 0; i < units.length; i++)
         {
-            const style = DebugConfig.graphics.enemyAim;
+            const unit = units[i];
+
+            if (!unit.active)
+            {
+                continue;
+            }
+
+            const style = this.getAimStyle(unit.kind);
 
             this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
-            this.enemyGraphics.lineBetween(machineGun.x, machineGun.y, playerX, playerY);
+            this.enemyGraphics.lineBetween(unit.x, unit.y, playerX, playerY);
         }
+    }
 
-        if (sharpshooter && sharpshooter.active)
+    /** Style garis aim sesuai jenis Tier 2, diambil dari DebugConfig tanpa alokasi. */
+    private getAimStyle (kind: Tier2EnemyType): { color: number; alpha: number; lineWidth: number }
+    {
+        if (kind === 'sharpshooter')
         {
-            const style = DebugConfig.graphics.sharpshooterAim;
-
-            this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
-            this.enemyGraphics.lineBetween(sharpshooter.x, sharpshooter.y, playerX, playerY);
+            return DebugConfig.graphics.sharpshooterAim;
         }
 
-        if (missileCruiser && missileCruiser.active)
+        if (kind === 'missileCruiser')
         {
-            const style = DebugConfig.graphics.missileCruiserAim;
-
-            this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
-            this.enemyGraphics.lineBetween(missileCruiser.x, missileCruiser.y, playerX, playerY);
+            return DebugConfig.graphics.missileCruiserAim;
         }
+
+        return DebugConfig.graphics.enemyAim;
     }
 
     /** Garis pendek dari posisi item mengikuti sudut diagonal pola straight. */
@@ -332,6 +349,11 @@ export class DebugTools
         for (let i = 0; i < this.powerUpKeys.length; i++)
         {
             keyboard.removeKey(this.powerUpKeys[i]);
+        }
+
+        for (let i = 0; i < this.spawnTier2Keys.length; i++)
+        {
+            keyboard.removeKey(this.spawnTier2Keys[i]);
         }
 
         if (this.resetKey)
