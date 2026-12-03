@@ -65,6 +65,17 @@ export const EnemyTestConfig = {
 
 > **Catatan:** Hanya **satu** scenario Grunt yang aktif per run. Tier 2 memakai node bersama, bukan posisi config `position`. Posisi `position` pada config tiap jenis tinggal nilai awal konstruksi dan tidak dipakai saat spawn.
 
+### Alur cepat uji Tier 2
+
+1. Masuk `Game` dan tekan **F1** — enam node anchoring tampil berwarna abu-abu (kosong).
+2. Tekan **4** / **5** / **6** untuk mengambil satu unit idle dari pool (maksimal 8 unit per jenis; kalau habis, hotkey tidak berefek).
+3. Unit lahir di `y = -48`, X acak `80..980`, memesan node kosong terdekat, lalu terbang ke sana. Node berubah kuning saat dipesan dan hijau saat unit tiba.
+4. Unit diam di node sampai mati. Node dilepas saat unit mati, despawn, atau `R` ditekan.
+5. Kalau keenam node penuh, unit baru overflow lurus ke bawah dan despawn di `y = 1128`; garis aim F1 tetap mengikuti unit ini.
+6. **Serangan sudah berjalan sejak spawn**, tetapi peluru pertama baru keluar saat fase Aim/Charge selesai. Jarak entry hanya ~1,2–1,6 detik, lebih pendek dari timer Aim/Charge (2–5 detik), jadi pada config default tembakan biasanya terlihat setelah unit tiba di node.
+
+Detail node ada di bagian 8, sedangkan parameter serangan per jenis ada di bagian 5–7.
+
 ---
 
 ## 4. Grunt (Tipe 1 — Basic Unit)
@@ -161,12 +172,12 @@ Mengulang satu pola dasar berulang kali.
 
 ### Debug Visual (F1 Overlay)
 - **Garis aim:** Warna `0x00ff96` (hijau muda), alpha 0.3, tebal 2px
-- Satu garis per unit aktif dari badan ke posisi player real-time, termasuk saat terbang ke node
+- Satu garis per unit aktif dari badan ke posisi player, termasuk saat unit masih terbang; garis ini berbeda dengan telegraph serangan
 
 ### Checklist Uji
-- [ ] Tekan `4` → unit muncul dari atas, terbang ke node terdekat sambil menembak
+- [ ] Tekan `4` → unit muncul dari atas, terbang ke node terdekat; timer Aim sudah berjalan sejak spawn
 - [ ] Sampai di node → berhenti, turret rotasi smooth mengikuti player
-- [ ] Fase Aim 3 detik: **tidak ada peluru** keluar
+- [ ] Fase Aim 3 detik: **tidak ada peluru** keluar (termasuk saat entry, karena jarak tempuh < 2 detik)
 - [ ] Fase Burst 0.6 detik: 3 gelombang (200ms interval), tiap gelombang 3 peluru spread ±15°
 - [ ] Peluru kecepatan 220, lurus (tanpa homing)
 - [ ] Kembali ke Aim setelah Burst habis
@@ -211,9 +222,10 @@ Mengulang satu pola dasar berulang kali.
 
 ### Debug Visual (F1 Overlay)
 - **Garis aim:** Warna `0x4da6ff` (biru), alpha 0.45, tebal 2px
+- Garis aim debug ini berbeda dengan telegraph oranye yang dipakai serangan
 
 ### Checklist Uji
-- [ ] Tekan `5` → unit muncul dari atas, terbang ke node terdekat sambil charge
+- [ ] Tekan `5` → unit muncul dari atas, terbang ke node terdekat; charge dimulai sejak spawn dan telegraph ikut tampil saat entry
 - [ ] Sampai di node → berhenti; turret rotasi smooth mengikuti player
 - [ ] Fase Charge 2 detik: garis telegraph **putus-putus** dari turret ke player, alpha naik 0.2→0.85
 - [ ] Volley instan: 3 peluru spread ±15° sekaligus, kecepatan **2000** (hampir instan hit)
@@ -259,9 +271,9 @@ Mengulang satu pola dasar berulang kali.
 - **Garis aim:** Warna `0x4ade80` (hijau), alpha 0.45, tebal 2px
 
 ### Checklist Uji
-- [ ] Tekan `6` → unit muncul dari atas, terbang ke node terdekat sambil menembak
+- [ ] Tekan `6` → unit muncul dari atas, terbang ke node terdekat; timer Aim berjalan sejak spawn, misil baru keluar setelah 5 detik
 - [ ] Sampai di node → berhenti; turret rotasi smooth mengikuti player
-- [ ] Fase Aim 5 detik: **tidak ada misil** keluar
+- [ ] Fase Aim 5 detik: **tidak ada misil** keluar (termasuk saat entry)
 - [ ] Fase Burst 0.3 detik: salvo 3 misil tiap 100ms
 - [ ] Tiap salvo: 3 misil spread ±30° dari arah player
 - [ ] Misil **homing aktif 10 detik**: belok mengikuti player bergerak
@@ -286,6 +298,8 @@ Mengulang satu pola dasar berulang kali.
 - Unit masuk dari `y = -48` dengan X acak `80..980`, terbang dengan `entrySpeed` 180 px/detik, lalu diam sampai mati.
 - Kalau semua node penuh, unit baru overflow lurus ke bawah dengan `overflowSpeed` 160 px/detik dan despawn di `y = 1128`.
 - Booking node yang tidak kunjung tiba dilepas setelah `bookingTimeoutMs` 5 detik (memakai delta game, jadi beku saat pause).
+- Warna lingkaran saat F1 aktif: abu-abu `0x64748b` = kosong, kuning `0xfacc15` = dipesan, hijau `0x22c55e` = terisi.
+- Timer serangan berjalan sejak spawn, tapi tembakan baru muncul saat fase Aim/Charge berakhir; dengan jarak tempuh < 2 detik, unit biasanya sudah tiba di node sebelum menembak.
 
 Semua Tipe 2: `bodyRadius: 28`, `turret: 34×22`, `muzzleOffset: 26`, `tier: 'elite'`
 
@@ -414,4 +428,4 @@ bookingTimeoutMs: 5000, despawnY: 1128
 
 **Versi:** 2026-12-02  
 **Branch:** `dev`  
-**Status:** Grunt + 3 varian Tipe 2 dengan gerak anchoring node, spawn manual lewat hotkey `4/5/6`
+**Status:** Grunt + 3 varian Tipe 2 dengan gerak anchoring node, spawn manual lewat hotkey `4/5/6`; config gerak: `Tier2MovementConfig.ts`
