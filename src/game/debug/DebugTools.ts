@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { DebugConfig } from './DebugConfig';
 import { PowerUpConfig } from '../config/PowerUpConfig';
+import { PlayerConfig } from '../config/PlayerConfig';
 import type { DebugMode } from './DebugMode';
 import { PowerUpType } from '../types/PowerUpType';
 import type { PowerUpItem } from '../systems/power-ups/PowerUpItem';
@@ -50,6 +51,9 @@ export class DebugTools
     /** Layer gambar prediksi jalur item power-up; berdiri sendiri dari sistem item. */
     private readonly pathGraphics: Phaser.GameObjects.Graphics;
 
+    /** Layer gambar hitbox pemain; terpisah dari pathGraphics supaya bisa dikelola independen. */
+    private readonly hitboxGraphics: Phaser.GameObjects.Graphics;
+
     /** Apakah debug sedang aktif; dibaca scene untuk menggating panel. */
     public get isActive(): boolean
     {
@@ -97,6 +101,10 @@ export class DebugTools
 
         this.pathGraphics = scene.add.graphics();
         this.pathGraphics.setDepth(PowerUpConfig.render.itemDepth + DebugConfig.graphics.depthOffset);
+
+        // Hitbox debug layer: di atas player (400) supaya terlihat, di bawah effect (500).
+        this.hitboxGraphics = scene.add.graphics();
+        this.hitboxGraphics.setDepth(450);
     }
 
     /** Memeriksa tombol debug sekali per frame dengan urutan F1 → mode → slot. */
@@ -167,6 +175,25 @@ export class DebugTools
                 this.runUnitTest(i);
             }
         }
+
+        // Selalu render hitbox saat debug aktif (visual permanen untuk kalibrasi).
+        this.renderHitbox();
+    }
+
+    /** Gambar lingkaran hitbox pemain dari config; dipanggil tiap frame saat debug aktif. */
+    private renderHitbox(): void
+    {
+        this.hitboxGraphics.clear();
+
+        // Warna: hijau greenscreen (kontras dengan player merah), style outline.
+        this.hitboxGraphics.lineStyle(2, 0x00ff00, 0.8);
+        this.hitboxGraphics.strokeCircle(0, 0, PlayerConfig.hitRadius);
+    }
+
+    /** Menyetel posisi hitbox graphics mengikuti pemain. */
+    public setHitboxPosition(x: number, y: number): void
+    {
+        this.hitboxGraphics.setPosition(x, y);
     }
 
     /**
@@ -336,6 +363,7 @@ export class DebugTools
     public destroy(): void
     {
         this.pathGraphics.destroy();
+        this.hitboxGraphics.destroy();
 
         const keyboard = this.scene.input.keyboard;
 

@@ -45,7 +45,7 @@ Aturan:
 
 ---
 
-## 3. Katalog Pesan dan Popup
+## 3. Katalog Pesan dan Popup (note: gunakan testing-save.md sebagai referensi id uji)
 
 Semua teks di bawah ini persis seperti isi `en.json` / `id.json`.
 
@@ -387,6 +387,6 @@ Urutan: `F1` → `\` → `J` (skor besar; `R` untuk skor kecil) → `\` (keluar 
 
 - Arsitektur, data, validator, API: `docs/save-system.md`
 - Skenario uji + status: `issues/1#-daftar-revisi.md`
-- Prosedur uji manual: `testing.md`
+- Prosedur uji manual: `testing-save.md`
 - Kontrak bahasa (`TranslatedText`, konvensi key): `docs/language.md`
 - Kontrak settings/keybind/volume: `docs/settings-system.md`

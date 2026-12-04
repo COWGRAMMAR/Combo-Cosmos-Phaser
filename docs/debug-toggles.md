@@ -1,6 +1,6 @@
 # Debug Toggles — Daftar Tombol Debug
 
-Status: diperbarui 2026-11-29 terhadap `debug/DebugConfig.ts`, `debug/DebugTools.ts`, `debug/DebugMode.ts`, `debug/DebugOverlay.ts`, `debug/ScoreDebug.ts`, `debug/PowerUpDebugPanel.ts`, dan `scenes/Game.ts`.
+Status: diperbarui 2026-12-01 terhadap `debug/DebugConfig.ts`, `debug/DebugTools.ts`, `debug/DebugMode.ts`, `debug/DebugOverlay.ts`, `debug/ScoreDebug.ts`, `debug/PowerUpDebugPanel.ts`, dan `scenes/Game.ts`.
 Dokumen ini menjawab: **tombol apa saja yang bisa dipakai saat game berjalan, dan apa efeknya.**
 
 ---
@@ -42,10 +42,12 @@ Makna tombol ditentukan **mode aktif**, bukan tombolnya sendiri. Mode `panel` ti
 | `T` | Stress ringan (1000 peluru) | `AtkSpeed` | Kill elite | *(kosong)* |
 | `Y` | Stress berat (3000 peluru) | `Shield` | Kill boss | *(kosong)* |
 | `U` | Putar jalur tembak | `Laser` | Kill laser | *(kosong)* |
-| `F` | *(cadangan)* | `Nuke` | Kill ram | *(kosong)* |
+| `F` | Matikan pemain (force game over) | `Nuke` | Kill ram | *(kosong)* |
 | `G` | *(cadangan)* | `Life` | Graze | *(kosong)* |
 | `H` | *(cadangan)* | *(cadangan)* | Nuke 10 kill | *(kosong)* |
 | `J` | *(cadangan)* | *(cadangan)* | Nuke 60 kill | *(kosong)* |
+
+Slot `F` mode stress mengabaikan shield/i-frame dan tetap menjalankan urutan highscore → hapus run → GameOver.
 
 Aksi lama `hit` (`P`) dan `reset skor` (`K`) tidak mendapat slot; reset skor bisa lewat restart scene. Skenario enemy **tidak auto-start** saat scene dibuat — tekan `R` pada mode stress. Jika `EnemyTestConfig.enabled = false`, slot `R` tidak melakukan apa pun.
 

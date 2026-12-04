@@ -6,7 +6,7 @@ export const PlayerConfig = {
     /** Kecepatan player */
     moveSpeed: 360,
     /** Radius body fisika */
-    bodyRadius: 20,
+    bodyRadius: 15,
     /** Radius hitbox kecil gaya bullet-hell, terpisah dari ukuran sprite. */
     hitRadius: 7,
     /** Nyawa awal */

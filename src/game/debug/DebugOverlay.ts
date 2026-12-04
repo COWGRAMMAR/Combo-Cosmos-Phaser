@@ -27,6 +27,8 @@ export interface DebugStats
     fireRateActive: boolean;
     laserActive: boolean;
     dashReady: boolean;
+    /** Radius hitbox pemain (piksel). */
+    hitRadius: number;
 }
 
 /** State panel yang dikirim DebugTools ke overlay agar header dan legend selalu sinkron. */
@@ -116,7 +118,7 @@ export class DebugOverlay
             `total dibuat : ${stats.enemyBulletsTotalCreated} / frame ${stats.enemyBulletsCreatedThisFrame} / spawn ${stats.enemyBulletsSpawnMs.toFixed(2)} ms\n` +
             `grunt        : ${stats.gruntsActive} aktif / overflow ${stats.gruntsOverflow} | skenario ${stats.gruntScenario}\n` +
             `musuh mati  : ${stats.totalKills} sejak start run\n` +
-            `pemain kena : ${stats.playerHits} | nyawa ${stats.lives} | ${status}`;
+            `pemain kena : ${stats.playerHits} | nyawa ${stats.lives} | hitbox ${stats.hitRadius}px | ${status}`;
     }
 
     /** Menghapus elemen overlay dari DOM. */

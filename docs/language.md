@@ -18,7 +18,7 @@ Kalau kamu menulis teks di layar tanpa lewat dokumen ini, berarti ada yang salah
 
 English adalah bahasa **default** sekaligus **fallback**. Tidak ada bahasa lain, dan tidak ada `locale` (varian wilayah) — kalau nanti butuh format tanggal/angka per wilayah, baru rename ke `locale`.
 
-Kedua file JSON **wajib punya key yang sama persis** — saat ini 36 key per file. Itu tugas `npm run lang:check`.
+Kedua file JSON **wajib punya key yang sama persis** — saat ini 55 key per file. Itu tugas `npm run lang:check`.
 
 ---
 

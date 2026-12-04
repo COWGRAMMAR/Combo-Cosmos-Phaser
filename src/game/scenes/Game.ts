@@ -23,6 +23,7 @@ import { EffectManager } from '../systems/EffectManager';
 import { EnemyBulletManager } from '../systems/EnemyBulletManager';
 import { InputManager } from '../systems/InputManager';
 import { PauseManager } from '../systems/PauseManager';
+import { NukeFeedback } from '../systems/NukeFeedback';
 import { PowerUpManager } from '../systems/PowerUpManager';
 import { ScoreSystem } from '../systems/ScoreSystem';
 import { SettingsManager } from '../systems/SettingsManager';
@@ -36,7 +37,7 @@ import { EnemyExplosionPool } from '../systems/effects/EnemyExplosionPool';
 import { PowerUpSlotManager } from '../systems/power-ups/PowerUpSlotManager';
 import { ActiveBuffManager } from '../systems/power-ups/ActiveBuffManager';
 import { PowerUpSpawnManager } from '../systems/power-ups/PowerUpSpawnManager';
-import type { PowerUpBuffType } from '../systems/power-ups/PowerUpBuffType';
+import { PowerUpBuffType } from '../systems/power-ups/PowerUpBuffType';
 import type { PowerUpCategory } from '../systems/power-ups/PowerUpCategory';
 import { EffectType } from '../types/EffectType';
 import { InputAction } from '../types/InputAction';
@@ -63,6 +64,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
+    private nukeFeedback?: NukeFeedback;
     private slotManager?: PowerUpSlotManager;
     private activeBuffManager?: ActiveBuffManager;
     private spawnManager?: PowerUpSpawnManager;
@@ -106,7 +108,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         shieldActive: false,
         fireRateActive: false,
         laserActive: false,
-        dashReady: true
+        dashReady: true,
+        hitRadius: 0
     };
 
     /**
@@ -298,6 +301,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
             this.activeBuffManager
         );
 
+        this.nukeFeedback = new NukeFeedback(this);
+
         this.spawnManager = new PowerUpSpawnManager(
             this,
             this.player,
@@ -349,6 +354,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.debugTools = new DebugTools(this, {
             stress: (count: number) => this.spawnStressBullets(count),
             cycleLanes: () => this.weapon?.cycleLanes(),
+            killPlayer: () => this.killPlayerForDebug(),
             startEnemyTest: () =>
             {
                 if (!EnemyTestConfig.enabled)
@@ -441,6 +447,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
                 this.shockwave?.update(fixedStepMs);
                 this.laser?.update(fixedStepMs);
                 this.explosions?.update(fixedStepMs);
+                this.nukeFeedback?.update(fixedStepMs);
                 this.spawnManager?.updateItems(fixedStepMs);
                 // Jadwal spawn ikut jam simulasi agar seluruh timing gameplay konsisten
                 // (dipanggil setelah updateItems supaya item baru maju mulai step berikutnya).
@@ -471,6 +478,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.updateStats(delta);
 
         this.debugTools?.update();
+        this.debugTools?.setHitboxPosition(this.player?.x ?? 0, this.player?.y ?? 0);
 
         const debugActive = this.debugTools?.isActive ?? false;
         const debugMode = this.debugTools?.mode ?? 'none';
@@ -532,7 +540,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     /** Cek keybind slot: 1/2/3 pakai, tahan E lalu tekan 1/2/3 untuk membuang. */
     private updateSlotKeybinds (): void
     {
-        if (!this.slotManager || !this.activeBuffManager || !this.player || !this.weapon)
+        if (!this.slotManager || !this.activeBuffManager || !this.player || !this.weapon || !this.powerUps)
         {
             return;
         }
@@ -560,6 +568,13 @@ export class Game extends Phaser.Scene implements IHudGameSource
                 continue;
             }
 
+            // Guard sebelum use(): nuke yang sedang berjalan tidak boleh
+            // mengonsumsi slot kedua dan memicu kill tambahan.
+            if (this.slotManager.getSlotType(i) === PowerUpBuffType.Nuke && !this.powerUps.canUseNuke())
+            {
+                continue;
+            }
+
             const buff = this.slotManager.use(i);
 
             if (buff)
@@ -577,6 +592,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.player?.resetAccumulator();
         this.activeBuffManager?.pauseAll();
         this.spawnManager?.stop();
+        this.nukeFeedback?.onPause();
     }
 
     /** Set ulang accumulator saat scene dilanjutkan, mencegah burst dari delta waktu jeda. */
@@ -586,6 +602,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.player?.resetAccumulator();
         this.activeBuffManager?.resumeAll();
         this.spawnManager?.start();
+        this.nukeFeedback?.onResume();
 
         // ESC bisa masih tertahan saat resume; reset agar tidak langsung memicu pause lagi.
         this.inputManager?.clearJustDown(InputAction.Pause);
@@ -597,6 +614,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this._accumulatorMs = 0;
         this.player?.resetAccumulator();
 
+        this.powerUps?.cancelNuke();
+        this.nukeFeedback?.reset();
         this.effects?.reset();
         this.activeBuffManager?.reset();
         this.slotManager?.reset();
@@ -649,6 +668,23 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.events.emit(GameEvents.PLAYER_DAMAGED, player.lives);
         this.shockwave?.start(player.x, player.y);
+    }
+
+    /** Memaksa nyawa pemain habis lewat jalur damage yang sama, lalu memicu game over. */
+    private killPlayerForDebug (): void
+    {
+        const player = this.player;
+
+        if (!player || this.gameOverPending)
+        {
+            return;
+        }
+
+        // damagePlayer sudah mengurus urutan kalah; ulangi sampai nyawa habis.
+        while (player.lives > 0 && !this.gameOverPending)
+        {
+            this.damagePlayer();
+        }
     }
 
     /** Item power-up disentuh pemain: delegate ke PowerUpManager untuk diterapkan atau masuk slot. */
@@ -770,6 +806,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         stats.fireRateActive = this.effects?.isActive(EffectType.FireRate) ?? false;
         stats.laserActive = this.effects?.isActive(EffectType.Laser) ?? false;
         stats.dashReady = player.isDashReady();
+        stats.hitRadius = PlayerConfig.hitRadius;
     }
 
     /** Menembakkan sejumlah peluru musuh dari atas layar untuk stress test. */
@@ -823,6 +860,10 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.explosions?.destroy();
         this.explosions = undefined;
+
+        this.powerUps?.cancelNuke();
+        this.nukeFeedback?.destroy();
+        this.nukeFeedback = undefined;
 
         this.gruntTestRunner = undefined;
         this.grunts = undefined;
