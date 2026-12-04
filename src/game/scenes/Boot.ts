@@ -1,8 +1,8 @@
 import { Scene } from 'phaser';
-import { GameEvents } from '../config/GameEvents';
 import { AssetManager } from '../systems/AssetManager';
 import { LanguageManager } from '../systems/LanguageManager';
-import { SettingsManager, type VolumeChangedPayload } from '../systems/SettingsManager';
+import { SettingsManager } from '../systems/SettingsManager';
+import { SoundManager } from '../systems/SoundManager';
 
 export class Boot extends Scene
 {
@@ -28,16 +28,8 @@ export class Boot extends Scene
         LanguageManager.getInstance().attachEvents(this.game.events);
         SettingsManager.getInstance().attachEvents(this.game.events);
 
-        // Volume Master berlaku sebelum scene lain jalan.
-        this.sound.volume = SettingsManager.getInstance().getVolume('master') / 100;
-
-        // Perubahan Master, termasuk Reset, langsung berlaku tanpa refresh.
-        this.game.events.on(GameEvents.VOLUME_CHANGED, (payload: VolumeChangedPayload) => {
-            if (payload.type === 'master')
-            {
-                this.sound.volume = payload.pct / 100;
-            }
-        });
+        // Volume diterapkan sebelum scene lain jalan, termasuk setelah Reset.
+        SoundManager.getInstance().attach(this.game, this.sound);
 
         this.scene.start('Preloader');
     }

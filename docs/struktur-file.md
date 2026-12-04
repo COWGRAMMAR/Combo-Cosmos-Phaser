@@ -113,6 +113,7 @@ Combo-Cosmos-Phaser/
       │  ├─ DebugTools.ts         # tombol debug + visual jalur item, kotak zona spawn, ring jarak player, garis arah straight; semua key & styling dari DebugConfig (detail di docs/debug-toggles.md)
       │  ├─ LanguageManager.ts    # bahasa aktif: t(), setLanguage(), toggleLanguage(), storage try/catch, emit LANGUAGE_CHANGED
       │  ├─ SettingsManager.ts    # keybind & volume: baca storage sekali, validasi, emit KEYBINDS_CHANGED & VOLUME_CHANGED, resetAll
+       │  ├─ SoundManager.ts       # satu pintu penerapan volume ke Phaser: baca nilai awal dari SettingsManager, dengar VOLUME_CHANGED (Master global; music/sfx menyusul)
       │  ├─ ScoreSystem.ts        # mesin combo & skor murni (tanpa Phaser): combo, timer fixed-step, tier multiplier, scoring integer math, batch nuke, API: registerKill/addGraze/addFlat/onPlayerHit/beginBatch/endBatch/update/reset + getters read-only
 │  ├─ HudDataProvider.ts    # pintu baca HUD read-only: bungkus IHudGameSource, ekspos skor/combo/multiplier/timer, nyawa/dash, slot/buff aktif; tanpa mutasi, tanpa Phaser, tanpa alokasi per frame
       │  ├─ power-ups/            # sistem power-up (buff, slot, aktif, spawn)
