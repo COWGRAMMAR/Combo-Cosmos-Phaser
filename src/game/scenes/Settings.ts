@@ -3,6 +3,7 @@ import { Scene, GameObjects, Input } from 'phaser';
 import { InputManager } from '../systems/InputManager';
 import { LanguageManager } from '../systems/LanguageManager';
 import { SettingsManager, type KeybindsChangedPayload } from '../systems/SettingsManager';
+import { SoundManager } from '../systems/SoundManager';
 import { InputAction } from '../types/InputAction';
 import { TranslatedText } from '../ui/TranslatedText';
 import { GameEvents } from '../config/GameEvents';
@@ -368,9 +369,8 @@ export class Settings extends Scene
             knob.x = sliderX + pct * sliderWidth;
             valueText.setText(`${pctInt}%`);
 
-            // Update volume Phaser secara real-time tanpa menulis storage.
-            const volume = pctInt / 100;
-            this.applyVolume(volumeType, volume);
+            // Update volume Phaser secara real-time via SoundManager.
+            SoundManager.getInstance().apply(volumeType, pctInt);
         };
 
         knob.on('pointerdown', (pointer: Input.Pointer) => {
@@ -385,25 +385,9 @@ export class Settings extends Scene
                 isDragging = false;
                 // Tulis sekali saat dilepas lewat SettingsManager.
                 const pct = Phaser.Math.Clamp((knob.x - sliderX) / sliderWidth, 0, 1);
-                this.saveVolume(volumeType, Math.round(pct * 100));
+                SettingsManager.getInstance().setVolume(volumeType, Math.round(pct * 100));
             }
         });
-    }
-
-    /** Menerapkan volume ke Phaser secara live tanpa menulis storage. */
-    private applyVolume(type: VolumeType, volume: number): void
-    {
-        if (type === 'master')
-        {
-            this.sound.volume = volume;
-        }
-        // Music dan SFX belum punya suara yang diputar terpisah.
-    }
-
-    /** Simpan volume lewat store saat drag selesai. */
-    private saveVolume(type: VolumeType, pct: number): void
-    {
-        SettingsManager.getInstance().setVolume(type, pct);
     }
 
     /** Membuat kolom Language (kanan) dengan tombol EN dan IND. */

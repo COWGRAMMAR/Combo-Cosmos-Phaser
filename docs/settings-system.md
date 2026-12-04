@@ -14,6 +14,7 @@ Kalau kamu menambah action, tombol, atau pengaturan baru, baca ini dulu.
 | Nama event | `src/game/config/GameEvents.ts` |
 | Storage profil & pengubah settings | `src/game/services/profile/ProfileService.ts` |
 | Adapter tanpa state untuk UI | `src/game/systems/SettingsManager.ts` |
+| Penerapan volume ke Phaser | `src/game/systems/SoundManager.ts` |
 | Normalisasi tombol keyboard | `src/game/utils/normalizeKeyName.ts` |
 | Scene pengaturan | `src/game/scenes/Settings.ts` |
 | Teks yang dilihat pemain | `src/game/config/language/en.json` dan `id.json` |
@@ -51,7 +52,7 @@ SettingsManager.setBinding / setVolume
           +-- listener bahasa memperbarui tombol EN/IND
 ```
 
-`Boot.ts` memanggil `profileService.load()` setelah probe, lalu memasang `SettingsManager` ke `game.events` sebelum scene lain jalan. `InputManager` berlangganan `KEYBINDS_CHANGED` di konstruktor dan melepasnya di `destroy()`. Karena event memakai `game.events`, scene yang sedang di-pause tetap menerima perubahan.
+`Boot.ts` memasang `SettingsManager` ke `game.events` sebelum scene lain jalan. `SoundManager` juga dipasang di Boot: dia membaca volume awal dari `SettingsManager` lalu berlangganan `VOLUME_CHANGED` untuk menerapkannya ke `this.sound.volume`. Slider di `Settings.ts` memanggil `SoundManager.apply()` saat drag supaya Master berubah langsung; penyimpanan tetap lewat `SettingsManager.setVolume()`. `InputManager` berlangganan `KEYBINDS_CHANGED` di konstruktor dan melepasnya di `destroy()`. Karena event memakai `game.events`, scene yang sedang di-pause tetap menerima perubahan.
 
 `LANGUAGE_CHANGED` sudah dipakai `TranslatedText`. Scene Settings juga berlangganan event ini untuk mewarnai tombol bahasa.
 
@@ -101,7 +102,7 @@ Contoh: menyimpan keybind `fire: ["ESC"]` di `cosmos:profile` lalu me-refresh me
 
 Tombol Reset memanggil `resetAll()`, lalu `LanguageManager.setLanguage(defaultLanguage)`, lalu `scene.restart({ caller })`. Reset bahasa ikut tersimpan lewat `updateSettings` (memori + emit `LANGUAGE_CHANGED`), tanpa akses storage langsung.
 
-`resetAll()` memanggil `profileService.resetSettings()` yang mengembalikan sembilan binding dan volume ke default tanpa menyentuh nama/highscore, lalu memancarkan event untuk tiap perubahan. Boot berlangganan `VOLUME_CHANGED` dan menerapkan Master ke `this.sound.volume`, jadi Reset langsung mengembalikan volume tanpa refresh. Restart scene membuat keybind, slider, dan indikator bahasa dibaca ulang dari store. Tombol Back tetap kembali ke scene pemanggil lewat data `caller`.
+`resetAll()` memanggil `profileService.resetSettings()` yang mengembalikan sembilan binding dan volume ke default tanpa menyentuh nama/highscore, lalu memancarkan event untuk tiap perubahan. `SoundManager` berlangganan `VOLUME_CHANGED` dan menerapkan Master ke `this.sound.volume`, jadi Reset langsung mengembalikan volume tanpa refresh. Restart scene membuat keybind, slider, dan indikator bahasa dibaca ulang dari store. Tombol Back tetap kembali ke scene pemanggil lewat data `caller`.
 
 ## 7. Indikator bahasa aktif
 

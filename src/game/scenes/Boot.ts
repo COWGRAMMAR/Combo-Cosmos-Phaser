@@ -1,5 +1,4 @@
 import { Scene } from 'phaser';
-import { GameEvents } from '../config/GameEvents';
 import { LanguageConfig } from '../config/language/LanguageConfig';
 import { PopupConfig } from '../config/PopupConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
@@ -9,7 +8,8 @@ import { profileService } from '../services/profile/ProfileService';
 import { storageLayer } from '../services/storage/StorageLayer';
 import { AssetManager } from '../systems/AssetManager';
 import { LanguageManager } from '../systems/LanguageManager';
-import { SettingsManager, type VolumeChangedPayload } from '../systems/SettingsManager';
+import { SettingsManager } from '../systems/SettingsManager';
+import { SoundManager } from '../systems/SoundManager';
 import { PlaceholderPopup } from '../ui/PlaceholderPopup';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
@@ -45,16 +45,8 @@ export class Boot extends Scene
         );
         SettingsManager.getInstance().attachEvents(this.game.events);
 
-        // Volume Master berlaku sebelum scene lain jalan.
-        this.sound.volume = SettingsManager.getInstance().getVolume('master') / 100;
-
-        // Perubahan Master, termasuk Reset, langsung berlaku tanpa refresh.
-        this.game.events.on(GameEvents.VOLUME_CHANGED, (payload: VolumeChangedPayload) => {
-            if (payload.type === 'master')
-            {
-                this.sound.volume = payload.pct / 100;
-            }
-        });
+        // Volume diterapkan sebelum scene lain jalan, termasuk setelah Reset.
+        SoundManager.getInstance().attach(this.game, this.sound);
 
         bindDesignCamera(this);
 
