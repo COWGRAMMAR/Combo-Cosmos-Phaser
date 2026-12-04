@@ -34,7 +34,11 @@ internal sealed class WebViewHost
 
         await this.view.EnsureCoreWebView2Async(environment);
 
-        string indexHtml = StoragePath.ResolveIndexHtml();
-        this.view.CoreWebView2.Navigate(new Uri(indexHtml).AbsoluteUri);
+        // ES module dari Vite tidak boleh dimuat lewat file:// karena CORS Chromium.
+        // Virtual host memberi origin https://combo.local sehingga modul tetap jalan.
+        string distDirectory = StoragePath.ResolveDistDirectory();
+        this.view.CoreWebView2.SetVirtualHostNameToFolderMapping(
+            "combo.local", distDirectory, CoreWebView2HostResourceAccessKind.Allow);
+        this.view.CoreWebView2.Navigate("https://combo.local/index.html");
     }
 }
