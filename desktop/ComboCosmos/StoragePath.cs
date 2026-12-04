@@ -9,32 +9,31 @@ namespace ComboCosmos;
 internal static class StoragePath
 {
     /// <summary>
-    /// Mengembalikan path absolat ke dist/index.html.
-    /// Saat publish, file ada di sebelah executable. Saat debug, file ada di
-    /// lima level di atas folder output bin/Debug/net11.0-windows.
+    /// Mengembalikan folder dist yang berisi index.html hasil build Vite.
+    /// Saat publish, folder ada di sebelah executable. Saat debug, folder ada
+    /// di lima level di atas output bin/Debug/net11.0-windows.
     /// </summary>
-    public static string ResolveIndexHtml()
+    public static string ResolveDistDirectory()
     {
         string baseDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)
             ?? AppContext.BaseDirectory;
 
-        string published = Path.Combine(baseDir, "dist", "index.html");
+        string published = Path.Combine(baseDir, "dist");
 
-        if (File.Exists(published))
+        if (File.Exists(Path.Combine(published, "index.html")))
         {
             return published;
         }
 
         string debug = Path.GetFullPath(
-            Path.Combine(baseDir, "..", "..", "..", "..", "..", "dist", "index.html"));
+            Path.Combine(baseDir, "..", "..", "..", "..", "..", "dist"));
 
-        if (File.Exists(debug))
+        if (File.Exists(Path.Combine(debug, "index.html")))
         {
             return debug;
         }
 
-        throw new FileNotFoundException(
-            "dist/index.html tidak ditemukan. Jalankan npm run build dulu.",
-            published);
+        throw new DirectoryNotFoundException(
+            "Folder dist/index.html tidak ditemukan. Jalankan npm run build dulu.");
     }
 }
