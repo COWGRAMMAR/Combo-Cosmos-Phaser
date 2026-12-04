@@ -71,7 +71,10 @@ internal sealed class WebViewHost
     {
         try
         {
-            using JsonDocument payload = JsonDocument.Parse(e.WebMessageAsJson);
+            using JsonDocument envelope = JsonDocument.Parse(e.WebMessageAsJson);
+            string innerJson = envelope.RootElement.GetString() ?? e.WebMessageAsJson;
+
+            using JsonDocument payload = JsonDocument.Parse(innerJson);
 
             string level = payload.RootElement.GetProperty("level").GetString() ?? "INFO";
             string message = payload.RootElement.GetProperty("message").GetString() ?? string.Empty;
