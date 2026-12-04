@@ -105,6 +105,35 @@ Tidak menghasilkan file. Hanya memeriksa tipe.
 
 Semua script ada di `package.json` dan tidak memakai API khusus Bun, jadi kedua manager menjalankan perintah yang sama.
 
+### 2f. Aplikasi Desktop (Windows)
+
+Wrapper desktop memakai WPF dan WebView2. Game tetap dibangun dengan Vite, lalu wrapper menampilkan `dist/index.html` di dalam WebView2.
+
+Cara paling singkat: double-click `run-desktop.bat`. Script itu memanggil `run-desktop.ps1`, yang membangun game bila `dist/index.html` belum ada, membangun wrapper, lalu menjalankan executable.
+
+Prasyarat tambahan:
+
+- Windows 10 atau lebih baru.
+- .NET SDK 11. Cek dengan `dotnet --version`, hasilnya harus `11.x`.
+- Microsoft Edge WebView2 Runtime. Runtime ini sudah terpasang di Windows 11 dan Windows 10 terbaru.
+
+Build dan jalankan manual dari PowerShell:
+
+```powershell
+bun run build
+dotnet build desktop/ComboCosmos.slnx
+.\desktop\ComboCosmos\bin\Debug\net11.0-windows\ComboCosmos.exe
+```
+
+`bun run build` bisa dilewati kalau `dist/index.html` sudah ada. Perintah `dotnet run --project desktop/ComboCosmos/ComboCosmos.csproj` juga bisa dipakai, tapi membangun ulang wrapper setiap kali.
+
+WebView2 memuat game lewat virtual host `https://combo.local`, bukan `file://`. ES module hasil Vite tidak jalan dari `file://` karena CORS Chromium, jadi halaman akan hitam kalau dibuka langsung sebagai file.
+
+Lokasi data:
+
+- `localStorage` game tersimpan di `%LOCALAPPDATA%\ComboCosmos\WebView2`. Folder ini sengaja tetap agar save tidak hilang saat aplikasi di-update.
+- Log wrapper dan console game ada di `%TEMP%\ComboCosmos\desktop.log`.
+
 ---
 
 ## 3. Maintenance
@@ -160,4 +189,4 @@ Remove-Item -Recurse -Force dist
 - **`npm run dev` gagal setelah `bun install`**: cek `node_modules`, lalu install ulang dengan manager yang sama seperti lockfile yang dipakai.
 - **`bun: command not found` di Windows**: tutup lalu buka PowerShell baru setelah `scoop install bun` agar PATH diperbarui.
 
-> Jika mengalami kendala di Linux/macOS, pastikan Bun atau Node.js dan Git sudah terpasang. Proyek tidak butuh compiler atau library sistem tambahan.
+> Untuk build web di Linux/macOS, Bun atau Node.js dan Git sudah cukup. Untuk aplikasi desktop, tambahkan prasyarat di bagian 2f.
