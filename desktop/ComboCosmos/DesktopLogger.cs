@@ -40,9 +40,4 @@ internal static class DesktopLogger
             // Logging gagal tidak boleh menghentikan aplikasi.
         }
     }
-
-    /// <summary>
-    /// Path file log, dipakai untuk pesan error di UI.
-    /// </summary>
-    public static string Path => LogPath;
 }
