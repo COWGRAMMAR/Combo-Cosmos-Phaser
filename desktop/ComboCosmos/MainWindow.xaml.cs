@@ -16,6 +16,8 @@ public partial class MainWindow : Window
     {
         this.InitializeComponent();
 
+        DesktopLogger.Write("INFO", $"Window dibuka: {this.Width}x{this.Height}.");
+
         this.host = new WebViewHost(this.GameView);
         this.Loaded += this.OnLoaded;
     }

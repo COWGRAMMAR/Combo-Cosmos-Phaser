@@ -1,14 +1,17 @@
 using System.IO;
+using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
 namespace ComboCosmos;
 
 /// <summary>
-/// Menyiapkan WebView2 dengan folder data yang stabil agar localStorage bertahan.
+/// Menyiapkan WebView2 dengan folder data stabil dan meneruskan log game ke file.
 /// </summary>
 internal sealed class WebViewHost
 {
+    private const string VirtualHost = "combo.local";
+
     private readonly WebView2 view;
 
     /// <summary>
@@ -20,7 +23,7 @@ internal sealed class WebViewHost
     }
 
     /// <summary>
-    /// Inisialisasi runtime dengan UserDataFolder tetap, lalu buka halaman game.
+    /// Inisialisasi runtime, pasang logging, lalu buka halaman game.
     /// </summary>
     public async Task StartAsync()
     {
@@ -34,11 +37,50 @@ internal sealed class WebViewHost
 
         await this.view.EnsureCoreWebView2Async(environment);
 
+        CoreWebView2 core = this.view.CoreWebView2;
+
+        core.NavigationCompleted += this.OnNavigationCompleted;
+        core.WebMessageReceived += this.OnWebMessageReceived;
+
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(
+            "const _log=console.log;console.log=(...a)=>{_log(...a);" +
+            "window.chrome.webview.postMessage(JSON.stringify({level:'INFO'," +
+            "message:a.map(x=>String(x)).join(' ')}));};" +
+            "const _err=console.error;console.error=(...a)=>{_err(...a);" +
+            "window.chrome.webview.postMessage(JSON.stringify({level:'ERROR'," +
+            "message:a.map(x=>String(x)).join(' ')}));};");
+
         // ES module dari Vite tidak boleh dimuat lewat file:// karena CORS Chromium.
         // Virtual host memberi origin https://combo.local sehingga modul tetap jalan.
         string distDirectory = StoragePath.ResolveDistDirectory();
-        this.view.CoreWebView2.SetVirtualHostNameToFolderMapping(
-            "combo.local", distDirectory, CoreWebView2HostResourceAccessKind.Allow);
-        this.view.CoreWebView2.Navigate("https://combo.local/index.html");
+        core.SetVirtualHostNameToFolderMapping(
+            VirtualHost, distDirectory, CoreWebView2HostResourceAccessKind.Allow);
+        core.Navigate($"https://{VirtualHost}/index.html");
+
+        DesktopLogger.Write("INFO", "WebView2 siap, membuka halaman game.");
+    }
+
+    private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+    {
+        DesktopLogger.Write(
+            e.IsSuccess ? "INFO" : "ERROR",
+            $"Navigasi selesai: status {e.HttpStatusCode}, success={e.IsSuccess}");
+    }
+
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        try
+        {
+            using JsonDocument payload = JsonDocument.Parse(e.WebMessageAsJson);
+
+            string level = payload.RootElement.GetProperty("level").GetString() ?? "INFO";
+            string message = payload.RootElement.GetProperty("message").GetString() ?? string.Empty;
+
+            DesktopLogger.Write(level, message);
+        }
+        catch
+        {
+            DesktopLogger.Write("WARN", $"Pesan web tidak terbaca: {e.WebMessageAsJson}");
+        }
     }
 }
