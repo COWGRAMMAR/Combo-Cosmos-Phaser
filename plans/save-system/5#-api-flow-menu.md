@@ -1,6 +1,6 @@
 # Tahap 4 — API Flow Menu
 
-**Status:** LOGIC SIAP, UI NUNGGU (2026-11-29)
+**Status:** LOGIC SELESAI + UI PLACEHOLDER (2026-12-01)
 **Dependensi:** [2#-validator-dan-profile-service.md](./2#-validator-dan-profile-service.md), [3#-run-service.md](./3#-run-service.md), menu UI teman
 **Plan induk:** [save-system-plan.md](./save-system-plan.md)
 **Tahap berikutnya:** [6#-integrasi-settings.md](./6#-integrasi-settings.md) · [7#-backup-profil.md](./7#-backup-profil.md)
@@ -27,15 +27,15 @@ Fungsi tipis yang dipanggil UI supaya UI tidak pernah menyentuh `localStorage` a
 
 ## Checklist verifikasi
 
-- [ ] UI bisa menentukan popup nama vs menu Start hanya dari `bootState`.
-- [ ] Penanda "profile dipulihkan" hanya benar sekali, lalu hilang.
-- [ ] "Lanjut" memanggil `consumeRun`, run hilang sebelum gameplay dimulai.
-- [ ] "Mulai baru" memanggil `discardRun`.
-- [ ] `shouldSuggestBackup()` hanya `true` saat rekor baru + `storageProblem` + belum pernah sesi ini.
+- [x] UI bisa menentukan popup nama vs menu Start hanya dari `bootState`.
+- [x] Penanda "profile dipulihkan" hanya benar sekali, lalu hilang.
+- [x] "Lanjut" memanggil `consumeRun`, run hilang sebelum gameplay dimulai.
+- [x] "Mulai baru" memanggil `discardRun`.
+- [x] `shouldSuggestBackup()` hanya `true` saat rekor baru + `storageProblem` + belum pernah sesi ini.
 
 ## Catatan
 
 - Tidak ada pembuatan komponen UI di tahap ini.
 - `Boot.ts`, `MainMenu.ts`, `GameOver.ts`, dan `ScoreSystem` sudah ada; yang ditambah hanya pemanggilan API.
 - Setelah `load()` selesai, boot memanggil `LanguageManager.init(profile.settings.language)`; pada pra-profile (belum ada profile) bahasa selalu `'en'`. Detail di [6#-integrasi-settings.md](./6#-integrasi-settings.md).
-- Status (2026-11-29): logika bisa, UI belum — `ProfileService.loadStatus` masih private, `MainMenu` baru punya Start + Settings (belum ada popup nama / Lanjut / Mulai baru), dan `SaveApi` belum ada.
+- Status (2026-12-01): logika + UI placeholder selesai — `src/game/services/SaveApi.ts` ada (`getBootState`, `createProfile`, `hasValidRun`, `startNewRun`, `continueRun`, `discardRun`, `commitHighScore`, `shouldSuggestBackup`, `consumeStorageWarning`, `storageProblem`), `ProfileService.getLoadStatus()` dan `replaceProfile()` sudah publik. `Boot` menampilkan popup nama (`PlaceholderPopup`), `MainMenu` memakai popup Lanjut/Mulai baru + backup, `GameOver` memakai saran backup. UI final menunggu menu teman.

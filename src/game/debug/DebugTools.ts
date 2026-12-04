@@ -18,6 +18,8 @@ export interface DebugActions
     powerUp: (kind: PowerUpType) => void;
     /** Menjalankan aksi skor ke-N (indeks 0..7) sesuai slot mode score. */
     scoreAction: (index: number) => void;
+    /** Memaksa pemain mati untuk uji alur game over. */
+    killPlayer: () => void;
 }
 
 /**
@@ -212,6 +214,10 @@ export class DebugTools
                 else if (index === 3)
                 {
                     this.actions.cycleLanes();
+                }
+                else if (index === 4)
+                {
+                    this.actions.killPlayer();
                 }
                 break;
 

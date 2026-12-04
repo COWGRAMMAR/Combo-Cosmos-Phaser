@@ -1,6 +1,6 @@
 # Tahap 6 — Backup Profil (Export / Import)
 
-**Status:** BACKLOG
+**Status:** LOGIC SELESAI + UI PLACEHOLDER (2026-12-01)
 **Dependensi:** [2#-validator-dan-profile-service.md](./2#-validator-dan-profile-service.md)
 **Plan induk:** [save-system-plan.md](./save-system-plan.md)
 **Tahap sebelumnya:** [6#-integrasi-settings.md](./6#-integrasi-settings.md) (tahap 5)
@@ -38,16 +38,18 @@ Export dan import profil di atas profile service. Satu tombol permanen di menu p
 
 ## Checklist verifikasi
 
-- [ ] Export lalu import menghasilkan profile identik.
-- [ ] File corrupt/acak/versi beda/ada field salah ditolak dengan satu pesan.
-- [ ] Import menghapus run.
-- [ ] Export tetap bisa saat storage diblokir.
-- [ ] Write gagal saat import mengembalikan kegagalan, bukan sukses palsu.
+- [x] Export lalu import menghasilkan profile identik.
+- [x] File corrupt/acak/versi beda/ada field salah ditolak dengan satu pesan.
+- [x] Import menghapus run.
+- [x] Export tetap bisa saat storage diblokir.
+- [x] Write gagal saat import mengembalikan kegagalan, bukan sukses palsu.
 
 ## Catatan
 
 - Jangan memakai string mentah `localStorage` sebagai sumber export; sumbernya profile di memori.
 
-## Catatan status (2026-11-29)
+## Catatan status (2026-12-01)
 
-- Tetap BACKLOG. Logika export/import bisa dikerjakan tanpa menunggu tahap lain (cukup profile service), tapi tombol dan wiring UI menunggu menu profil yang belum ada di `MainMenu`.
+- Logika selesai: `src/game/services/backup/{BackupTypes,BackupService}.ts`. `exportProfile` membaca profil di memori, `parseBackupFile` menolak total bila marker/versi salah atau validator melakukan repair, `importProfile` memakai `profileService.replaceProfile` lalu `runService.discardRun`.
+- UI placeholder selesai di `MainMenu`: tombol `save.button.backup` → popup Export/Import, import lewat file picker + `FileReader`, konfirmasi menampilkan data file vs profil aktif. Tombol backup juga muncul di saran `GameOver`.
+- UI final (menu profil permanen) menunggu menu teman.

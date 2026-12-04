@@ -109,6 +109,32 @@ export class ProfileService
         return flag;
     }
 
+    /** Status pembacaan profil saat boot; dipakai UI untuk memilih popup nama atau menu. */
+    public getLoadStatus(): ProfileLoadStatus
+    {
+        return this.loadStatus;
+    }
+
+    /** Mengganti profil aktif dari backup; memulihkan profil lama bila tulis disk gagal. */
+    public replaceProfile(profile: Profile): boolean
+    {
+        const previous = this.currentProfile;
+        const next: Profile = {
+            ...profile,
+            settings: cloneSettings(profile.settings)
+        };
+
+        this.currentProfile = next;
+
+        if (storageLayer.write(StorageKeys.PROFILE, this.currentProfile))
+        {
+            return true;
+        }
+
+        this.currentProfile = previous;
+        return false;
+    }
+
     /** Salinan profil aktif, atau null bila belum ada profil. */
     public getProfile(): Profile | null
     {

@@ -38,12 +38,15 @@ function asRecord(raw: unknown): Record<string, unknown>
     return {};
 }
 
-/** Membersihkan nama: trim, tolak kosong dan lebih dari 16 karakter. */
+/** Pola emoji dan komponennya; nama pemain hanya menerima teks biasa (unicode non-latin tetap boleh). */
+const EMOJI_PATTERN = /[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F\u200D\u20E3]/u;
+
+/** Membersihkan nama: trim, tolak kosong, lebih dari 16 karakter, dan emoji. */
 export function normalizeName(name: string): string | null
 {
     const trimmed = name.trim();
 
-    if (trimmed === '' || trimmed.length > 16)
+    if (trimmed === '' || trimmed.length > 16 || EMOJI_PATTERN.test(trimmed))
     {
         return null;
     }

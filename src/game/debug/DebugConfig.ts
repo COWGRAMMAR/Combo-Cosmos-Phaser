@@ -56,7 +56,7 @@ export const DebugConfig = {
 
     /** Label delapan slot unit test untuk tiap mode; mode panel tidak punya unit test. */
     unitTestLabels: {
-        stress: ['START ENEMY', 'STRESS 1000', 'STRESS 3000', 'CYCLE LANES', '-', '-', '-', '-'],
+        stress: ['START ENEMY', 'STRESS 1000', 'STRESS 3000', 'CYCLE LANES', 'KILL PLAYER', '-', '-', '-'],
         powerup: ['LANE', 'ATK SPEED', 'SHIELD', 'LASER', 'NUKE', 'LIFE', '-', '-'],
         score: ['KILL COMMON', 'KILL ELITE', 'KILL BOSS', 'KILL LASER', 'KILL RAM', 'GRAZE', 'NUKE x10', 'NUKE x60'],
         panel: []
