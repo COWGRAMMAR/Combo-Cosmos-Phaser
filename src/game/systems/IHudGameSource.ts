@@ -25,4 +25,7 @@ export interface IHudGameSource
 
     /** Pool Grunt (untuk enemy counter di HUD). */
     getGruntPool(): GruntPool | undefined;
+
+    /** Apakah tombol Buang (Discard) sedang ditahan; untuk indikator visual HUD. */
+    isDiscardHeld(): boolean;
 }

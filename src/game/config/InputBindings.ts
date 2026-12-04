@@ -17,6 +17,7 @@ export const DEFAULT_INPUT_BINDINGS = {
     [InputAction.Slot1]: ['ONE'],
     [InputAction.Slot2]: ['TWO'],
     [InputAction.Slot3]: ['THREE'],
+    [InputAction.Discard]: ['Q'],
     [InputAction.DiscardModifier]: ['E'],
     [InputAction.Pause]: ['ESC']
 } as const satisfies InputBindingMap;
@@ -67,7 +68,8 @@ export const REBINDABLE_ACTIONS = [
     InputAction.Dash,
     InputAction.Slot1,
     InputAction.Slot2,
-    InputAction.Slot3
+    InputAction.Slot3,
+    InputAction.Discard
 ] as const;
 
 /** Urutan action slot sesuai index slot power-up (0 → Slot1). */

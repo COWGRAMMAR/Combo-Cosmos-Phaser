@@ -1,0 +1,1 @@
+jadi waktu menu backup dibuka lu gak bisa cancel balik ke main menu dan stuck disana, 1 1 nya cara biar bisa lanjut hanya lewat import atau export aja

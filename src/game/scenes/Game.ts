@@ -393,6 +393,10 @@ export class Game extends Phaser.Scene implements IHudGameSource
         // Hook: aktivasi buff -> skor flat
         this.events.on(GameEvents.POWER_UP_USED, this.handleScoreBuffActivate, this);
 
+        // Permintaan keluar ke Main Menu (dari Pause/GameOver) -> Game handle transisi sendiri.
+        // Pakai global game.events (sama seperti PauseManager) karena Pause emit ke global.
+        this.game.events.on(GameEvents.EXIT_TO_MAIN_MENU, this.handleExitToMainMenu, this);
+
         // Panel debug dibuat terakhir, setelah ScoreSystem & hook event terpasang.
         this.scoreDebug = new ScoreDebug(this, scoreSystem);
         this.powerUpDebug = new PowerUpDebugPanel(this);
@@ -537,7 +541,13 @@ export class Game extends Phaser.Scene implements IHudGameSource
         return this.grunts;
     }
 
-    /** Cek keybind slot: 1/2/3 pakai, tahan E lalu tekan 1/2/3 untuk membuang. */
+    /** Apakah tombol Buang (Discard) sedang ditahan; dibaca HUD untuk indikator visual. */
+    public isDiscardHeld(): boolean
+    {
+        return this.inputManager?.isDown(InputAction.Discard) ?? false;
+    }
+
+    /** Cek keybind slot: 1/2/3 pakai, tahan Q lalu tekan 1/2/3 untuk membuang. */
     private updateSlotKeybinds (): void
     {
         if (!this.slotManager || !this.activeBuffManager || !this.player || !this.weapon || !this.powerUps)
@@ -552,7 +562,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
             return;
         }
 
-        const discard = input.isDown(InputAction.DiscardModifier);
+        const discardHeld = input.isDown(InputAction.Discard);
         const slotCount = Math.min(SLOT_INPUT_ACTIONS.length, PowerUpConfig.item.slotCount);
 
         for (let i = 0; i < slotCount; i++)
@@ -562,9 +572,14 @@ export class Game extends Phaser.Scene implements IHudGameSource
                 continue;
             }
 
-            if (discard)
+            if (discardHeld)
             {
-                this.slotManager.discard(i);
+                // Buang hanya jika slot tidak kosong; beri skor flat per aksi buang.
+                if (this.slotManager.getSlotCountAt(i) > 0)
+                {
+                    this.slotManager.discard(i);
+                    this.scoreSystem?.addFlat(ComboScoreConfig.score.discardScore);
+                }
                 continue;
             }
 
@@ -724,6 +739,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.scoreSystem?.addFlat(ComboScoreConfig.score.buffActivateScore);
     };
 
+    /** Handler: keluar ke Main Menu (dari Pause/GameOver). Game scene handle transisi sendiri. */
+    private handleExitToMainMenu = (): void =>
+    {
+        this.scene.start('MainMenu');
+    };
+
     /** Menerapkan efek samping saat sebuah efek durasi mulai. */
     private handleEffectStart (type: EffectType): void
     {
@@ -830,7 +851,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.pauseManager?.destroy();
         this.pauseManager = undefined;
 
-        if (this.scene.isActive('Hud'))
+        // Stop Hud baik active maupun paused (PauseManager.destroy resume paused Hud).
+        const hudScene = this.scene.get('Hud');
+        if (hudScene && (hudScene.scene.isActive() || hudScene.scene.isPaused()))
         {
             this.scene.stop('Hud');
         }
@@ -886,6 +909,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.events.off(GameEvents.GRAZE, this.handleGraze, this);
         this.events.off(GameEvents.POWER_UP_COLLECTED, this.handleScoreItemPickup, this);
         this.events.off(GameEvents.POWER_UP_USED, this.handleScoreBuffActivate, this);
+        this.game.events.off(GameEvents.EXIT_TO_MAIN_MENU, this.handleExitToMainMenu, this);
         this.events.off(Phaser.Core.Events.PAUSE, this.handleScenePause, this);
         this.events.off(Phaser.Core.Events.RESUME, this.handleSceneResume, this);
 

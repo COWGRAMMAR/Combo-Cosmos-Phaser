@@ -49,7 +49,10 @@ export const ComboScoreConfig = {
         itemPickupScore: 5,
 
         /** Skor flat saat aktivasi buff dari slot. */
-        buffActivateScore: 5
+        buffActivateScore: 5,
+
+        /** Skor flat saat buang item dari slot (per aksi buang, bukan per stack). */
+        discardScore: 5
     },
 
     /** Rasio damage nuke per tier (berbasis max HP, bukan HP sekarang). */
