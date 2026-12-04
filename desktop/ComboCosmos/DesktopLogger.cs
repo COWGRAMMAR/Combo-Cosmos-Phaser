@@ -3,12 +3,12 @@ using System.IO;
 namespace ComboCosmos;
 
 /// <summary>
-/// Menulis log wrapper dan console game ke satu file di folder data aplikasi.
+/// Menulis log wrapper dan console game ke satu file di folder sementara.
 /// </summary>
 internal static class DesktopLogger
 {
     private static readonly string LogPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Path.GetTempPath(),
         "ComboCosmos",
         "desktop.log");
 
