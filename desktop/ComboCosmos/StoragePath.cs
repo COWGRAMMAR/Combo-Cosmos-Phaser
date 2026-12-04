@@ -25,7 +25,7 @@ internal static class StoragePath
         }
 
         string debug = Path.GetFullPath(
-            Path.Combine(baseDir, "..", "..", "..", "dist", "index.html"));
+            Path.Combine(baseDir, "..", "..", "..", "..", "..", "dist", "index.html"));
 
         if (File.Exists(debug))
         {
