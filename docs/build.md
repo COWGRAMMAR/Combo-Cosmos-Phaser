@@ -114,8 +114,8 @@ Cara paling singkat: double-click `run-desktop.bat`. Script itu memanggil `run-d
 Prasyarat tambahan:
 
 - Windows 10 atau lebih baru.
-- .NET SDK 11. Cek dengan `dotnet --version`, hasilnya harus `11.x`.
-- Microsoft Edge WebView2 Runtime. Runtime ini sudah terpasang di Windows 11 dan Windows 10 terbaru.
+- .NET SDK 11. Cek dengan `dotnet --version`, hasilnya harus `11.x`. Jika belum, bisa install dengan `winget install Microsoft.DotNet.SDK.11 --accept-package-agreements --accept-source-agreements --source winget`
+- Microsoft Edge WebView2 Runtime. Runtime ini sudah terpasang di Windows 11 dan Windows 10 terbaru. Apabila tidak ada terinstall (mungkin setelah debloat), bisa install dengan `winget install Microsoft.EdgeWebView2Runtime --accept-package-agreements --accept-source-agreements --source winget`
 
 Build dan jalankan manual dari PowerShell:
 
