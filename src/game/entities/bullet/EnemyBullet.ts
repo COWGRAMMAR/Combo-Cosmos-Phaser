@@ -45,6 +45,9 @@ export class EnemyBullet extends Bullet
      */
     public hasEnteredScreen: boolean = false;
 
+    /** True bila peluru ini sudah pernah memberi graze pada satu kali hidup. */
+    public hasGrazed: boolean = false;
+
     /** Sisa umur peluru dalam milidetik. */
     public remainingLifetimeMs: number = 0;
 
@@ -75,6 +78,8 @@ export class EnemyBullet extends Bullet
         this.radius = options?.radius ?? EnemyConfig.bullet.radius;
         this.remainingLifetimeMs = options?.maxLifetimeMs ?? EnemyConfig.bullet.maxLifetimeMs;
         this.hasEnteredScreen = false;
+        // Reset flag pooled di sini: semua jalur mati (despawn/clearAll/reset) berakhir di launch() berikutnya.
+        this.hasGrazed = false;
         this.moveStep = options?.moveStep ?? defaultMoveStep;
     }
 
