@@ -1,6 +1,14 @@
 import { EnemyTestConfig } from './EnemyTestConfig';
 import { PowerUpType } from '../types/PowerUpType';
 import type { DebugMode } from './DebugMode';
+import type { Tier2EnemyType } from '../types/Tier2EnemyType';
+
+/** Pemetaan tombol debug ke jenis enemy Tier 2; key memakai nama KeyCodes Phaser. */
+const tier2SpawnKeys: readonly { readonly type: Tier2EnemyType; readonly key: string }[] = [
+    { type: 'machineGun', key: 'I' },
+    { type: 'sharpshooter', key: 'O' },
+    { type: 'missileCruiser', key: 'M' }
+];
 
 /**
  * Konfigurasi seluruh alat debug: saklar global, tombol, mode bertingkat,
@@ -42,7 +50,10 @@ export const DebugConfig = {
             PowerUpType.Laser,
             PowerUpType.Nuke,
             PowerUpType.Life
-        ]
+        ],
+
+        /** Tombol unik untuk spawn Tier 2; aktif selama debug menyala, bukan slot mode. */
+        spawnTier2: tier2SpawnKeys
     },
 
     /** Label mode yang ditampilkan di header panel. */
@@ -122,6 +133,48 @@ export const DebugConfig = {
 
             /** Alpha garis arah. */
             alpha: 0.5
+        },
+
+        /** Garis aim machine gun dari badan ke posisi player. */
+        enemyAim: {
+            color: 0x00ff96,
+            alpha: 0.3,
+            lineWidth: 2
+        },
+
+        /** Garis aim sharpshooter; biru agar beda dari machine gun. */
+        sharpshooterAim: {
+            color: 0x4da6ff,
+            alpha: 0.45,
+            lineWidth: 2
+        },
+
+        /** Garis aim missile cruiser; hijau agar beda dari dua Tipe 2 lain. */
+        missileCruiserAim: {
+            color: 0x4ade80,
+            alpha: 0.45,
+            lineWidth: 2
+        },
+
+        /** Visual status node anchoring enemy Tier 2. */
+        anchoringNodes: {
+            /** Radius lingkaran node, dalam piksel. */
+            radius: 14,
+
+            /** Ketebalan garis lingkaran. */
+            lineWidth: 2,
+
+            /** Warna node kosong. */
+            freeColor: 0x64748b,
+
+            /** Warna node yang sedang dipesan unit. */
+            bookedColor: 0xfacc15,
+
+            /** Warna node yang sudah ditempati unit. */
+            occupiedColor: 0x22c55e,
+
+            /** Alpha garis node. */
+            alpha: 0.8
         }
     }
 } as const;
