@@ -27,13 +27,13 @@ Kalau kamu menambah action, tombol, atau pengaturan baru, baca ini dulu.
 | --- | --- |
 | Satu-satunya penyimpan settings | `cosmos:profile`, field `settings` (`language`, `keybinds`, `volumes`) |
 | Pembaca/pengubah settings | `ProfileService.updateSettings` / `resetSettings` |
-| Adapter untuk pemanggil lama | `SettingsManager` — tanpa state, tanpa `localStorage` |
+| Adapter untuk pemanggil lama | `SettingsManager`, tanpa state, tanpa `localStorage` |
 
 `SettingsManager` tidak menyimpan apa pun: `getBindings`/`getVolume` membaca `profileService.getSettings()`, sedangkan `setBinding`/`setVolume`/`resetAll` menulis lewat `updateSettings`/`resetSettings` lalu meng-emit event. Akses storage hanya lewat `StorageLayer` di dalam `ProfileService`.
 
 Sebelum profil dibuat, perubahan ditampung di `pendingSettings` dalam `ProfileService` dan dipakai `createProfile(name)`. `LanguageManager` tidak mengakses storage; bahasa diinit dari `profile.settings.language` (pra-profile `'en'`) dan tiap `setLanguage` menitip `updateSettings({ language })`.
 
-Key lama `combo-cosmos.settings.keybinds`, `combo-cosmos.settings.volume`, dan `combo-cosmos.language` tidak dibaca, tidak ditulis, dan tidak dihapus — dibiarkan mati. Tidak ada kompatibilitas mundur.
+Key lama `combo-cosmos.settings.keybinds`, `combo-cosmos.settings.volume`, dan `combo-cosmos.language` tidak dibaca, tidak ditulis, dan tidak dihapus. Key itu dibiarkan mati. Tidak ada kompatibilitas mundur.
 
 ## 3. Alur perubahan live
 
@@ -72,7 +72,7 @@ Tombol yang sah: huruf A sampai Z, angka `0` sampai `9` **dan nama KeyCodes `ZER
 | `Control` | `CTRL` |
 | `0` sampai `9` | `ZERO` sampai `NINE` |
 
-Digit harus dipetakan ke nama `KeyCodes` Phaser. `addKey('1')` menghasilkan Key dengan keyCode undefined, jadi tombol itu tidak pernah merespons. Karena itu `normalizeKeyName('1')` menghasilkan `ONE`, dan `ZERO`..`NINE` kini ikut terdaftar di `VALID_KEY_NAMES` — keduanya diterima saat rebind maupun saat memuat binding.
+Digit harus dipetakan ke nama `KeyCodes` Phaser. `addKey('1')` menghasilkan Key dengan keyCode undefined, jadi tombol itu tidak pernah merespons. Karena itu `normalizeKeyName('1')` menghasilkan `ONE`, dan `ZERO`..`NINE` kini ikut terdaftar di `VALID_KEY_NAMES`. Keduanya diterima saat rebind maupun saat memuat binding.
 
 `ESC` dan tombol mouse ditolak. `ESC` dipakai untuk membatalkan rebind dan membuka menu pause. Tombol mouse dipakai untuk klik antarmuka.
 
@@ -122,7 +122,7 @@ Resolusi deferred / rencana jangka panjang: menu tidak menyediakan pengaturan re
 2. Tambah binding default di `DEFAULT_INPUT_BINDINGS`.
 3. Tambah action ke `REBINDABLE_ACTIONS`.
 4. Tambah key `settings.keybind.<action>` di `en.json` dan `id.json`.
-5. Jalankan `bun run lang:check`.
+5. Jalankan `npm run lang:check`.
 6. Tambah baris di `docs/struktur-file.md` kalau ada file baru.
 
 ### Menambah tombol yang sah
@@ -149,13 +149,13 @@ Ikuti bagian 7 di `docs/language.md`. Tombol di Settings perlu ditambah secara m
 12. Klik Slot1, tekan digit `1`: label berubah menjadi `ONE` (bukan kembali ke label lama); jalankan game, tekan `1`, pastikan slot terpakai.
 13. Gerak default: tekan `W`/`S`/`A`/`D` di game, pemain naik/turun/kiri/kanan; panah tidak menggerakkan pemain lagi.
 14. Rebind Fire ke `E`: Fire menampilkan `E`, `DiscardModifier` otomatis memakai `SPACE`; tahan `SPACE` lalu tekan `1`, isi slot ke-1 terbuang.
-15. Profil lama yang menyimpan dua kunci gerak (misalnya `["UP","W"]`) dibaca saat load menjadi `["UP"]` saja — tombol pertama yang tersimpan, tanpa migrasi khusus; perbaikan dicatat di console.
+15. Profil lama yang menyimpan dua kunci gerak (misalnya `["UP","W"]`) dibaca saat load menjadi `["UP"]` saja. Tombol pertama yang tersimpan dipakai, tanpa migrasi khusus; perbaikan dicatat di console.
 16. Rebind Fire ke `SHIFT` lalu perhatikan tombol Dash: labelnya langsung berubah menjadi `SPACE` tanpa keluar/masuk menu atau restart scene.
 
 ## 11. Perintah validasi
 
 | Perintah | Fungsi |
 | --- | --- |
-| `bun x tsc --noEmit` | cek tipe TypeScript |
-| `bun run build` | build produksi |
-| `bun run lang:check` | samakan key antar file bahasa |
+| `npx tsc --noEmit` | cek tipe TypeScript |
+| `npm run build` | build produksi |
+| `npm run lang:check` | samakan key antar file bahasa |
