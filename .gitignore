@@ -37,6 +37,11 @@ desktop/publish/
 # Hasil coverage tes
 coverage/
 
+# Hasil build wrapper desktop (.NET)
+desktop/**/bin/
+desktop/**/obj/
+desktop/publish/
+
 # Folder perencanaan pribadi (draf rencana, tidak di-commit)
 thoughts/
 plans/personal-*/
