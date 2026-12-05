@@ -12,13 +12,13 @@ export const ComboScoreConfig = {
         tiers: [
             { minCombo: 0,   mult: 100 },
             { minCombo: 10,  mult: 150 },
-            { minCombo: 25,  mult: 200 },
-            { minCombo: 50,  mult: 300 },
-            { minCombo: 100, mult: 400 }
+            { minCombo: 20,  mult: 200 },
+            { minCombo: 40,  mult: 300 },
+            { minCombo: 50, mult: 400 }
         ] as const,
 
         /** Batas tambahan combo per aktivasi nuke (cap, bukan total). */
-        nukeComboCap: 50
+        nukeComboCap: 30
     },
 
     /** Domain skor: basis per tier, nilai graze, bonus flat, skor flat. */
@@ -33,6 +33,12 @@ export const ComboScoreConfig = {
         /** Nilai skor per graze (dikali multiplier). */
         grazeValue: 5,
 
+        /**
+         * Radius near-miss graze dalam piksel, diukur dari posisi pemain.
+         * Angka DEFAULT untuk tuning: peluru di dalam radius ini tapi tidak kena hitbox dihitung graze.
+         */
+        grazeRadius: 42,
+
         /** Bonus flat untuk kill lewat laser (ditambah SETELAH pembulatan, TIDAK dikali multiplier). */
         bonusLaser: 20,
 
@@ -43,7 +49,10 @@ export const ComboScoreConfig = {
         itemPickupScore: 5,
 
         /** Skor flat saat aktivasi buff dari slot. */
-        buffActivateScore: 5
+        buffActivateScore: 5,
+
+        /** Skor flat saat buang item dari slot (per aksi buang, bukan per stack). */
+        discardScore: 5
     },
 
     /** Rasio damage nuke per tier (berbasis max HP, bukan HP sekarang). */
@@ -54,11 +63,8 @@ export const ComboScoreConfig = {
     } as const
 } as const;
 
-/** Enum tier musuh (digunakan config & ScoreSystem). */
-export type EnemyTier = 'common' | 'elite' | 'boss';
-
-/** Enum sumber kill (digunakan ScoreSystem.registerKill). */
-export type DamageSource = 'bullet' | 'laser' | 'ram' | 'nuke';
+/** Vocabulary combat dipakai ulang di sini agar import lama tidak berubah. */
+export type { DamageSource, EnemyTier } from '../types/Combat';
 
 /** Tipe tier config untuk lookup. */
 export type TierConfig = typeof ComboScoreConfig.score.base;

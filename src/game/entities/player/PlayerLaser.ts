@@ -112,7 +112,7 @@ export class PlayerLaser
                 continue;
             }
 
-            enemy.takeDamage(PlayerConfig.laser.damage);
+            enemy.takeDamage(PlayerConfig.laser.damage, 'laser');
         }
     }
 }

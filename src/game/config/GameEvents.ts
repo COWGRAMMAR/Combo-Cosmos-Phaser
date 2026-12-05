@@ -1,11 +1,23 @@
 export const GameEvents = {
     ENEMY_KILLED: 'enemy-killed',
+    /** Dipancarkan saat musuh hilang karena kontak badan pemain, bukan karena damage. */
+    ENEMY_DESTROYED: 'enemy-destroyed',
+    /** Dipancarkan saat musuh keluar canvas tanpa mati. */
+    ENEMY_EXITED: 'enemy-exited',
     PLAYER_DIED: 'player-died',
     PLAYER_DAMAGED: 'player-damaged',
     /** Dipancarkan saat peluru musuh benar-benar mengenai pemain. */
     PLAYER_HIT: 'player-hit',
-    /** Dipancarkan setelah bom membersihkan layar. */
-    BOMB_USED: 'bomb-used',
+    /** Dipancarkan NukeBuff saat dipakai; memicu PowerUpManager membersihkan layar. */
+    NUKE_USED: 'nuke-used',
+    /** Dipancarkan PowerUpManager saat nuke mulai; memicu feedback bola api dan ducking. */
+    NUKE_STARTED: 'nuke-started',
+    /** Dipancarkan PowerUpManager saat nuke mencapai puncak; memicu flash, shake, dan kill. */
+    NUKE_IMPACT: 'nuke-impact',
+    /** Dipancarkan PowerUpManager saat batch damage nuke dimulai; membuka batch skor. */
+    NUKE_BATCH_STARTED: 'nuke-batch-started',
+    /** Dipancarkan PowerUpManager saat batch damage nuke selesai; menutup batch skor. */
+    NUKE_BATCH_ENDED: 'nuke-batch-ended',
     SCORE_CHANGED: 'score-changed',
     COMBO_CHANGED: 'combo-changed',
     GAME_OVER: 'game-over',
@@ -25,4 +37,6 @@ export const GameEvents = {
     KEYBINDS_CHANGED: 'keybinds-changed',
     /** Dipancarkan setelah volume disimpan; pembawa tipe volume dan persentase baru. */
     VOLUME_CHANGED: 'volume-changed',
+    /** Permintaan keluar ke Main Menu (dari Pause/GameOver). Game scene yang handle transisi. */
+    EXIT_TO_MAIN_MENU: 'exit-to-main-menu',
 } as const;

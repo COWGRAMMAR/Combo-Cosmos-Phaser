@@ -3,8 +3,8 @@
 Dokumen ini untuk yang nanti mengganti placeholder Phaser dengan aset asli (PNG / atlas sprite sheet).
 Tujuannya: migrasi aset **tidak** membongkar entity, pool peluru, atau scene.
 
-- **Status:** fondasi selesai (`plans/6#-asset-manager-foundation.md`)
-- **Belum ada:** loader atlas, audio, ikon power-up berbasis tekstur
+- **Status:** fondasi selesai
+- **Belum ada:** loader atlas, aset/SFX audio (adapter volume `SoundManager` sudah ada), marker power-up dunia berbasis tekstur (ikon power-up HUD sudah lewat `AssetKeys`/manifest)
 - **Validasi:** `node "node_modules\typescript\bin\tsc" --noEmit` (exit 0)
 
 ---
@@ -58,7 +58,7 @@ Idempotensi dijaga lewat `textures.exists()` dan `anims.exists()`.
 ```
 src/game/
 ├─ config/
-│  ├─ AssetKeys.ts        # 7 key logis + tipe AssetKey
+│  ├─ AssetKeys.ts        # 13 key logis + tipe AssetKey
 │  └─ AssetManifest.ts    # AssetManifest (boot/main/placeholders/animations) + AnimKeys
 ├─ systems/
 │  └─ AssetManager.ts     # API tunggal aset; juga menyimpan resep placeholder
@@ -141,6 +141,7 @@ Tambahkan entri di `AssetManifest.animations`, ekspos key-nya lewat `AnimKeys`, 
 | `MainMenu` | `AssetKeys.Background`, `AssetKeys.Logo` | `add.image(...)` |
 | `GameOver` | `AssetKeys.Background` | `add.image(...)` |
 | `Player` | `AnimKeys.PlayerIdle` | `this.play(...)` |
+| `HudRightPanel` �+' `PowerUpSlotBox` / `ActiveBuffRow` | `AssetKeys.PowerUpIcon*` (6 ikon) | `resolve()` di `Hud.ts` �+' diteruskan ke panel kanan (slot & buff aktif) |
 
 Catatan: `PlayerBullet`/`EnemyBullet` dibuat oleh Phaser `Group`, jadi constructor-nya terkunci
 pada `(scene, x, y, texture, frame)`. `frame` diteruskan lewat `group.create(...)`, bukan lewat `AssetRef`
@@ -160,7 +161,7 @@ di dalam bullet.
 | `PlayerBullet` | lingkaran radius `PlayerConfig.weapon.bulletRadius` | sprite peluru kecil | Tidak ada |
 | `EnemyBullet` | lingkaran radius `EnemyConfig.bullet.radius` | sprite peluru musuh | Tidak ada |
 | `Background` | `public/assets/bg.png` | artwork final (ukuran sama atau di-scale di scene) | Tidak ada |
-| `Logo` | `public/assets/logo.png` | logo final | Tidak ada |
+| `Logo` | `public/assets/logo-upscaled.png` (file aktual; `logo.png` juga ada) | logo final | Tidak ada |
 
 ### 6.2 Langkah migrasi (urutan yang aman)
 
@@ -196,7 +197,7 @@ Ini masih digambar langsung dengan Graphics/Shape setiap frame, **bukan** aset b
 - `entities/effects/Shield.ts` (lingkaran shield, radius berubah per frame)
 - `entities/effects/Shockwave.ts` (ring meluas)
 - `entities/player/PlayerLaser.ts` (rectangle beam)
-- Ikon/tanda power-up di `PowerUpSpawnManager` (`add.circle`)
+- Marker/tanda power-up dunia di `PowerUpSpawnManager` (`add.circle`, placeholder); ikon power-up HUD sudah tekstur berbasis `AssetKeys.PowerUpIcon*`
 - Semua teks & panel UI (`Hud`, `Pause`, `MainMenu`, `DebugOverlay`)
 
 Migrasinya akan butuh animasi/`RenderTexture` dan masuk ke plan terpisah (ranah plan #3/#4/#5),

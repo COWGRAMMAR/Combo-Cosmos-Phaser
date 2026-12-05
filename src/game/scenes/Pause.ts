@@ -4,23 +4,36 @@ import { DEFAULT_INPUT_BINDINGS } from '../config/InputBindings';
 import { PauseConfig } from '../config/PauseConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
 import { InputAction } from '../types/InputAction';
+import { Popup } from '../ui/Popup';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
 
-/** Overlay pause di atas gameplay; isinya masih placeholder. TEMP */
+/** Overlay pause di atas gameplay dengan opsi Kembali ke Menu Utama + konfirmasi. */
 export class Pause extends Scene
 {
+    /** Elemen UI menu pause utama (untuk disembunyikan saat popup buka). */
+    private pauseTitle?: TranslatedText;
+    private pauseHint?: TranslatedText;
+    private btnSettings?: TranslatedText;
+    private btnMainMenu?: TranslatedText;
+
+    /** Popup konfirmasi kembali ke menu; undefined saat tertutup. */
+    private confirmPopup?: Popup;
+
     /** Mendaftarkan scene Pause. */
     constructor()
     {
         super('Pause');
     }
 
-    /** Menampilkan overlay dan menunggu klik atau ESC untuk resume. */
+    /** Menampilkan overlay pause dengan tombol Settings dan Kembali ke Menu Utama. */
     create(): void
     {
         const center = ScreenConfig.center;
 
+        this.confirmPopup = undefined;
+
+        // Overlay gelap full-screen.
         this.add.rectangle(
             center.x,
             center.y,
@@ -30,7 +43,8 @@ export class Pause extends Scene
             PauseConfig.overlay.alpha
         );
 
-        new TranslatedText(
+        // Judul PAUSED.
+        this.pauseTitle = new TranslatedText(
             this,
             center.x,
             center.y + PauseConfig.title.offsetY,
@@ -46,7 +60,8 @@ export class Pause extends Scene
             }
         ).setOrigin(0.5);
 
-        new TranslatedText(
+        // Hint: klik/ESC untuk resume.
+        this.pauseHint = new TranslatedText(
             this,
             center.x,
             center.y + PauseConfig.hint.offsetY,
@@ -60,58 +75,140 @@ export class Pause extends Scene
             }
         ).setOrigin(0.5);
 
-        // Tombol Settings di bawah hint.
-        const btnSettings = new TranslatedText(this, center.x, center.y + PauseConfig.hint.offsetY + 60, 'pause.button.settings', undefined, {
-            fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff',
-            stroke: '#000000', strokeThickness: 4
+        // Tombol Settings.
+        this.btnSettings = new TranslatedText(this, center.x, center.y + PauseConfig.button.settingsOffsetY, 'pause.button.settings', undefined, {
+            fontFamily: PauseConfig.button.fontFamily, fontSize: PauseConfig.button.fontSize, color: PauseConfig.button.color,
+            stroke: PauseConfig.button.stroke, strokeThickness: PauseConfig.button.strokeThickness
         }).setOrigin(0.5);
-        btnSettings.setInteractive({ useHandCursor: true });
-        btnSettings.on('pointerdown', (
+        this.btnSettings.setInteractive({ useHandCursor: true });
+        this.btnSettings.on('pointerdown', (
             _pointer: Phaser.Input.Pointer,
             _localX: number,
             _localY: number,
             event: Phaser.Types.Input.EventData
         ) => {
-
-            // Batalkan event scene-level Pause supaya klik ini tidak memicu resume.
-            // Memakai container event Phaser, bukan pointer.event (DOM), karena
-            // yang dibatalkan harus POINTER_DOWN di InputPlugin scene ini.
             event.stopPropagation();
-
-            // Launch Settings scene (Game & Pause tetap paused), beri tahu caller.
+            if (this.confirmPopup !== undefined || this.scene.isActive('Settings'))
+            {
+                return;
+            }
             this.scene.launch('Settings', { caller: 'Pause' });
+        });
 
+        // Tombol Kembali ke Menu Utama (di bawah Settings).
+        this.btnMainMenu = new TranslatedText(this, center.x, center.y + PauseConfig.button.mainMenuOffsetY, 'pause.button.main_menu', undefined, {
+            fontFamily: PauseConfig.button.fontFamily, fontSize: PauseConfig.button.fontSize, color: PauseConfig.button.color,
+            stroke: PauseConfig.button.stroke, strokeThickness: PauseConfig.button.strokeThickness
+        }).setOrigin(0.5);
+        this.btnMainMenu.setInteractive({ useHandCursor: true });
+        this.btnMainMenu.on('pointerdown', (
+            _pointer: Phaser.Input.Pointer,
+            _localX: number,
+            _localY: number,
+            event: Phaser.Types.Input.EventData
+        ) => {
+            event.stopPropagation();
+            if (this.confirmPopup !== undefined || this.scene.isActive('Settings'))
+            {
+                return;
+            }
+            this.openConfirm();
         });
 
         bindDesignCamera(this);
 
-        // Klik melanjutkan game hanya kalau Settings tidak sedang terbuka.
-        // Pakai on, bukan once, supaya klik yang diblokir tidak menghabiskan listener.
+        // Klik melanjutkan game hanya kalau Settings tidak terbuka DAN popup konfirmasi tidak terbuka.
         this.input.on('pointerdown', () => {
-
-            if (this.scene.isActive('Settings'))
+            if (this.scene.isActive('Settings') || this.confirmPopup !== undefined)
             {
                 return;
             }
-
-            // Minta PauseManager melanjutkan gameplay dan HUD.
             this.game.events.emit(GameEvents.PAUSE_RESUME);
-
         });
 
+        // ESC untuk resume (hanya kalau Settings & popup konfirmasi tidak terbuka).
         const pauseKey = DEFAULT_INPUT_BINDINGS[InputAction.Pause][0];
-
-        // Scene Game berhenti update saat paused, jadi tombol resume ditangani di sini.
         this.input.keyboard?.on(`keydown-${pauseKey}`, (event: KeyboardEvent) => {
-
-            // Abaikan auto-repeat dan jangan resume saat Settings sedang terbuka.
-            if (event.repeat || this.scene.isActive('Settings'))
+            if (event.repeat || this.scene.isActive('Settings') || this.confirmPopup !== undefined)
             {
                 return;
             }
-
             this.game.events.emit(GameEvents.PAUSE_RESUME);
-
         });
+    }
+
+    /** Membuka popup konfirmasi kembali ke menu dengan menu pause disembunyikan. */
+    private openConfirm(): void
+    {
+        if (this.confirmPopup !== undefined)
+        {
+            return;
+        }
+
+        this.setPauseMenuVisible(false);
+        this.confirmPopup = new Popup(this, {
+            titleKey: 'pause.confirm.title',
+            bodyKey: 'pause.confirm.no_run',
+            actions: [
+                { labelKey: 'pause.confirm.cancel', onClick: () => this.closeConfirm(true) },
+                {
+                    labelKey: 'pause.confirm.exit',
+                    variant: 'danger',
+                    onClick: () => {
+                        this.closeConfirm(false);
+                        this.game.events.emit(GameEvents.EXIT_TO_MAIN_MENU);
+                    }
+                }
+            ],
+            onEscape: () => this.closeConfirm(true)
+        });
+    }
+
+    /** Menutup popup konfirmasi; bila `restore`, tampilkan kembali menu pause. */
+    private closeConfirm(restore: boolean): void
+    {
+        const popup = this.confirmPopup;
+        this.confirmPopup = undefined;
+        popup?.close();
+
+        if (restore)
+        {
+            this.setPauseMenuVisible(true);
+        }
+    }
+
+    /** Menampilkan/menyembunyikan elemen menu pause sekaligus mengatur interaktivitasnya. */
+    private setPauseMenuVisible(visible: boolean): void
+    {
+        this.pauseTitle?.setVisible(visible);
+        this.pauseHint?.setVisible(visible);
+
+        if (this.btnSettings !== undefined)
+        {
+            this.btnSettings.setVisible(visible);
+
+            if (visible)
+            {
+                this.btnSettings.setInteractive({ useHandCursor: true });
+            }
+            else
+            {
+                this.btnSettings.disableInteractive();
+            }
+        }
+
+        if (this.btnMainMenu !== undefined)
+        {
+            this.btnMainMenu.setVisible(visible);
+
+            if (visible)
+            {
+                this.btnMainMenu.setInteractive({ useHandCursor: true });
+            }
+            else
+            {
+                this.btnMainMenu.disableInteractive();
+            }
+        }
     }
 }
