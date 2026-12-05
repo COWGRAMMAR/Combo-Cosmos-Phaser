@@ -27,8 +27,5 @@
   "dependencies": {
     "phaser": "4.0.0",
     "terser": "^5.39.0"
-  },
-  "allowScripts": {
-    "esbuild@0.25.2": true
   }
 }
