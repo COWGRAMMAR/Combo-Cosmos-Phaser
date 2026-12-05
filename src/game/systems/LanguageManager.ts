@@ -3,14 +3,15 @@ import { GameEvents } from '../config/GameEvents';
 import { LanguageConfig } from '../config/language/LanguageConfig';
 import enTable from '../config/language/en.json';
 import idTable from '../config/language/id.json';
+import { profileService } from '../services/profile/ProfileService';
 import type { LanguageCode, TranslationParams, TranslationTable } from '../types/Language';
 
 /** Hanya satu instance manager untuk seluruh game; dibuat saat pertama dibutuhkan. */
 let cachedManager: LanguageManager | undefined;
 
 /**
- * Sumber tunggal bahasa aktif: menerjemahkan key, menyimpan pilihan pemain,
- * dan mengumumkan perubahan lewat event global.
+ * Sumber tunggal bahasa aktif: menerjemahkan key dan mengumumkan perubahan lewat event global.
+ * Manager ini tidak mengakses storage; inisialisasi dan persistensi menjadi urusan pemanggil.
  * Manager ini tidak mengenal scene maupun alat debug; pemanggil yang menyediakan emitter.
  */
 export class LanguageManager
@@ -26,8 +27,8 @@ export class LanguageManager
 
     private constructor()
     {
-        // Pilihan tersimpan dibaca sekali saat start; nilai rusak/tidak dikenal jatuh ke default.
-        this.currentLanguage = LanguageManager.readStoredLanguage();
+        // Sebelum pemanggil menginisialisasi, teks selalu memakai bahasa default.
+        this.currentLanguage = LanguageConfig.defaultLanguage;
     }
 
     /** Mengambil instance tunggal, membuatnya kalau belum ada. */
@@ -47,6 +48,14 @@ export class LanguageManager
         this.eventEmitter = emitter;
     }
 
+    /** Menetapkan bahasa awal dari pemanggil; nilai tak didukung jatuh ke default tanpa emit. */
+    public init(language: LanguageCode): void
+    {
+        this.currentLanguage = LanguageManager.isSupportedLanguage(language)
+            ? language
+            : LanguageConfig.defaultLanguage;
+    }
+
     /** Menerjemahkan key dengan rantai fallback: bahasa aktif → fallback → key mentah. */
     public t(key: string, params?: TranslationParams): string
     {
@@ -64,7 +73,7 @@ export class LanguageManager
     }
 
     /**
-     * Mengganti bahasa aktif: validasi → simpan → umumkan.
+     * Mengganti bahasa aktif di memori: validasi → ubah → umumkan.
      * Mengembalikan false kalau kode tidak didukung atau sama dengan bahasa sekarang,
      * sehingga pemanggil bisa membedakan "berubah" dari "tidak ada yang berubah".
      */
@@ -76,7 +85,7 @@ export class LanguageManager
         }
 
         this.currentLanguage = language;
-        this.persistLanguage(language);
+        profileService.updateSettings({ language });
         this.eventEmitter?.emit(GameEvents.LANGUAGE_CHANGED, language);
 
         return true;
@@ -94,40 +103,7 @@ export class LanguageManager
         return this.currentLanguage;
     }
 
-    /** Membaca bahasa tersimpan; akses storage yang gagal tidak boleh mematikan game. */
-    private static readStoredLanguage(): LanguageCode
-    {
-        try
-        {
-            const stored = window.localStorage.getItem(LanguageConfig.storageKey);
-
-            if (stored !== null && LanguageManager.isSupportedLanguage(stored))
-            {
-                return stored;
-            }
-        }
-        catch
-        {
-            // Storage bisa diblokir (mode privat/kebijakan browser); pakai bahasa default.
-        }
-
-        return LanguageConfig.defaultLanguage;
-    }
-
-    /** Menyimpan pilihan pemain; kegagalan storage diabaikan supaya game tetap jalan. */
-    private persistLanguage(language: LanguageCode): void
-    {
-        try
-        {
-            window.localStorage.setItem(LanguageConfig.storageKey, language);
-        }
-        catch
-        {
-            // Sama seperti pembacaan: gagal simpan bukan alasan menghentikan permainan.
-        }
-    }
-
-    /** Memastikan kode dari luar (storage/argumen) benar-benar bahasa yang didukung. */
+    /** Memastikan kode dari luar benar-benar bahasa yang didukung. */
     private static isSupportedLanguage(value: string): value is LanguageCode
     {
         return (LanguageConfig.supportedLanguages as readonly string[]).includes(value);
