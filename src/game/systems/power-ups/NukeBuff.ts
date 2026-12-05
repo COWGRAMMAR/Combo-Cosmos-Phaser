@@ -4,9 +4,10 @@ import type { IPowerUpBuff } from './IPowerUpBuff';
 import type { Player } from '../../entities/player/Player';
 import type { PlayerWeapon } from '../../entities/player/PlayerWeapon';
 import type { EffectManager } from '../EffectManager';
+import { GameEvents } from '../../config/GameEvents';
 
 /**
- * Buff slotted: bom instan, damage besar ke semua musuh + clear peluru musuh.
+ * Buff slotted: nuke instan, damage besar ke semua musuh + clear peluru musuh.
  * Tetap terpakai walau musuh kosong (tidak ditolak).
  */
 export class NukeBuff implements IPowerUpBuff
@@ -41,7 +42,7 @@ export class NukeBuff implements IPowerUpBuff
         return false;
     }
 
-    /** Memakai bom: damage semua musuh aktif lalu clear peluru musuh. */
+    /** Memakai nuke: damage semua musuh aktif lalu clear peluru musuh. */
     public apply(
         _player: Player,
         _weapon: PlayerWeapon,
@@ -49,8 +50,8 @@ export class NukeBuff implements IPowerUpBuff
         scene: Phaser.Scene
     ): void
     {
-        // Damage dan clear handled oleh PowerUpManager.useBomb() yang memiliki
+        // Damage dan clear handled oleh PowerUpManager.useNuke() yang memiliki
         // referensi enemyBullets dan enemies. Di sini hanya trigger event.
-        scene.events.emit('nuke-used');
+        scene.events.emit(GameEvents.NUKE_USED);
     }
 }

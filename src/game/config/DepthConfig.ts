@@ -10,5 +10,7 @@ export const DepthConfig = {
     enemyBullet: 300,
     player: 400,
     effect: 500,
-    worldUi: 600
+    nukeFireball: 550,
+    worldUi: 600,
+    nukeFlash: 650
 } as const;
