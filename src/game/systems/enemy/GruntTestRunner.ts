@@ -1,4 +1,4 @@
-import { EnemyTestConfig } from '../../config/EnemyTestConfig';
+import { EnemyTestConfig } from '../../debug/EnemyTestConfig';
 import { GruntConfig } from '../../config/GruntConfig';
 import { GruntPool } from './GruntPool';
 import type { IGruntFormation } from './IGruntFormation';
@@ -9,7 +9,7 @@ import { WallFormation } from './WallFormation';
 
 /**
  * Menjalankan satu skenario tes Grunt tanpa WaveManager.
- * Runner pusat EnemyTestRunner yang memutuskan apakah Grunt boleh aktif;
+ * `EnemyTestConfig` dari debug yang memutuskan apakah Grunt boleh aktif;
  * class ini hanya membaca skenario dan menggerakkan formasi.
  * Skenario single/wall/stream memunculkan pola sekali, rain mengulanginya.
  */
@@ -36,7 +36,7 @@ export class GruntTestRunner
     {
         this.reset();
 
-        switch (EnemyTestConfig.enemies.grunt.scenario)
+        switch (EnemyTestConfig.scenario)
         {
             case 'single':
                 this.startFormation(new SingleFormation(this.pool));

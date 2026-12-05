@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { AssetKeys } from '../../config/AssetKeys';
-import { EnemyTestConfig } from '../../config/EnemyTestConfig';
+import { Tier2MovementConfig } from '../../config/Tier2MovementConfig';
 import { MachineGun } from '../../entities/enemy/MachineGun';
 import { MissileCruiser } from '../../entities/enemy/MissileCruiser';
 import { Sharpshooter } from '../../entities/enemy/Sharpshooter';
@@ -40,7 +40,7 @@ export class Tier2SpawnManager
     {
         this.nodes = new AnchoringNodeManager();
 
-        const poolSize = EnemyTestConfig.tier2PoolSizePerType;
+        const poolSize = Tier2MovementConfig.tier2PoolSizePerType;
 
         for (let i = 0; i < poolSize; i++)
         {

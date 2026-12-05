@@ -33,6 +33,9 @@ export const Tier2MovementConfig = {
     /** Strategi default saat unit meminta node kosong. */
     selection: 'nearest' as NodeSelectionStrategy,
 
+    /** Jumlah instance yang di-prewarm untuk tiap jenis Tier 2. */
+    tier2PoolSizePerType: 8,
+
     /** Kecepatan unit saat terbang dari atas menuju node, dalam piksel/detik. */
     entrySpeed: 50,
 

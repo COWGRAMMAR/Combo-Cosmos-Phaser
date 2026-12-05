@@ -1,59 +1,84 @@
+import { EnemyTestConfig } from './EnemyTestConfig';
 import { PowerUpType } from '../types/PowerUpType';
+import type { DebugMode } from './DebugMode';
 import type { Tier2EnemyType } from '../types/Tier2EnemyType';
 
 /** Pemetaan tombol debug ke jenis enemy Tier 2; key memakai nama KeyCodes Phaser. */
 const tier2SpawnKeys: readonly { readonly type: Tier2EnemyType; readonly key: string }[] = [
-    { type: 'machineGun', key: 'FOUR' },
-    { type: 'sharpshooter', key: 'FIVE' },
-    { type: 'missileCruiser', key: 'SIX' }
+    { type: 'machineGun', key: 'I' },
+    { type: 'sharpshooter', key: 'O' },
+    { type: 'missileCruiser', key: 'M' }
 ];
 
 /**
- * Konfigurasi seluruh alat debug: saklar global, tombol, jumlah stress,
- * dan styling visual overlay. Semua nilai debug ada di sini, bukan di
- * file implementasi (DebugTools, DebugOverlay).
+ * Konfigurasi seluruh alat debug: saklar global, tombol, mode bertingkat,
+ * jumlah stress, label legend, dan styling visual overlay. Semua nilai debug
+ * ada di sini, bukan di file implementasi (DebugTools, DebugOverlay).
  */
 export const DebugConfig = {
-    /** Saklar global visual debug; false menyembunyikan overlay dan jalur item. */
-    enabled: true,
+    /** Nilai awal mode debug saat scene Game dibuat; F1 menyalakannya saat runtime. */
+    enabled: false,
 
     /** Tombol keyboard untuk tiap aksi debug. */
     keys: {
-        /** F1: tampilkan/sembunyikan overlay statistik. */
-        overlay: 'F1',
+        /** F1: nyalakan/matikan seluruh debug; saat mati mode dan panel ikut di-reset. */
+        masterToggle: 'F1',
 
-        /** F2: hujan peluru musuh dalam jumlah ringan. */
-        stressLight: 'F2',
+        /** Tombol masuk/keluar sub-mode; menggantikan tombol 1/2/3 yang dipakai slot gameplay. */
+        modes: {
+            /** `[`: mode stress bullet + enemy. */
+            stress: 'OPEN_BRACKET',
+            /** `]`: mode power-up. */
+            powerup: 'CLOSED_BRACKET',
+            /** `\`: mode skor, menggantikan tombol L. */
+            score: 'BACK_SLASH',
+            /** `;`: mode panel ke-4 berisi stat umum, tanpa unit test. */
+            panel: 'SEMICOLON'
+        },
 
-        /** F3: hujan peluru musuh dalam jumlah berat. */
-        stressHeavy: 'F3',
-
-        /** F4: putar jumlah jalur tembak pemain. */
-        cycleLanes: 'F4',
-
-        /** Digit 8: ganti bahasa aktif; didengar langsung dari window agar tetap jalan saat pause. */
-        toggleLanguage: '8',
-
-        /** Pemetaan tombol Z..N ke jenis power-up, sesuai urutan tombol. */
-        powerUps: [
-            { type: PowerUpType.Lane, key: 'Z' },
-            { type: PowerUpType.AtkSpeed, key: 'X' },
-            { type: PowerUpType.Shield, key: 'C' },
-            { type: PowerUpType.Laser, key: 'V' },
-            { type: PowerUpType.Bomb, key: 'B' },
-            { type: PowerUpType.Life, key: 'N' }
+        /** Delapan slot unit test bersama; artinya ditentukan mode aktif. */
+        unitTest: [
+            EnemyTestConfig.resetKeyEnabled ? EnemyTestConfig.resetKey : 'R',
+            'T', 'Y', 'U', 'F', 'G', 'H', 'J'
         ],
 
-        /** Pemetaan tombol 4/5/6 ke jenis enemy Tier 2. */
+        /** Urutan power-up untuk slot mode power-up. */
+        powerUps: [
+            PowerUpType.Lane,
+            PowerUpType.AtkSpeed,
+            PowerUpType.Shield,
+            PowerUpType.Laser,
+            PowerUpType.Nuke,
+            PowerUpType.Life
+        ],
+
+        /** Tombol unik untuk spawn Tier 2; aktif selama debug menyala, bukan slot mode. */
         spawnTier2: tier2SpawnKeys
+    },
+
+    /** Label mode yang ditampilkan di header panel. */
+    modeLabels: {
+        none: 'NONE',
+        stress: 'STRESS',
+        powerup: 'POWERUP',
+        score: 'SCORE',
+        panel: 'PANEL'
+    } as Record<DebugMode, string>,
+
+    /** Label delapan slot unit test untuk tiap mode; mode panel tidak punya unit test. */
+    unitTestLabels: {
+        stress: ['START ENEMY', 'STRESS 1000', 'STRESS 3000', 'CYCLE LANES', 'KILL PLAYER', '-', '-', '-'],
+        powerup: ['LANE', 'ATK SPEED', 'SHIELD', 'LASER', 'NUKE', 'LIFE', '-', '-'],
+        score: ['KILL COMMON', 'KILL ELITE', 'KILL BOSS', 'KILL LASER', 'KILL RAM', 'GRAZE', 'NUKE x10', 'NUKE x60'],
+        panel: []
     },
 
     /** Jumlah peluru yang dijatuhkan saat tombol stress ditekan. */
     stress: {
-        /** Jumlah ringan (F2) untuk uji baseline performa. */
+        /** Jumlah ringan (slot T) untuk uji baseline performa. */
         light: 1000,
 
-        /** Jumlah berat (F3) untuk menguji batas pool dan penurunan FPS. */
+        /** Jumlah berat (slot Y) untuk menguji batas pool dan penurunan FPS. */
         heavy: 3000
     },
 
@@ -110,39 +135,24 @@ export const DebugConfig = {
             alpha: 0.5
         },
 
-        /** Garis aim machine gun dari turret ke posisi player. */
+        /** Garis aim machine gun dari badan ke posisi player. */
         enemyAim: {
-            /** Warna garis (hex). */
             color: 0x00ff96,
-
-            /** Alpha garis agar tidak menutupi gameplay. */
             alpha: 0.3,
-
-            /** Ketebalan garis. */
             lineWidth: 2
         },
 
-        /** Garis aim sharpshooter; warna biru agar beda dari machine gun. */
+        /** Garis aim sharpshooter; biru agar beda dari machine gun. */
         sharpshooterAim: {
-            /** Warna garis (hex). */
             color: 0x4da6ff,
-
-            /** Alpha garis agar tidak menutupi gameplay. */
             alpha: 0.45,
-
-            /** Ketebalan garis. */
             lineWidth: 2
         },
 
-        /** Garis aim missile cruiser; warna hijau agar beda dari dua Tipe 2 lain. */
+        /** Garis aim missile cruiser; hijau agar beda dari dua Tipe 2 lain. */
         missileCruiserAim: {
-            /** Warna garis (hex). */
             color: 0x4ade80,
-
-            /** Alpha garis agar tidak menutupi gameplay. */
             alpha: 0.45,
-
-            /** Ketebalan garis. */
             lineWidth: 2
         },
 

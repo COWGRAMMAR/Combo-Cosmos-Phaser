@@ -8,7 +8,7 @@ export enum PowerUpBuffType {
     Shield = 'shield',
     /** Laser lurus ke depan, matikan tembakan biasa. */
     Laser = 'laser',
-    /** Bom instan: damage semua musuh + clear peluru musuh. */
+    /** Nuke instan: damage semua musuh + clear peluru musuh. */
     Nuke = 'nuke',
     /** Tambah satu nyawa. */
     Life = 'life'

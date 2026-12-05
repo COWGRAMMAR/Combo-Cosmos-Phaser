@@ -13,6 +13,7 @@ export enum InputAction
     Slot1 = 'slot-1',
     Slot2 = 'slot-2',
     Slot3 = 'slot-3',
+    Discard = 'discard',
     DiscardModifier = 'discard-modifier',
     Pause = 'pause'
 }
