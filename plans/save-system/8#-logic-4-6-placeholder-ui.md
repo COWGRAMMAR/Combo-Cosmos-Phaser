@@ -1,5 +1,7 @@
 # Tahap 4 + 6 — Logic Selesai + UI Placeholder
 
+> **Catatan (2026-12-05):** `ui/PlaceholderPopup.ts` sudah di-rename menjadi `ui/Popup.ts` di Plan 14. Nama file lama di dokumen ini dibiarkan sebagai catatan historis.
+
 **Tanggal:** 2026-12-01
 **Plan induk:** [save-system-plan.md](./save-system-plan.md)
 **Terkait:** [5#-api-flow-menu.md](./5#-api-flow-menu.md), [7#-backup-profil.md](./7#-backup-profil.md)
@@ -41,9 +43,9 @@ Diubah: `services/profile/ProfileService.ts`, `scenes/Boot.ts`, `scenes/MainMenu
 ## Checklist verifikasi
 
 - [x] `node "node_modules\typescript\bin\tsc" --noEmit` sukses.
-- [x] `node scripts\check-language-keys.mjs` sukses (55 key per file).
-- [ ] Browser test manual (belum): popup nama Boot, Lanjut/Mulai baru, warning storage, export/import, saran backup di GameOver.
-- [ ] Restore wave dari snapshot (tahap 3b) — belum.
+- [x] `node scripts\check-language-keys.mjs` sukses (61 key per file).
+- [x] Browser test manual (scope save/profile/backup yang ada) sudah diuji/lolos sesuai `issues/1#-daftar-revisi.md` (termasuk auto-check + tes lapangan yang tercatat). Sisa manual yang belum dicakup tetap lihat issue; B06 dibiarkan sesuai catatan issue.
+- [ ] Restore wave dari snapshot (tahap 3b) — belum (NUNGGU WaveManager/nomor wave/WAVE_CLEARED/`Game.init(data)`).
 
 ## Catatan
 

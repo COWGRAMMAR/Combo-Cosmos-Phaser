@@ -1,6 +1,6 @@
 # Debug Toggles — Daftar Tombol Debug
 
-Status: diperbarui 2026-12-01 terhadap `debug/DebugConfig.ts`, `debug/DebugTools.ts`, `debug/DebugMode.ts`, `debug/DebugOverlay.ts`, `debug/ScoreDebug.ts`, `debug/PowerUpDebugPanel.ts`, dan `scenes/Game.ts`.
+Status: diperbarui 2026-12-05 terhadap `debug/DebugConfig.ts`, `debug/DebugTools.ts`, `debug/DebugMode.ts`, `debug/DebugOverlay.ts`, `debug/ScoreDebug.ts`, `debug/PowerUpDebugPanel.ts`, dan `scenes/Game.ts`.
 Dokumen ini menjawab: **tombol apa saja yang bisa dipakai saat game berjalan, dan apa efeknya.**
 
 ---
@@ -18,7 +18,7 @@ F1 (master) → [ / ] / \ / ; (pilih SATU mode) → panel langsung tampil → R 
 - Kalau mode A aktif lalu tombol mode B ditekan, **abaikan**. Untuk pindah mode, tekan tombol mode yang sedang aktif sampai kembali `none`, baru tekan mode lain.
 - Menekan tombol mode yang sedang aktif lagi mematikan mode itu (kembali `none`) dan panelnya hilang.
 - `;` sekarang adalah **mode panel ke-4**: teks debug stat umum yang tidak berkaitan dengan tiga panel lainnya. Mode ini tidak punya unit test, jadi legendnya kosong (`-`).
-- Semua tombol dibaca via `keyboard.addKey` + `JustDown` di `Game.update()`, sehingga **mati saat game di-pause**. Tidak ada listener `window` dan tidak ada `window.__language`.
+- Semua tombol dibaca via `keyboard.addKey` + `JustDown` di `DebugTools.update()` (dipanggil dari `Game.update()`), sehingga **mati saat game di-pause**. Tidak ada listener `window` dan tidak ada `window.__language`.
 
 | Tombol | Fungsi | Syarat |
 | ------ | ------ | ------ |
@@ -66,7 +66,7 @@ Panel langsung tampil begitu mode aktif; tidak ada toggle panel terpisah. `Debug
 
 Header selalu memuat `DEBUG ON/OFF | MODE: NONE/STRESS/POWERUP/SCORE/PANEL | PANEL: <mode aktif>`. Legend diambil dari `DebugConfig.unitTestLabels`, sehingga urutan tombol dan label tidak bisa beda; `unitTestLabels.panel` sengaja `[]`. Header dan legend hanya digambar oleh `DebugOverlay`; panel mode (`ScoreDebug` / `PowerUpDebugPanel`) hanya menampilkan konten uniknya.
 
-Visual dunia (zona spawn, ring player, prediksi jalur item, garis arah) hanya digambar saat **mode power-up aktif**; layer selalu di-`clear()` tiap frame.
+Saat debug aktif, ring hitbox pemain (hijau, outline) digambar oleh `DebugTools` terlepas mode (depth di atas player). Visual dunia power-up (zona spawn, ring jarak player, prediksi jalur item, garis arah) hanya digambar saat **mode power-up aktif**; layer selalu di-`clear()` tiap frame.
 
 ---
 
@@ -76,7 +76,7 @@ Visual dunia (zona spawn, ring player, prediksi jalur item, garis arah) hanya di
 | ---- | ----- |
 | `src/game/debug/DebugConfig.ts` | Status awal, tombol 4 mode, label (termasuk `panel`), jumlah stress, styling |
 | `src/game/debug/DebugMode.ts` | Union tipe mode: `none \| stress \| powerup \| score \| panel` |
-| `src/game/debug/DebugTools.ts` | F1, empat mode eksklusif, delapan slot, visual jalur; tanpa toggle panel terpisah |
+| `src/game/debug/DebugTools.ts` | F1, empat mode eksklusif, delapan slot, visual jalur + hitbox pemain; tanpa toggle panel terpisah |
 | `src/game/debug/DebugOverlay.ts` | Panel stat + header + legend (termasuk mode `panel`) |
 | `src/game/debug/ScoreDebug.ts` | Panel skor (tanpa tombol sendiri) |
 | `src/game/debug/PowerUpDebugPanel.ts` | Panel power-up (tanpa tombol sendiri) |

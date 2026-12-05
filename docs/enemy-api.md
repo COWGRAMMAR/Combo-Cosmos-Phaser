@@ -87,7 +87,7 @@ Semua event gameplay memakai `scene.events` dari `Game`, bukan `game.events`
 |---|---|---|---|---|
 | `enemy-killed` | `EnemyKilledPayload` | `Enemy.onDeath(source)` | `Game` | **ya** |
 | `enemy-destroyed` | `(x, y)` | `Enemy.despawn('contact')` | `Game` (ledakan) | tidak |
-| `enemy-exited` | `(x, y)` | `Enemy.despawn('exited')` | belum ada; disiapkan untuk wave | tidak |
+| `enemy-exited` | `(x, y)` | `Enemy.despawn('exited')` | dipancarkan saat exit map; belum dikonsumsi (disiapkan untuk wave) | tidak |
 | `nuke-batch-started` | — | `PowerUpManager.useNuke()` | `Game` → `beginBatch()` | — |
 | `nuke-batch-ended` | — | `PowerUpManager.useNuke()` | `Game` → `endBatch()` | — |
 
@@ -122,7 +122,7 @@ Konsekuensinya:
 - `ScoreSystem.registerKill(tier, source)` otomatis menambah combo +1, memperbarui
   multiplier, dan menambah bonus flat `laser`/`ram` sesuai spec.
 - Saat batch aktif, `registerKill` hanya menampung tier; `endBatch()` yang
-  menghitung combo tambahan (cap 50) dan skor dengan multiplier akhir.
+  menghitung combo tambahan (cap 30, `ComboScoreConfig.combo.nukeComboCap`) dan skor dengan multiplier akhir.
 - `beginBatch()` dipanggil sebelum loop nuke, `endBatch()` sesudahnya. Kalau
   ada jalur early return, bungkus loop dengan `try/finally` agar batch tidak
   tertinggal aktif.
@@ -140,12 +140,9 @@ Konsekuensinya:
 - `EffectManager.stop()` langsung mematikan shield, dan `Game` memakai guard satu
   kontak per frame — jadi satu shield hanya meram satu musuh.
 
-## Nuke sudah sesuai spec §6
+## Nuke (spec A6)
 
-`PowerUpManager.useNuke()` sudah memakai damage `maxHp × ComboScoreConfig.nukeRatio[tier]`
-dengan `source: 'nuke'` untuk setiap musuh aktif, dibungkus batch
-`NUKE_BATCH_STARTED` / `NUKE_BATCH_ENDED` lewat `try/finally` agar batch selalu
-ditutup. `PlayerConfig.nuke.damage` sudah dihapus karena tidak ada pemakai lain.
+PowerUpManager.useNuke() menjadwalkan delayed call (sesuai timing nuke), memasang guard/imun, lalu memanggil executeNukeKill(). Batch nuke ada di executeNukeKill() (setelah NUKE_IMPACT): memancarkan NUKE_BATCH_STARTED, melukai setiap musuh aktif dengan maxHp × ComboScoreConfig.nukeRatio[tier] dan source: 'nuke', lalu memancarkan NUKE_BATCH_ENDED lewat 	ry/finally agar batch selalu ditutup. PlayerConfig.nuke.damage sudah dihapus karena tidak ada pemakai lain.
 
 Rasio di `ComboScoreConfig.nukeRatio`:
 
@@ -173,12 +170,12 @@ Rasio di `ComboScoreConfig.nukeRatio`:
 - [ ] Tembak Grunt → satu ledakan, satu `enemy-killed`, combo naik satu kali.
 - [ ] Tabrak Grunt tanpa shield → ledakan, combo/skor tidak bertambah.
 - [ ] Shield menabrak Grunt → `source: 'ram'`, shield pecah, player tidak kehilangan nyawa.
-- [ ] Nuke pada 60 Grunt → damage dari `maxHp × 1.0`, semua mati, combo +50,
+- [ ] Nuke pada 60 Grunt → damage dari maxHp × 1.0, semua mati, combo +30 (cap 30),
       skor seluruh kill memakai multiplier akhir.
 - [ ] Nuke pada elite penuh → selamat dengan 25% HP, tidak ada kill.
 - [ ] Nuke saat layar kosong → tetap terpakai, batch tetap ditutup.
 - [ ] Reset run / shutdown → tidak ada listener batch atau event tertunda.
-- [ ] `bun x tsc --noEmit` dan `bun run build` hijau.
+- [ ] `node "node_modules\typescript\bin\tsc" --noEmit` dan `npm run build` hijau.
 
 ## Referensi
 

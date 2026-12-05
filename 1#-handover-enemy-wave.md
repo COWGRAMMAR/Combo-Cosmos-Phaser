@@ -60,7 +60,7 @@ Verifikasi yang diminta:
 
 - `GameEvents.WAVE_CLEARED` sudah didefinisikan di `src/game/config/GameEvents.ts`, tapi belum pernah di-emit.
 - `ScoreSystem.onWaveStart()` sudah ada di `src/game/systems/ScoreSystem.ts`, tapi belum dipanggil dari mana pun.
-- `Game` belum punya `init(data)`, dan tombol "Lanjut" di `MainMenu` masih membuang snapshot (baris ~153 ada komentar `shortcut`).
+- `Game` belum punya `init(data)`, dan tombol "Lanjut" di `MainMenu` masih membuang snapshot lalu start `Game` baru (sekitar baris 124, aksi Lanjut; ada komentar `shortcut` tahap 3b).
 
 ## Referensi
 

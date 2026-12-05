@@ -1,34 +1,24 @@
-import { Scene, GameObjects } from 'phaser';
+import { Scene } from 'phaser';
 import { GameEvents } from '../config/GameEvents';
 import { DEFAULT_INPUT_BINDINGS } from '../config/InputBindings';
 import { PauseConfig } from '../config/PauseConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
 import { InputAction } from '../types/InputAction';
-import { saveApi } from '../services/SaveApi';
+import { Popup } from '../ui/Popup';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
 
 /** Overlay pause di atas gameplay dengan opsi Kembali ke Menu Utama + konfirmasi. */
 export class Pause extends Scene
 {
-    /** Elemen UI menu pause utama (untuk disembunyikan saat dialog buka). */
+    /** Elemen UI menu pause utama (untuk disembunyikan saat popup buka). */
     private pauseTitle?: TranslatedText;
     private pauseHint?: TranslatedText;
     private btnSettings?: TranslatedText;
     private btnMainMenu?: TranslatedText;
 
-    /** Overlay blocking full-screen saat dialog buka (depth 999). */
-    private dialogBlocker?: GameObjects.Rectangle;
-
-    /** Elemen dialog konfirmasi (depth 1000+). */
-    private dialogPanel?: GameObjects.Rectangle;
-    private dialogTitle?: TranslatedText;
-    private dialogBody?: TranslatedText;
-    private btnCancelLabel?: TranslatedText;
-    private btnExitLabel?: TranslatedText;
-
-    /** Handler ESC saat dialog buka. */
-    private dialogEscHandler?: (event: KeyboardEvent) => void;
+    /** Popup konfirmasi kembali ke menu; undefined saat tertutup. */
+    private confirmPopup?: Popup;
 
     /** Mendaftarkan scene Pause. */
     constructor()
@@ -40,6 +30,8 @@ export class Pause extends Scene
     create(): void
     {
         const center = ScreenConfig.center;
+
+        this.confirmPopup = undefined;
 
         // Overlay gelap full-screen.
         this.add.rectangle(
@@ -84,9 +76,9 @@ export class Pause extends Scene
         ).setOrigin(0.5);
 
         // Tombol Settings.
-        this.btnSettings = new TranslatedText(this, center.x, center.y + PauseConfig.hint.offsetY + 60, 'pause.button.settings', undefined, {
-            fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff',
-            stroke: '#000000', strokeThickness: 4
+        this.btnSettings = new TranslatedText(this, center.x, center.y + PauseConfig.button.settingsOffsetY, 'pause.button.settings', undefined, {
+            fontFamily: PauseConfig.button.fontFamily, fontSize: PauseConfig.button.fontSize, color: PauseConfig.button.color,
+            stroke: PauseConfig.button.stroke, strokeThickness: PauseConfig.button.strokeThickness
         }).setOrigin(0.5);
         this.btnSettings.setInteractive({ useHandCursor: true });
         this.btnSettings.on('pointerdown', (
@@ -96,13 +88,17 @@ export class Pause extends Scene
             event: Phaser.Types.Input.EventData
         ) => {
             event.stopPropagation();
+            if (this.confirmPopup !== undefined || this.scene.isActive('Settings'))
+            {
+                return;
+            }
             this.scene.launch('Settings', { caller: 'Pause' });
         });
 
         // Tombol Kembali ke Menu Utama (di bawah Settings).
-        this.btnMainMenu = new TranslatedText(this, center.x, center.y + PauseConfig.hint.offsetY + 110, 'pause.button.main_menu', undefined, {
-            fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff',
-            stroke: '#000000', strokeThickness: 4
+        this.btnMainMenu = new TranslatedText(this, center.x, center.y + PauseConfig.button.mainMenuOffsetY, 'pause.button.main_menu', undefined, {
+            fontFamily: PauseConfig.button.fontFamily, fontSize: PauseConfig.button.fontSize, color: PauseConfig.button.color,
+            stroke: PauseConfig.button.stroke, strokeThickness: PauseConfig.button.strokeThickness
         }).setOrigin(0.5);
         this.btnMainMenu.setInteractive({ useHandCursor: true });
         this.btnMainMenu.on('pointerdown', (
@@ -112,24 +108,28 @@ export class Pause extends Scene
             event: Phaser.Types.Input.EventData
         ) => {
             event.stopPropagation();
-            this.showConfirmDialog();
+            if (this.confirmPopup !== undefined || this.scene.isActive('Settings'))
+            {
+                return;
+            }
+            this.openConfirm();
         });
 
         bindDesignCamera(this);
 
-        // Klik melanjutkan game hanya kalau Settings tidak terbuka DAN dialog konfirmasi tidak terbuka.
+        // Klik melanjutkan game hanya kalau Settings tidak terbuka DAN popup konfirmasi tidak terbuka.
         this.input.on('pointerdown', () => {
-            if (this.scene.isActive('Settings') || this.dialogPanel !== undefined)
+            if (this.scene.isActive('Settings') || this.confirmPopup !== undefined)
             {
                 return;
             }
             this.game.events.emit(GameEvents.PAUSE_RESUME);
         });
 
-        // ESC untuk resume (hanya kalau Settings & dialog konfirmasi tidak terbuka).
+        // ESC untuk resume (hanya kalau Settings & popup konfirmasi tidak terbuka).
         const pauseKey = DEFAULT_INPUT_BINDINGS[InputAction.Pause][0];
         this.input.keyboard?.on(`keydown-${pauseKey}`, (event: KeyboardEvent) => {
-            if (event.repeat || this.scene.isActive('Settings') || this.dialogPanel !== undefined)
+            if (event.repeat || this.scene.isActive('Settings') || this.confirmPopup !== undefined)
             {
                 return;
             }
@@ -137,147 +137,78 @@ export class Pause extends Scene
         });
     }
 
-    /** Menampilkan dialog konfirmasi di layer Pause yang sama (bukan scene baru). */
-    private showConfirmDialog(): void
+    /** Membuka popup konfirmasi kembali ke menu dengan menu pause disembunyikan. */
+    private openConfirm(): void
     {
-        const center = ScreenConfig.center;
-        const cfg = PauseConfig.confirmDialog;
-
-        // 1) Sembunyikan elemen menu pause utama.
-        this.pauseTitle?.setVisible(false);
-        this.pauseHint?.setVisible(false);
-        this.btnSettings?.setVisible(false).disableInteractive();
-        this.btnMainMenu?.setVisible(false).disableInteractive();
-
-        // 2) Blocker full-screen di depth 999 (di bawah dialog, di atas menu pause).
-        // Ini mencegah klik bocor ke elemen di belakang.
-        this.dialogBlocker = this.add.rectangle(
-            center.x, center.y,
-            ScreenConfig.width, ScreenConfig.height,
-            0x000000, 0.4
-        ).setOrigin(0.5).setDepth(999).setInteractive();
-
-        // 3) Panel dialog di depth 1000.
-        this.dialogPanel = this.add.rectangle(
-            center.x, center.y,
-            cfg.panelWidth, cfg.panelHeight,
-            cfg.panelColor, cfg.panelAlpha
-        ).setStrokeStyle(cfg.panelStrokeWidth, cfg.panelStrokeColor).setOrigin(0.5).setDepth(1000);
-
-        // 4) Judul dialog.
-        this.dialogTitle = new TranslatedText(this, center.x, center.y + cfg.titleOffsetY, 'pause.confirm.title', undefined, {
-            fontFamily: 'Arial Black', fontSize: 28, color: '#ffffff',
-            stroke: '#000000', strokeThickness: 4, resolution: 2
-        }).setOrigin(0.5).setDepth(1001);
-
-        // 5) Body: pilih teks berdasarkan apakah ada run tersimpan.
-        const hasRun = saveApi.hasValidRun();
-        const bodyKey = hasRun ? 'pause.confirm.has_run' : 'pause.confirm.no_run';
-        this.dialogBody = new TranslatedText(this, center.x, center.y + cfg.bodyOffsetY, bodyKey, undefined, {
-            fontFamily: cfg.textFontFamily, fontSize: cfg.textFontSize, color: cfg.textColor,
-            align: 'center', wordWrap: { width: cfg.panelWidth - 60 }, resolution: 2
-        }).setOrigin(0.5).setDepth(1001);
-
-        // 6) Tombol Batal (kiri) - SINGLE TranslatedText seperti Settings "Kembali".
-        // Label DAN target klik adalah objek yang sama.
-        const cancelX = center.x - cfg.buttonGap - cfg.buttonWidth;
-        const cancelY = center.y + cfg.buttonOffsetY;
-        this.btnCancelLabel = new TranslatedText(this, cancelX, cancelY, 'pause.confirm.cancel', undefined, {
-            fontFamily: cfg.buttonFontFamily, fontSize: cfg.buttonFontSize, color: cfg.textColor,
-            stroke: cfg.buttonStroke, strokeThickness: cfg.buttonStrokeThickness, resolution: 2
-        }).setOrigin(0.5).setDepth(1001);
-        this.btnCancelLabel.setInteractive({ useHandCursor: true });
-
-        // 7) Tombol Keluar (kanan) - SINGLE TranslatedText seperti Settings "Kembali".
-        const exitX = center.x + cfg.buttonGap;
-        const exitY = center.y + cfg.buttonOffsetY;
-        this.btnExitLabel = new TranslatedText(this, exitX, exitY, 'pause.confirm.exit', undefined, {
-            fontFamily: cfg.buttonFontFamily, fontSize: cfg.buttonFontSize, color: cfg.textColor,
-            stroke: cfg.buttonStroke, strokeThickness: cfg.buttonStrokeThickness, resolution: 2
-        }).setOrigin(0.5).setDepth(1001);
-        this.btnExitLabel.setInteractive({ useHandCursor: true });
-
-        // 8) Event handlers untuk Batal (pada label yang sudah interactive).
-        this.btnCancelLabel.on('pointerdown', (
-            _pointer: Phaser.Input.Pointer,
-            _localX: number,
-            _localY: number,
-            event: Phaser.Types.Input.EventData
-        ) => {
-            event.stopPropagation();
-            this.hideConfirmDialog();
-        });
-
-        // 9) Event handlers untuk Keluar (pada label yang sudah interactive).
-        this.btnExitLabel.on('pointerdown', (
-            _pointer: Phaser.Input.Pointer,
-            _localX: number,
-            _localY: number,
-            event: Phaser.Types.Input.EventData
-        ) => {
-            event.stopPropagation();
-            this.exitToMainMenu();
-        });
-
-        // 10) Blocker juga consume klik (tidak bocor ke resume).
-        this.dialogBlocker.on('pointerdown', (_pointer: Phaser.Input.Pointer, _localX: number, _localY: number, event: Phaser.Types.Input.EventData) => {
-            event.stopPropagation();
-        });
-
-        // 11) ESC saat dialog terbuka = Batal (tutup dialog, JANGAN resume).
-        const pauseKey = DEFAULT_INPUT_BINDINGS[InputAction.Pause][0];
-        this.dialogEscHandler = (event: KeyboardEvent): void => {
-            if (event.repeat) return;
-            this.hideConfirmDialog();
-        };
-        this.input.keyboard?.on(`keydown-${pauseKey}`, this.dialogEscHandler);
-    }
-
-    /** Menutup dialog konfirmasi, kembali ke menu pause. */
-    private hideConfirmDialog(): void
-    {
-        if (!this.dialogPanel)
+        if (this.confirmPopup !== undefined)
         {
             return;
         }
 
-        // Lepas ESC handler.
-        if (this.dialogEscHandler)
-        {
-            const pauseKey = DEFAULT_INPUT_BINDINGS[InputAction.Pause][0];
-            this.input.keyboard?.off(`keydown-${pauseKey}`, this.dialogEscHandler);
-            this.dialogEscHandler = undefined;
-        }
-
-        // Hapus elemen dialog.
-        this.dialogBlocker?.destroy();
-        this.dialogBlocker = undefined;
-        this.dialogPanel?.destroy();
-        this.dialogPanel = undefined;
-        this.dialogTitle?.destroy();
-        this.dialogTitle = undefined;
-        this.dialogBody?.destroy();
-        this.dialogBody = undefined;
-        this.btnCancelLabel?.destroy();
-        this.btnCancelLabel = undefined;
-        this.btnExitLabel?.destroy();
-        this.btnExitLabel = undefined;
-
-        // Tampilkan kembali elemen menu pause utama.
-        this.pauseTitle?.setVisible(true);
-        this.pauseHint?.setVisible(true);
-        this.btnSettings?.setVisible(true).setInteractive({ useHandCursor: true });
-        this.btnMainMenu?.setVisible(true).setInteractive({ useHandCursor: true });
+        this.setPauseMenuVisible(false);
+        this.confirmPopup = new Popup(this, {
+            titleKey: 'pause.confirm.title',
+            bodyKey: 'pause.confirm.no_run',
+            actions: [
+                { labelKey: 'pause.confirm.cancel', onClick: () => this.closeConfirm(true) },
+                {
+                    labelKey: 'pause.confirm.exit',
+                    variant: 'danger',
+                    onClick: () => {
+                        this.closeConfirm(false);
+                        this.game.events.emit(GameEvents.EXIT_TO_MAIN_MENU);
+                    }
+                }
+            ],
+            onEscape: () => this.closeConfirm(true)
+        });
     }
 
-    /** Keluar ke Main Menu: emit event, Game scene handle transisi sendiri (mirip GameOver flow). */
-    private exitToMainMenu(): void
+    /** Menutup popup konfirmasi; bila `restore`, tampilkan kembali menu pause. */
+    private closeConfirm(restore: boolean): void
     {
-        // Tutup dialog dulu (cleanup handler, tampilkan pause menu lagi).
-        this.hideConfirmDialog();
+        const popup = this.confirmPopup;
+        this.confirmPopup = undefined;
+        popup?.close();
 
-        // Emit event; Game.handleExitToMainMenu akan panggil scene.start('MainMenu')
-        // yang otomatis shutdown Game (handleShutdown stop Hud & Pause).
-        this.game.events.emit(GameEvents.EXIT_TO_MAIN_MENU);
+        if (restore)
+        {
+            this.setPauseMenuVisible(true);
+        }
+    }
+
+    /** Menampilkan/menyembunyikan elemen menu pause sekaligus mengatur interaktivitasnya. */
+    private setPauseMenuVisible(visible: boolean): void
+    {
+        this.pauseTitle?.setVisible(visible);
+        this.pauseHint?.setVisible(visible);
+
+        if (this.btnSettings !== undefined)
+        {
+            this.btnSettings.setVisible(visible);
+
+            if (visible)
+            {
+                this.btnSettings.setInteractive({ useHandCursor: true });
+            }
+            else
+            {
+                this.btnSettings.disableInteractive();
+            }
+        }
+
+        if (this.btnMainMenu !== undefined)
+        {
+            this.btnMainMenu.setVisible(visible);
+
+            if (visible)
+            {
+                this.btnMainMenu.setInteractive({ useHandCursor: true });
+            }
+            else
+            {
+                this.btnMainMenu.disableInteractive();
+            }
+        }
     }
 }

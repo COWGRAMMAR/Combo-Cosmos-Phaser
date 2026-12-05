@@ -38,7 +38,6 @@
     "pause.button.settings": "Pengaturan",
     "pause.button.main_menu": "Menu Utama",
     "pause.confirm.title": "Kembali ke Menu Utama?",
-    "pause.confirm.has_run": "Progres wave saat ini akan hilang. Anda tetap bisa melanjutkan dari checkpoint terakhir nanti.",
     "pause.confirm.no_run": "Seluruh progres run ini akan hilang dan tidak bisa dilanjutkan.",
     "pause.confirm.cancel": "Batal",
     "pause.confirm.exit": "Keluar",

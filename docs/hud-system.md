@@ -1,7 +1,7 @@
 # HUD System — Dokumentasi untuk Tim Designer
 
 **Versi:** 1.0  
-**Terakhir diupdate:** 2026-11-29  
+**Terakhir diupdate:** 2026-12-05  
 **Target:** Tim Designer/UI — hanya menyentuh **UI Layer** (config + language files)
 
 ---
@@ -130,7 +130,7 @@ File:
 1. Buka `en.json` dan `id.json`
 2. Tambah/edit key dengan prefix `hud.left.` atau `hud.right.`
 3. Gunakan placeholder `{paramName}` untuk nilai dinamis (contoh: `{lives}`)
-4. **Tidak perlu rebuild/restart** — ganti bahasa lewat tombol `8` (saat debug aktif) atau menu Settings → teks update realtime via event `LANGUAGE_CHANGED`
+4. **Tidak perlu rebuild/restart** — ganti bahasa lewat menu Settings → Language. Teks update realtime via event `LANGUAGE_CHANGED` (debug tombol `8` sudah tidak dipakai)
 
 ### Fallback chain
 ```
@@ -207,10 +207,10 @@ else this.dashStatus.setText(`${seconds}s`); // angka manual, bukan translation 
 | Issue | Penyebab | Solusi |
 |-------|----------|--------|
 | Teks muncul key mentah (`hud.left.dash_ready`) | Pakai `setText(key)` bukan `setKey(key)` | Selalu pakai `setKey()` untuk translation key |
-| Warna teks tidak berubah | Phaser Text butuh string `#RRGGBB`, config pakai `0xRRGGBB` | Gunakan helper `colorToHex(0xRRGGBB)` → `'#RRGGBB'` |
+| Warna teks tidak berubah | Phaser Text butuh string `#RRGGBB`, config pakai `0xRRGGBB` | `HudLeftPanel` mengonversinya via method private internal `colorToHex(0xRRGGBB)` → `'#RRGGBB'` (bukan helper global) |
 | Posisi Y komponen aneh | `y` di config ditimpa runtime calculation | Biarkan `y: 0` untuk combo/multiplier/dash/slot/buffRow |
 | Bar progress tidak muncul | `Graphics` position salah / `fillWidth` 0 | `setPosition(x, y)` pada fill graphics, draw dari `0,0` |
-| Translation tidak update realtime | `LanguageManager` belum `attachEvents(game.events)` | Pastikan `Boot.ts` / `Game.ts` call `attachEvents` sebelum scene HUD dibuat |
+| Translation tidak update realtime | `LanguageManager` belum `attachEvents(game.events)` | Pastikan `Boot.ts` memanggil `attachEvents` sebelum scene HUD dibuat (saat ini hanya `Boot.ts`, bukan `Game.ts`) |
 | Font tidak load | `fontFamily` tidak ada di sistem / typo | Pakai font web-safe (`Arial`, `Verdana`) atau load custom font via `WebFontLoader` |
 | Slot/Buff row tidak center | `firstBoxOffsetX` hardcoded | Config sudah punya `firstBoxOffsetX` untuk fine-tune center |
 
@@ -268,7 +268,7 @@ Reload game → SKOR berwarna emas, label sesuai bahasa.
 |-----|------|
 | F1 | Master toggle semua debug; saat mati mode & panel ikut di-reset |
 | `[` / `]` / `\` | Pilih mode stress / power-up / score (tekan lagi untuk keluar) |
-| `;` | Tampilkan/sembunyikan panel sesuai mode aktif |
+| `;` | Masuk/keluar mode panel stat ke-4 (saat debug aktif) |
 | `R` `T` `Y` `U` `F` `G` `H` `J` | Delapan slot unit test; artinya mengikuti mode aktif |
 
 Semua tombol mati saat pause. Detail lengkap ada di `docs/debug-toggles.md`; HUD tidak mengakses tombol debug secara langsung.

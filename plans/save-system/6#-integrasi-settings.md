@@ -7,7 +7,7 @@
 
 ## Ringkasan
 
-UI Settings, `SettingsManager`, dan event `InputManager` sudah ada dari PR menu setting teman (2026-11-28). Yang tersisa bukan membangun ulang UI, melainkan memindahkan kepemilikan settings ke `profile.settings` lewat profile service, tanpa akses `localStorage` di luar storage layer. Sampai Tahap 2 selesai, `SettingsManager` masih menyimpan dua key `combo-cosmos.settings.*` untuk sementara.
+UI Settings, `SettingsManager`, dan event `InputManager` sudah ada dari PR menu setting teman (2026-11-28). Integrasi sudah selesai: kepemilikan settings dipindah ke `profile.settings` lewat profile service, tanpa akses `localStorage` di luar storage layer. `SettingsManager` sekarang adapter tanpa state; persistensi lewat `profileService`.
 
 ## Kontrak rinci
 
@@ -21,7 +21,7 @@ UI Settings, `SettingsManager`, dan event `InputManager` sudah ada dari PR menu 
 
 ## Perkiraan file yang dibuat/disentuh
 
-- `src/game/services/profile/SettingsDefaults.ts` — default + aturan validasi per setting final (sekarang placeholder).
+- `src/game/services/profile/SettingsDefaults.ts` — default + aturan validasi per setting final (sudah diimplementasi).
 - `src/game/ui/settings/*` — panel/menu setting dari teman, dipasangi pemanggilan `updateSettings` (file milik pekerjaan paralel).
 - `src/game/config/InputBindings.ts` — daftar action sebagai dasar validasi keybind (sudah ada).
 - `docs/struktur-file.md` — perbarui bila file baru muncul.
@@ -29,7 +29,7 @@ UI Settings, `SettingsManager`, dan event `InputManager` sudah ada dari PR menu 
 ## Checklist verifikasi
 
 - [x] Slider menulis sekali saat dilepas; keybind menulis sekali setelah binding (diperbaiki di Tahap Penyelarasan).
-- [x] `LanguageManager` tidak mengakses `localStorage` — SELESAI di Tahap Penyelarasan.
+- [x] `LanguageManager` tidak mengakses `localStorage`.
 - [x] Reset settings tidak mengubah nama/highscore — `profileService.resetSettings()`.
 - [x] Field settings rusak diperbaiki per field dengan fallback default — `ProfileValidator`.
 - [x] Tidak ada akses `localStorage` di luar storage layer — `SettingsManager` sudah jadi adapter tanpa state.
@@ -70,4 +70,4 @@ Bahasa pindah sepenuhnya ke `profile.settings.language`. `LanguageManager` menja
 ## Catatan
 
 - PR menu setting sudah masuk (2026-11-28); jangan membangun ulang UI-nya di sini.
-- Scope Tahap 5 mencakup refactor `LanguageManager`: hapus `readStoredLanguage`/`persistLanguage`, tambah `init(language)`, dan pindahkan jalur persistensi ke profile service (`updateSettings`). Semua sudah selesai: `SettingsManager` kini adapter tanpa state, persistensi lewat `profileService`. UI popup nama/profile tetap belum ada (belum di-wire).
+- Scope Tahap 5 mencakup refactor `LanguageManager`: hapus `readStoredLanguage`/`persistLanguage`, tambah `init(language)`, dan pindahkan jalur persistensi ke profile service (`updateSettings`). Semua sudah selesai: `SettingsManager` kini adapter tanpa state, persistensi lewat `profileService`. Popup nama/profile sudah di-wire lewat flow Boot/Menu (`Popup`).

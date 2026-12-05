@@ -1,7 +1,7 @@
 # Save System — Arsitektur
 
 **Versi:** 1.0
-**Terakhir diupdate:** 2026-12-04
+**Terakhir diupdate:** 2026-12-05
 **Cakupan:** arsitektur, data, validator, dan alur save. Panduan UI/pesan untuk desainer ada di `docs/save-ui-wiring.md`.
 
 ---
@@ -110,7 +110,7 @@ Aturan validator (src/game/services/profile/ProfileValidator.ts):
 | `settings.volumes.*` | integer 0–100 | nilai sebelumnya dipertahankan, `console.warn` |
 | field asing | tidak dikenal | dibuang tanpa error |
 
-Emoji ditolak lewat pola `Extended_Pictographic` / `Emoji_Presentation` / `U+FE0F` / `U+200D` / `U+20E3`. Emoji yang diketik di popup nama tidak pernah masuk ke nilai input, sehingga tidak muncul peringatan khusus — nama yang hanya berisi emoji akan gagal validasi dan memicu `save.popup.name.invalid`.
+Emoji ditolak validator lewat pola `Extended_Pictographic` / `Emoji_Presentation` / `U+FE0F` / `U+200D` / `U+20E3`. Sebagian emoji (mis. surrogate pair) bisa tidak masuk ke input karena `Popup` hanya menerima key printable `length === 1`, tapi itu bukan jaminan untuk semua kasus; sumber penolakan yang pasti adalah validator. Nama yang hanya berisi emoji (atau sisa input setelah karakter yang ditolak) gagal validasi dan memicu `save.popup.name.invalid`.
 
 **Repair vs corrupt**
 
@@ -209,7 +209,15 @@ Urutan wajib:
 - Reset: `SettingsManager.resetAll()` + `LanguageManager.setLanguage('en')` → `profileService.resetSettings()`; nama dan highscore tidak berubah.
 - Settings dibuka dari MainMenu atau dari Pause (`caller` menentukan tujuan tombol kembali).
 
-### 6.5 Import Sukses vs Gagal (src/game/services/backup/BackupService.ts)
+### 6.5 Pause dan keluar ke Main Menu (src/game/scenes/Pause.ts)
+
+- Tombol "Kembali ke Menu Utama" membuka popup konfirmasi `Popup` (`pause.confirm.title` / `pause.confirm.no_run`) dengan aksi `pause.confirm.cancel` dan `pause.confirm.exit` (danger).
+- Batal atau ESC menutup popup dan menampilkan kembali menu pause; game tetap paused.
+- Keluar menutup popup lalu emit `GameEvents.EXIT_TO_MAIN_MENU`; `Game.handleExitToMainMenu` yang menjalankan `scene.start('MainMenu')`; shutdown `Game` menghentikan `Hud` dan `Pause`.
+- Exit dari Pause **tidak** meng-commit high score dan tidak menyentuh `cosmos:run`. High score hanya dikomit di `GameOver` (§6.3). Ini keputusan produk yang disengaja, bukan kekurangan.
+- Key `pause.confirm.has_run` dihapus sampai Tahap 3b (checkpoint wave) ada karena `RunService.saveRun()` belum dipanggil di mana pun; body konfirmasi selalu `pause.confirm.no_run`. Key dikembalikan saat checkpoint tersedia.
+
+### 6.6 Import Sukses vs Gagal (src/game/services/backup/BackupService.ts)
 
 ```
 importProfile(profile)
@@ -311,7 +319,7 @@ Karena flag disimpan di memori, refresh halaman mereset semuanya kecuali isi sto
 | `commitHighScore` return `true` walau write gagal | Rekor tercapai = true. Kegagalan persistensi harus dibaca dari `storageProblem` (dipakai untuk saran backup). |
 | `createProfile` return `true` walau write gagal | Profil tetap hidup di memori (S02), tetapi hilang saat refresh. |
 | Profil hanya dibuat lewat popup nama di Boot | Tidak ada pembuatan/ganti profil dari MainMenu. |
-| UI masih `PlaceholderPopup` | Semua popup memakai komponen TEMP; UI final belum ada. |
+| UI popup: art final belum | Komponen popup resmi `Popup` (`src/game/ui/Popup.ts`) sudah dipakai semua scene; yang tersisa menunggu adalah art final dan Tahap 3b (checkpoint wave). |
 | `cosmos:profile:corrupt` tidak pernah dibersihkan | Key yang sama ditimpa tiap kejadian corrupt; hanya untuk diagnosis, tidak pernah dibaca balik |
 | Key bahasa lama `combo-cosmos.language` tidak dibaca | Sengaja: settings hanya dari profil. |
 
@@ -321,7 +329,7 @@ Karena flag disimpan di memori, refresh halaman mereset semuanya kecuali isi sto
 
 - Plan save system (keputusan per tahap): `plans/save-system/save-system-plan.md` dan `plans/save-system/1#-storage-layer.md` … `8#-logic-4-6-placeholder-ui.md`
 - Daftar skenario uji + status eksekusi: `issues/1#-daftar-revisi.md`
-- Prosedur uji manual: `testing.md`
+- Prosedur uji manual: `docs/testing-save.md`
 - Panduan UI/pesan untuk desainer: `docs/save-ui-wiring.md`
 - Kontrak bahasa: `docs/language.md`
 - Kontrak settings/keybind/volume: `docs/settings-system.md`

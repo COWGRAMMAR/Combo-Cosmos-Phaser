@@ -38,7 +38,6 @@
     "pause.button.settings": "Settings",
     "pause.button.main_menu": "Main Menu",
     "pause.confirm.title": "Return to Main Menu?",
-    "pause.confirm.has_run": "Current wave progress will be lost. You can still continue from your last checkpoint later.",
     "pause.confirm.no_run": "All progress in this run will be lost and cannot be continued.",
     "pause.confirm.cancel": "Cancel",
     "pause.confirm.exit": "Exit",

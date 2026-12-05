@@ -1,6 +1,6 @@
 # Testing Sistem Save — Combo-Cosmos
 
-Dokumen ini berisi seluruh skenario uji untuk sistem save/persistence (Tahap 1, 2, 3a, 4, 5, 6). Kolom **Status** menunjukkan apakah skenario bisa dijalankan dengan kode sekarang (2026-12-04) atau masih menunggu Tahap 3b / UI menu final.
+Dokumen ini berisi seluruh skenario uji untuk sistem save/persistence (Tahap 1, 2, 3a, 4, 5, 6). Kolom **Status** menunjukkan apakah skenario bisa dijalankan dengan kode sekarang (2026-12-05) atau masih menunggu Tahap 3b / art popup final.
 
 **Hasil eksekusi manual dicatat di `issues/1#-daftar-revisi.md`.** Dokumen ini hanya berisi skenario dan cara memicunya.
 
@@ -26,7 +26,7 @@ Dokumen ini berisi seluruh skenario uji untuk sistem save/persistence (Tahap 1, 
 | B03 | Nama hanya spasi | Ketik `"   "` lalu Enter | Sama seperti B02 — trim membuatnya kosong, ditolak | Ya |
 | B04 | Nama lebih dari 16 karakter | Ketik 20 karakter | Input berhenti di karakter ke-16; Enter menerima nama 16 karakter (bukan 20) | Ya |
 | B05 | Nama dengan spasi di tepi | Ketik `"  Budi  "` lalu Enter | Tersimpan sebagai `"Budi"` (trim) | Ya |
-| B06 | Nama unicode / emoji | Ketik `Budi 🚀` lalu Enter; lalu uji nama yang hanya emoji; lalu `日本語` / `عربي` | Emoji tidak masuk ke input (layar tetap `Budi`) sehingga Enter menerima nama `Budi`; nama yang hanya emoji ditolak (`save.popup.name.invalid`); unicode non-latin 日本語/عربي diterima; batas tetap ≤16 karakter | Ya |
+| B06 | Nama unicode / emoji | Ketik `Budi 🚀` lalu Enter; lalu uji nama yang hanya emoji; lalu `日本語` / `عربي` | Sebagian emoji (mis. surrogate pair) bisa tidak masuk ke input karena `Popup` hanya menerima key printable `length === 1`, tapi bukan jaminan semua; emoji ditolak validator. Contoh: `Budi 🚀` bisa tersisa `Budi` lalu diterima. Nama yang hanya berisi emoji (atau sisa input) gagal validasi (`save.popup.name.invalid`); unicode non-latin 日本語/عربي diterima; batas tetap ≤16 karakter | Ya |
 | B07 | Nama valid pertama kali | Ketik `"Budi"` lalu Enter | `cosmos:profile` berisi `version:1`, `name:"Budi"`, `highScore:0`, settings default; lanjut ke Preloader → MainMenu | Ya |
 | B08 | Refresh setelah profil ada | Refresh biasa | Popup nama tidak muncul lagi; nama, highscore, dan settings tetap | Ya |
 | B09 | Profil JSON rusak | `cosmos:profile = '{ Rusak'`, refresh | Teks mentah disalin ke `cosmos:profile:corrupt`; `cosmos:run` dihapus; banner "data lama rusak" + popup nama muncul | Ya |
@@ -201,5 +201,21 @@ Prasyarat: profil sudah ada, DevTools terbuka. Skrip pengisi kuota dan skrip res
 |---|---|
 | Logic Tahap 4 & 6 | Semua baris berstatus "Ya" lolos; tidak ada error di console selain `console.warn` yang memang disengaja |
 | Tahap 3b | Semua baris P01–P06 lolos setelah `WaveManager` dan `Game.init(data)` tersedia |
-| UI final | Skenario B–X dijalankan ulang memakai menu final teman, bukan `PlaceholderPopup` |
+| UI final | Skenario B–X dan K dijalankan ulang memakai art popup final, bukan komponen `Popup` yang sekarang. Komponen resmi `Popup` sudah dipakai semua scene; skenario dijalankan ulang setelah art final selesai. |
 | Build | `node "node_modules\typescript\bin\tsc" --noEmit` exit 0 dan `node scripts\check-language-keys.mjs` OK |
+
+## J. Konfirmasi keluar dari Pause
+
+ID memakai prefix `K` (belum terpakai di seksi lain).
+
+| ID | Skenario | Cara memicu | Behavior yang diharapkan | Status |
+|---|---|---|---|---|
+| K01 | Popup konfirmasi muncul | Di Pause, klik "Kembali ke Menu Utama" | Popup `pause.confirm.title` muncul; menu pause (judul + hint + 2 tombol) tersembunyi | Ya |
+| K02 | Batal | Di popup, klik Batal (`pause.confirm.cancel`) | Popup hilang; menu pause muncul lagi; game tetap paused | Ya |
+| K03 | ESC = Batal | Tekan ESC saat popup terbuka | Sama seperti Batal: popup hilang, game tidak resume | Ya |
+| K04 | Keluar | Klik `pause.confirm.exit` (danger) | Langsung pindah ke `MainMenu` tanpa kedip menu pause; `Game`/`Hud`/`Pause` berhenti | Ya |
+| K05 | Klik scrim | Klik area gelap di luar panel popup | Tidak terjadi apa-apa: tidak resume, tidak memicu tombol di belakang | Ya |
+| K06 | Settings menutup celah klik | Buka Settings dari Pause, lalu klik tepat di koordinat "Kembali ke Menu Utama" | Popup konfirmasi TIDAK terbuka (Settings masih di atas) | Ya |
+| K07 | Buka-tutup berulang | Buka-tutup popup konfirmasi 3x berturut | Tetap konsisten; tidak ada listener menumpuk | Ya |
+| K08 | Ganti bahasa saat popup terbuka | EN↔ID saat popup konfirmasi tampil | Judul/body/tombol ikut berubah | Ya |
+| K09 | Exit tidak commit skor | Klik Keluar setelah skor tinggi, cek `cosmos:profile` | Highscore tidak berubah; skor tinggi hanya tersimpan bila game berakhir lewat `GameOver` | Ya (keputusan produk) |

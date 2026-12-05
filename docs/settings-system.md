@@ -78,7 +78,7 @@ Digit harus dipetakan ke nama `KeyCodes` Phaser. `addKey('1')` menghasilkan Key 
 
 **Satu tombol waiting saja.** Klik tombol lain saat ada yang menunggu membatalkan yang lama dan mengembalikan labelnya; klik tombol yang sama juga membatalkan. `ESC` membatalkan. Tombol yang tidak dikenal (`normalizeKeyName` mengembalikan `null`) membatalkan dan tidak mengubah binding, supaya tombol tidak pernah stuck di `Waiting for Input...`.
 
-Action yang bisa di-rebind ada di `REBINDABLE_ACTIONS`: MoveUp, MoveDown, MoveLeft, MoveRight, Fire, Dash, Slot1, Slot2, Slot3. `Pause` dan `DiscardModifier` tidak masuk daftar rebind manual, tetapi **boleh ikut ditukar** saat bentrok.
+Action yang bisa di-rebind ada di `REBINDABLE_ACTIONS` (total 10): MoveUp, MoveDown, MoveLeft, MoveRight, Fire, Dash, Slot1, Slot2, Slot3, Discard. `Pause` dan `DiscardModifier` tidak masuk daftar rebind manual, tetapi **boleh ikut ditukar** saat bentrok.
 
 **Satu tombol = satu action.** `ProfileValidator` memangkas kunci lebih dari satu menjadi tombol sah pertama (profil lama dengan dua kunci gerak otomatis jadi satu, tanpa migrasi khusus). Aturan unik ditegakkan di validator, bukan di UI: bila rebind mengambil tombol action lain, kunci lama action yang di-rebind dipindahkan ke action tersebut (swap). Berlaku juga untuk `E` (`DiscardModifier`): rebind Fire ke `E` membuat modifier buang pindah ke `SPACE`. Kalau dua action sama-sama berubah, action yang lebih dulu dalam urutan `InputAction` menang dan yang lain kembali ke kunci default.
 
@@ -102,7 +102,7 @@ Contoh: menyimpan keybind `fire: ["ESC"]` di `cosmos:profile` lalu me-refresh me
 
 Tombol Reset memanggil `resetAll()`, lalu `LanguageManager.setLanguage(defaultLanguage)`, lalu `scene.restart({ caller })`. Reset bahasa ikut tersimpan lewat `updateSettings` (memori + emit `LANGUAGE_CHANGED`), tanpa akses storage langsung.
 
-`resetAll()` memanggil `profileService.resetSettings()` yang mengembalikan sembilan binding dan volume ke default tanpa menyentuh nama/highscore, lalu memancarkan event untuk tiap perubahan. `SoundManager` berlangganan `VOLUME_CHANGED` dan menerapkan Master ke `this.sound.volume`, jadi Reset langsung mengembalikan volume tanpa refresh. Restart scene membuat keybind, slider, dan indikator bahasa dibaca ulang dari store. Tombol Back tetap kembali ke scene pemanggil lewat data `caller`.
+`resetAll()` memanggil `profileService.resetSettings()` yang mengembalikan sepuluh binding dan volume ke default tanpa menyentuh nama/highscore, lalu memancarkan event untuk tiap perubahan. `SoundManager` berlangganan `VOLUME_CHANGED` dan menerapkan Master ke `this.sound.volume`, jadi Reset langsung mengembalikan volume tanpa refresh. Restart scene membuat keybind, slider, dan indikator bahasa dibaca ulang dari store. Tombol Back tetap kembali ke scene pemanggil lewat data `caller`.
 
 ## 7. Indikator bahasa aktif
 
@@ -138,7 +138,7 @@ Ikuti bagian 7 di `docs/language.md`. Tombol di Settings perlu ditambah secara m
 1. Buka Settings dari Pause, ubah Fire ke `F`, kembali ke game, tekan `F`.
 2. Refresh halaman, buka Settings lagi, pastikan Fire masih `F`.
 3. Geser Master ke 40 persen, refresh, pastikan slider dan volume masih 40.
-4. Klik IND, pastikan IND hijau dan EN abu. Refresh: sebelum ada UI pembuatan profil, bahasa kembali ke Inggris (settings tertunda tidak dipersistenkan).
+4. Klik IND, pastikan IND hijau dan EN abu. Refresh: sebelum profil dibuat, bahasa kembali ke Inggris (`'en'`) karena settings tertunda tidak dipersistenkan; setelah profil dibuat, pilihan bahasa tersimpan di profil.
 5. Klik Reset, pastikan Fire kembali ke `SPACE`, volume kembali ke 100, dan bahasa kembali ke Inggris.
 6. Tulis keybind `fire: ["ESC"]` ke field `settings.keybinds` di `cosmos:profile` lewat console, refresh, pastikan Fire kembali ke `SPACE` dan pause masih berfungsi.
 7. Saat game berjalan, tekan ESC untuk pause, klik Settings, lalu klik Kembali. Pastikan menu Pause muncul lagi dan game belum berjalan. Klik sekali lagi untuk resume.

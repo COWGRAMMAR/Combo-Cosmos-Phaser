@@ -1,13 +1,12 @@
 import { Scene, GameObjects } from 'phaser';
 import { AssetKeys } from '../config/AssetKeys';
-import { PopupConfig } from '../config/PopupConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
 import { backupService } from '../services/backup/BackupService';
 import type { Profile } from '../services/profile/ProfileTypes';
 import { profileService } from '../services/profile/ProfileService';
 import { saveApi } from '../services/SaveApi';
 import { downloadTextFile } from '../ui/downloadTextFile';
-import { PlaceholderPopup, type PlaceholderPopupOptions } from '../ui/PlaceholderPopup';
+import { Popup, type PopupOptions } from '../ui/Popup';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
 
@@ -26,9 +25,7 @@ export class MainMenu extends Scene
     logo: GameObjects.Image;
     title: GameObjects.Text;
 
-    private popup: PlaceholderPopup | undefined;
-
-    private message: TranslatedText | undefined;
+    private popup: Popup | undefined;
 
     /** Mendaftarkan scene MainMenu. */
     constructor ()
@@ -42,7 +39,6 @@ export class MainMenu extends Scene
         const center = ScreenConfig.center;
 
         this.popup = undefined;
-        this.message = undefined;
 
         this.background = this.add.image(center.x, center.y, AssetKeys.Background)
             .setDisplaySize(ScreenConfig.width, ScreenConfig.height);
@@ -109,35 +105,10 @@ export class MainMenu extends Scene
     }
 
     /** Membuka popup, menutup popup sebelumnya bila ada. */
-    private openPopup(options: PlaceholderPopupOptions): void
+    private openPopup(options: PopupOptions): void
     {
         this.popup?.close();
-        this.popup = new PlaceholderPopup(this, options);
-    }
-
-    /** Menampilkan teks pesan di bawah panel popup. */
-    private showMessage(key: string): void
-    {
-        if (this.message === undefined)
-        {
-            this.message = new TranslatedText(
-                this,
-                ScreenConfig.center.x,
-                ScreenConfig.center.y + PopupConfig.message.offsetY,
-                key,
-                undefined,
-                {
-                    fontFamily: PopupConfig.message.fontFamily,
-                    fontSize: PopupConfig.message.fontSize,
-                    color: PopupConfig.message.color,
-                    align: 'center',
-                    resolution: 2
-                }
-            ).setOrigin(0.5).setDepth(PopupConfig.depth + 1);
-            return;
-        }
-
-        this.message.setKey(key).setVisible(true);
+        this.popup = new Popup(this, options);
     }
 
     /** Popup Lanjut / Mulai baru saat ada run tersimpan. */
@@ -229,7 +200,7 @@ export class MainMenu extends Scene
 
         if (!result.ok)
         {
-            this.showMessage('save.import.invalid');
+            this.popup?.showMessage('save.import.invalid');
             return;
         }
 
@@ -255,7 +226,7 @@ export class MainMenu extends Scene
                     onClick: () => {
                         if (!backupService.importProfile(profile))
                         {
-                            this.showMessage('save.import.failed');
+                            this.popup?.showMessage('save.import.failed');
                             return;
                         }
 

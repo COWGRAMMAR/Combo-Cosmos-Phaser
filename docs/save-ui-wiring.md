@@ -1,7 +1,7 @@
 # Save UI Wiring — Panduan untuk Tim Designer
 
 **Versi:** 1.0
-**Terakhir diupdate:** 2026-12-04
+**Terakhir diupdate:** 2026-12-05
 **Target:** Tim Designer/UI. Arsitektur dan logika save ada di `docs/save-system.md` — jangan diubah dari sini.
 
 ---
@@ -21,7 +21,7 @@ Aturan:
 1. **Tidak ada string literal di scene.** Teks wajib lewat key JSON dan `TranslatedText` supaya ikut berubah saat bahasa diganti. Pengecualian yang masih ada (belum punya key): tombol `EN`, `IND`, `Reset`, `Kembali` di `Settings.ts`.
 2. **Tidak ada angka visual di scene.** Posisi/ukuran/warna popup diambil dari `PopupConfig`; scene hanya menyusun.
 3. **Jangan mengubah service save** (`SaveApi`, `ProfileService`, `RunService`, `BackupService`, `StorageLayer`). UI hanya memanggil method yang sudah ada.
-4. **`PlaceholderPopup` berstatus TEMP.** Komponen ini akan diganti UI final. Perubahan visual di dalamnya boleh, tetapi jangan menambah logika save di sana.
+4. **`Popup` adalah komponen popup resmi** (`src/game/ui/Popup.ts`). Semua scene memakai komponen ini. Art final masih menunggu desainer, tetapi jangan membuat popup inline baru di scene — tambahkan/ubah konfigurasi lewat `PopupConfig` dan isi lewat scene pemanggil.
 5. Setiap key baru harus ditambahkan di **kedua** file bahasa dengan nama identik. Cek dengan `node scripts\check-language-keys.mjs`.
 
 ---
@@ -42,6 +42,7 @@ Aturan:
 | `GameOver` | saran backup + tombol Backup | `saveApi.shouldSuggestBackup()` |
 | `Settings` | kolom bahasa, keybind, volume, Reset | `LanguageManager`, `SettingsManager` → `profileService` |
 | `Pause` | tombol Settings (titik masuk) | `scene.launch('Settings', { caller: 'Pause' })` |
+| `Pause` | popup konfirmasi "Kembali ke Menu Utama" | `Popup` dengan `pause.confirm.title`, body `pause.confirm.no_run`, aksi `pause.confirm.cancel` + `pause.confirm.exit` (danger) |
 
 ---
 
@@ -82,7 +83,7 @@ Semua teks di bawah ini persis seperti isi `en.json` / `id.json`.
 | Tombol | `save.button.ok` — EN `OK`, ID `OK` |
 | Aksi | `saveApi.createProfile(nilai input)`; gagal → pesan invalid tampil; sukses → `Preloader` |
 | Sifat | memblokir alur (scene tidak lanjut sampai nama valid) |
-| Catatan | Input dibatasi `PopupConfig.nameMaxLength` = 16. Enter = tombol pertama. Emoji tidak pernah masuk ke nilai input (mengetik `Budi 🚀` menghasilkan `Budi`), jadi nama sisa tetap diterima bila tidak kosong dan ≤16 karakter; nama yang hanya berisi emoji gagal karena nilai input kosong → pesan invalid. Pesan invalid menetap sampai nama valid (lihat §5) |
+| Catatan | Input dibatasi `PopupConfig.nameMaxLength` = 16. Enter = tombol pertama. Sebagian emoji (mis. surrogate pair) bisa tidak masuk ke input karena `Popup` hanya menerima key printable `length === 1`, tapi bukan jaminan semua; emoji ditolak validator. Nama yang hanya berisi emoji (atau sisa input) gagal validasi dan memicu `save.popup.name.invalid`; nama sisa yang valid tetap diterima. Pesan invalid menetap sampai nama valid (lihat §5) |
 
 ### 3.3 Popup run tersimpan — `save.popup.run.title`
 
@@ -208,6 +209,44 @@ Semua teks di bawah ini persis seperti isi `en.json` / `id.json`.
 | Aksi | ganti bahasa / rebind / volume / Reset → `SettingsManager` + `LanguageManager` → `profileService` |
 | Sifat | tidak terkait popup save; hanya jalur perubahan settings yang ikut tersimpan di profil |
 | Catatan | Tombol `EN`, `IND`, `Reset`, `Kembali` masih literal di `Settings.ts` |
+
+### 3.11 Popup konfirmasi keluar dari Pause
+
+| Aspek | Isi |
+|---|---|
+| ID uji | lihat skenario konfirmasi Pause di `testing-save.md` |
+| Scene | `Pause` |
+| Pemicu | Klik tombol "Kembali ke Menu Utama" (`pause.button.main_menu`) |
+| Key judul | `pause.confirm.title` |
+| Key body | `pause.confirm.no_run` (selalu ini selama Tahap 3b belum ada) |
+| Tombol 1 | `pause.confirm.cancel` — varian `default` |
+| Aksi 1 | tutup popup, menu pause (judul + hint + 2 tombol) muncul lagi, game tetap paused |
+| Tombol 2 | `pause.confirm.exit` — varian `danger` (merah) |
+| Aksi 2 | tutup popup TANPA menampilkan menu pause lagi, lalu emit `GameEvents.EXIT_TO_MAIN_MENU`; `Game.handleExitToMainMenu` yang memindah scene ke `MainMenu` |
+| ESC | sama dengan Batal (popup hilang, tidak resume) |
+| Klik scrim | tidak melakukan apa-apa; scrim hanya menyerap klik |
+| Catatan | Key `pause.confirm.has_run` dihapus sampai Tahap 3b (checkpoint wave) ada; body konfirmasi selalu `pause.confirm.no_run`. Exit ke menu **tidak** meng-commit high score (sengaja) — lihat catatan di bawah |
+
+### 3.12 Ringkasan komponen `Popup` — API dan visual
+
+**API** (`src/game/ui/Popup.ts`):
+
+- `PopupAction { labelKey, onClick(value), variant?: 'default' | 'danger' }`
+- `PopupOptions { titleKey, titleParams?, bodyKey?, bodyParams?, inputMaxLength?, actions, onEscape? }`
+- `showMessage(key)` — menampilkan baris error di bawah panel (pengganti teks error manual di scene)
+- `close()` — menutup popup
+- `destroy()` — membersihkan popup dan listener
+
+**Visual dari `PopupConfig`:**
+
+- Panel seragam **760×420** untuk semua popup (`PopupConfig.panel`). Konfirmasi Pause yang dulu 520×280 kini ikut 760×420; `PauseConfig.confirmDialog` sudah dihapus.
+- Scrim full-screen interaktif (`PopupConfig.scrim`, default hitam alpha 0.45) menyerap klik sehingga tombol di scene belakang tidak ikut terpicu.
+- Tombol punya hover: biasa putih → hover biru muda; varian `danger` merah (`PopupConfig.button.dangerColor` / `dangerHoverColor`).
+
+### Catatan konfirmasi Pause
+
+- Key `pause.confirm.has_run` dihapus dari `en.json` / `id.json` sampai Tahap 3b (checkpoint wave) selesai, karena `runService.saveRun()` belum dipanggil dan branch "lanjut dari checkpoint" masih dead code. Body konfirmasi saat ini selalu `pause.confirm.no_run`. Key akan dikembalikan saat checkpoint ada.
+- Exit ke `MainMenu` dari Pause **tidak** meng-commit high score dan tidak menyentuh run. Ini keputusan produk yang disengaja: high score hanya dikomit di `GameOver`.
 
 ---
 
@@ -348,9 +387,9 @@ Urutan: `F1` → `\` → `J` (skor besar; `R` untuk skor kecil) → `\` (keluar 
 1. Reset storage (hapus `cosmos:profile`) lalu refresh → popup nama muncul.
 2. Tekan Enter tanpa mengetik → pesan "Nama harus 1-16 karakter."
 3. Ketik `"   "` (spasi) lalu Enter → pesan sama (trim membuatnya kosong).
-4. Ketik `Budi 🚀` → emoji tidak pernah masuk ke nilai input (layar tetap `Budi`); Enter menerima nama `Budi`. Nama yang hanya berisi emoji gagal karena nilai input kosong → pesan invalid.
+4. Ketik `Budi 🚀` → sebagian emoji bisa tidak masuk ke input (`Popup` menerima key printable `length === 1`), tapi bukan jaminan semua; emoji ditolak validator. Nama yang hanya berisi emoji (atau sisa input) gagal validasi (`save.popup.name.invalid`); nama sisa yang valid tetap diterima.
 5. Ketik `日本語` atau `عربي` → diterima, profil dibuat, masuk `Preloader`.
-6. Nama >16 karakter tidak bisa diuji dari popup karena input berhenti di karakter ke-16; jalur ujinya lewat storage (lihat B11 di `testing.md`).
+6. Nama >16 karakter tidak bisa diuji dari popup karena input berhenti di karakter ke-16; jalur ujinya lewat storage (lihat B11 di `docs/testing-save.md`).
 
 ---
 
@@ -361,7 +400,7 @@ Urutan: `F1` → `\` → `J` (skor besar; `R` untuk skor kecil) → `\` (keluar 
 | 1 | Pesan `save.popup.name.invalid` sebaiknya hilang otomatis setelah beberapa detik | Menunggu keputusan desainer. Saat ini menetap sampai nama valid |
 | 2 | Perlu penjelasan tambahan saat profil corrupt (di luar banner) | Keputusan sementara: **tidak perlu**. Banner `save.boot.recovered` sudah cukup |
 | 3 | Popup backup tidak punya tombol Batal/tutup | SELESAI 2026-12-05 — tombol Batal (`save.button.cancel`, EN `Cancel` / ID `Batal`) ditambahkan; aksinya menutup popup tanpa perubahan. Lihat §3.5 |
-| 4 | Popup belum punya scrim/penyerap klik. Panel `PlaceholderPopup` tidak `setInteractive`, sedangkan tombol menu di belakangnya tetap interaktif; klik yang jatuh di area tumpang tindih secara teknis masih bisa memicu tombol belakang. Perlu diputuskan dan diperbaiki di UI final (scrim atau panel penyerap klik). | Menunggu keputusan desainer |
+| 4 | Popup belum punya scrim/penyerap klik. | SELESAI 2026-12-05 — `Popup` (`src/game/ui/Popup.ts`) kini punya scrim full-screen interaktif (`PopupConfig.scrim`, hitam alpha 0.45) yang menyerap klik; tombol scene di belakang tidak ikut terpicu |
 
 ---
 
@@ -370,7 +409,9 @@ Urutan: `F1` → `\` → `J` (skor besar; `R` untuk skor kecil) → `\` (keluar 
 | Ingin mengubah | Sentuh |
 |---|---|
 | Teks judul/hint/pesan/tombol | `src/game/config/language/en.json` + `id.json` (key harus sama) |
-| Ukuran/posisi/warna panel popup | `src/game/config/PopupConfig.ts` (`panel`) |
+| Ukuran/posisi/warna panel popup | `src/game/config/PopupConfig.ts` (`panel`, seragam 760×420) |
+| Scrim (lapisan gelap penyerap klik) | `PopupConfig.scrim` (`color`, `alpha`) |
+| Warna tombol, hover, dan varian danger | `PopupConfig.button` (`hoverColor`, `dangerColor`, `dangerHoverColor`) |
 | Posisi judul, body, input, hint | `PopupConfig.title` / `body` / `input` |
 | Posisi tombol & jarak antar tombol | `PopupConfig.button` (`offsetY`, `gap`) |
 | Posisi pesan error (`invalid`, `failed`) | `PopupConfig.message` |
@@ -379,7 +420,8 @@ Urutan: `F1` → `\` → `J` (skor besar; `R` untuk skor kecil) → `\` (keluar 
 | Urutan tombol popup | urutan array `actions` di `Boot.ts` / `MainMenu.ts` |
 | Warna & posisi warning storage di menu | literal di `src/game/scenes/MainMenu.ts` (`WARNING_OFFSET_Y`, `#fca5a5`) |
 | Warna & posisi saran backup di GameOver | literal di `src/game/scenes/GameOver.ts` (`SUGGEST_OFFSET_Y`, `SUGGEST_BUTTON_OFFSET_Y`) |
-| Layout scene Settings/Pause | `src/game/scenes/Settings.ts`, `src/game/config/PauseConfig.ts` |
+| Layout scene Settings/Pause | `src/game/scenes/Settings.ts`, `src/game/config/PauseConfig.ts` (`overlay`, `title`, `hint`, `button`) |
+| Isi popup konfirmasi Pause (key & aksi) | `src/game/scenes/Pause.ts`; key judul/body/tombol di `en.json` / `id.json` |
 | Durasi/flash/animasi popup | belum ada; tidak ada tween atau auto-hide saat ini |
 | Teks tombol `EN`/`IND`/`Reset`/`Kembali` | masih literal di `src/game/scenes/Settings.ts` (perlu key baru bila mau diterjemahkan) |
 

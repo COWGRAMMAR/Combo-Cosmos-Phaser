@@ -5,16 +5,18 @@ import type { TranslationParams } from '../types/Language';
 import { TranslatedText } from './TranslatedText';
 
 /** Satu tombol popup: label terjemahan + aksi dengan nilai input saat ini. */
-export interface PlaceholderPopupAction
+export interface PopupAction
 {
     /** Key bahasa untuk label tombol. */
     labelKey: string;
     /** Dipanggil saat tombol ditekan, membawa nilai input terkini. */
     onClick: (value: string) => void;
+    /** Gaya tombol; `danger` untuk aksi destruktif seperti keluar. */
+    variant?: 'default' | 'danger';
 }
 
-/** Opsi popup: judul, batas input opsional, dan daftar aksi. */
-export interface PlaceholderPopupOptions
+/** Opsi popup: judul, body opsional, input opsional, daftar aksi, dan ESC opsional. */
+export interface PopupOptions
 {
     /** Key bahasa untuk judul popup. */
     titleKey: string;
@@ -27,17 +29,19 @@ export interface PlaceholderPopupOptions
     /** Bila diisi, popup menampilkan input nama dengan batas karakter ini. */
     inputMaxLength?: number;
     /** Tombol aksi, urut kiri ke kanan. */
-    actions: readonly PlaceholderPopupAction[];
+    actions: readonly PopupAction[];
+    /** Bila diisi, ESC memicu callback ini (mis. batal). */
+    onEscape?: () => void;
 }
 
 /**
- * Popup uji sederhana: satu panel, judul, input opsional, dan tombol aksi.
+ * Komponen popup resmi: panel + scrim, judul, body opsional, input opsional,
+ * tombol aksi bervariant, dan pesan error opsional.
  * Murni UI; semua aksi diserahkan ke callback pemanggil.
- * TEMP: popup uji, ganti dengan UI menu final.
  */
-export class PlaceholderPopup extends Phaser.GameObjects.Container
+export class Popup extends Phaser.GameObjects.Container
 {
-    private readonly actions: readonly PlaceholderPopupAction[];
+    private readonly actions: readonly PopupAction[];
 
     private readonly maxLength: number | undefined;
 
@@ -47,16 +51,32 @@ export class PlaceholderPopup extends Phaser.GameObjects.Container
 
     private valueText: Phaser.GameObjects.Text | undefined;
 
+    private message: TranslatedText | undefined;
+
+    private escHandler: ((event: KeyboardEvent) => void) | undefined;
+
     private value = '';
 
-    /** Menyusun panel, judul, input, dan tombol lalu memasang listener keyboard. */
-    constructor(scene: Phaser.Scene, options: PlaceholderPopupOptions)
+    /** Menyusun scrim, panel, judul, body, input, pesan, dan tombol lalu memasang listener. */
+    constructor(scene: Phaser.Scene, options: PopupOptions)
     {
         super(scene, ScreenConfig.center.x, ScreenConfig.center.y);
 
         this.actions = options.actions;
         this.maxLength = options.inputMaxLength;
         this.sceneEvents = scene.events;
+
+        // Scrim full-screen menyerap klik di luar panel.
+        const scrim = new Phaser.GameObjects.Rectangle(
+            scene,
+            0,
+            0,
+            ScreenConfig.width,
+            ScreenConfig.height,
+            PopupConfig.scrim.color,
+            PopupConfig.scrim.alpha
+        ).setOrigin(0.5).setInteractive();
+        this.add(scrim);
 
         const panel = new Phaser.GameObjects.Rectangle(
             scene,
@@ -85,6 +105,7 @@ export class PlaceholderPopup extends Phaser.GameObjects.Container
                 fontSize: PopupConfig.body.fontSize,
                 color: PopupConfig.body.color,
                 align: 'center',
+                wordWrap: { width: PopupConfig.panel.width - 60 },
                 resolution: 2
             }).setOrigin(0.5);
             this.add(body);
@@ -94,6 +115,15 @@ export class PlaceholderPopup extends Phaser.GameObjects.Container
         {
             this.buildInput(scene);
         }
+
+        this.message = new TranslatedText(scene, 0, PopupConfig.message.offsetY, 'save.popup.name.invalid', undefined, {
+            fontFamily: PopupConfig.message.fontFamily,
+            fontSize: PopupConfig.message.fontSize,
+            color: PopupConfig.message.color,
+            align: 'center',
+            resolution: 2
+        }).setOrigin(0.5).setVisible(false);
+        this.add(this.message);
 
         this.buildButtons(scene);
 
@@ -106,6 +136,19 @@ export class PlaceholderPopup extends Phaser.GameObjects.Container
             this.keyboard?.on('keydown', this.handleKeyDown);
         }
 
+        if (options.onEscape !== undefined)
+        {
+            this.keyboard = scene.input.keyboard ?? undefined;
+            this.escHandler = (event: KeyboardEvent): void => {
+                if (event.repeat)
+                {
+                    return;
+                }
+                options.onEscape?.();
+            };
+            this.keyboard?.on('keydown-ESC', this.escHandler);
+        }
+
         this.sceneEvents.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
     }
 
@@ -113,6 +156,12 @@ export class PlaceholderPopup extends Phaser.GameObjects.Container
     public close(): void
     {
         this.destroy();
+    }
+
+    /** Menampilkan pesan error di bawah panel dengan key terjemahan tertentu. */
+    public showMessage(key: string): void
+    {
+        this.message?.setKey(key).setVisible(true);
     }
 
     /** Membangun baris nilai input dan hint tombol. */
@@ -145,19 +194,25 @@ export class PlaceholderPopup extends Phaser.GameObjects.Container
     /** Membuat tombol berurutan horizontal dan memusatkannya. */
     private buildButtons(scene: Phaser.Scene): void
     {
-        const buttons = this.actions.map((action) => new TranslatedText(
-            scene,
-            0,
-            PopupConfig.button.offsetY,
-            action.labelKey,
-            undefined,
-            {
-                fontFamily: PopupConfig.button.fontFamily,
-                fontSize: PopupConfig.button.fontSize,
-                color: PopupConfig.button.color,
-                resolution: 2
-            }
-        ).setOrigin(0.5));
+        const buttons = this.actions.map((action) => {
+            const initialColor = action.variant === 'danger'
+                ? PopupConfig.button.dangerColor
+                : PopupConfig.button.color;
+
+            return new TranslatedText(
+                scene,
+                0,
+                PopupConfig.button.offsetY,
+                action.labelKey,
+                undefined,
+                {
+                    fontFamily: PopupConfig.button.fontFamily,
+                    fontSize: PopupConfig.button.fontSize,
+                    color: initialColor,
+                    resolution: 2
+                }
+            ).setOrigin(0.5);
+        });
 
         const totalWidth = buttons.reduce((sum, button) => sum + button.width, 0)
             + PopupConfig.button.gap * Math.max(buttons.length - 1, 0);
@@ -167,8 +222,26 @@ export class PlaceholderPopup extends Phaser.GameObjects.Container
             button.setX(cursor + button.width / 2);
             cursor += button.width + PopupConfig.button.gap;
 
+            const action = this.actions[index];
+            const initialColor = action.variant === 'danger'
+                ? PopupConfig.button.dangerColor
+                : PopupConfig.button.color;
+            const hoverColor = action.variant === 'danger'
+                ? PopupConfig.button.dangerHoverColor
+                : PopupConfig.button.hoverColor;
+
             button.setInteractive({ useHandCursor: true });
-            button.on('pointerdown', () => this.actions[index].onClick(this.value));
+            button.on('pointerover', () => button.setColor(hoverColor));
+            button.on('pointerout', () => button.setColor(initialColor));
+            button.on('pointerdown', (
+                _pointer: Phaser.Input.Pointer,
+                _localX: number,
+                _localY: number,
+                event: Phaser.Types.Input.EventData
+            ) => {
+                event.stopPropagation();
+                action.onClick(this.value);
+            });
 
             this.add(button);
         });
@@ -212,10 +285,17 @@ export class PlaceholderPopup extends Phaser.GameObjects.Container
         this.detachKeyboard();
     }
 
-    /** Melepas listener keyboard dan shutdown; aman dipanggil berulang. */
+    /** Melepas listener keyboard (input & ESC) dan shutdown; aman dipanggil berulang. */
     private detachKeyboard(): void
     {
         this.keyboard?.off('keydown', this.handleKeyDown);
+
+        if (this.escHandler !== undefined)
+        {
+            this.keyboard?.off('keydown-ESC', this.escHandler);
+            this.escHandler = undefined;
+        }
+
         this.keyboard = undefined;
         this.sceneEvents.off(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
     }

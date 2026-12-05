@@ -10,7 +10,7 @@ import { AssetManager } from '../systems/AssetManager';
 import { LanguageManager } from '../systems/LanguageManager';
 import { SettingsManager } from '../systems/SettingsManager';
 import { SoundManager } from '../systems/SoundManager';
-import { PlaceholderPopup } from '../ui/PlaceholderPopup';
+import { Popup } from '../ui/Popup';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
 
@@ -79,18 +79,7 @@ export class Boot extends Scene
     /** Menampilkan popup nama; lanjut ke Preloader hanya setelah profil berhasil dibuat. */
     private showNamePopup(): void
     {
-        const center = ScreenConfig.center;
-
-        const error = new TranslatedText(this, center.x, center.y + PopupConfig.message.offsetY, 'save.popup.name.invalid', undefined, {
-            fontFamily: PopupConfig.message.fontFamily,
-            fontSize: PopupConfig.message.fontSize,
-            color: PopupConfig.message.color,
-            align: 'center',
-            resolution: 2
-        }).setOrigin(0.5).setDepth(PopupConfig.depth + 1);
-        error.setVisible(false);
-
-        new PlaceholderPopup(this, {
+        const popup = new Popup(this, {
             titleKey: 'save.popup.name.title',
             inputMaxLength: PopupConfig.nameMaxLength,
             actions: [{
@@ -98,7 +87,7 @@ export class Boot extends Scene
                 onClick: (value: string) => {
                     if (!saveApi.createProfile(value))
                     {
-                        error.setVisible(true);
+                        popup.showMessage('save.popup.name.invalid');
                         return;
                     }
 

@@ -1,9 +1,12 @@
 /**
- * Nilai tampilan popup placeholder. Semua angka visual ada di sini;
- * teks judul/hint/tombol berasal dari file bahasa.
- * TEMP: popup uji, ganti dengan UI menu final.
+ * Nilai tampilan komponen popup resmi. Semua angka visual ada di sini;
+ * teks judul/body/hint/tombol berasal dari file bahasa.
  */
 export const PopupConfig = {
+    scrim: {
+        color: 0x000000,
+        alpha: 0.45
+    },
     panel: {
         width: 760,
         height: 420,
@@ -38,6 +41,9 @@ export const PopupConfig = {
         fontFamily: 'Arial Black',
         fontSize: 28,
         color: '#ffffff',
+        hoverColor: '#93c5fd',
+        dangerColor: '#f87171',
+        dangerHoverColor: '#fca5a5',
         offsetY: 120,
         gap: 44
     },

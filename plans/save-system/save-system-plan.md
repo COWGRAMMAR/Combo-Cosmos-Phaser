@@ -11,7 +11,7 @@ Keputusan berikut mengikat semua tahap dan menggantikan angka/asumsi dari sessio
 5. **Batas stack dari config:** `PowerUpConfig.item.maxStackPerSlot` → `atk-speed` 3, `shield` 2, `laser` 2, `nuke` 1.
 6. **Config file otoritatif.** Jangan menyalin angka dari session log `AGENTS.md` (mis. nilai spawn/movement sudah berubah).
 7. **Bahasa: final Opsi B.** Bahasa pindah ke `profile.settings.language`; `LanguageManager` jadi eksekutor tanpa akses `localStorage`. Pra-profile selalu `'en'`; key lama `combo-cosmos.language` tidak dibaca, tidak ditulis, dan tidak dihapus — dibiarkan mati. Detail kontrak di [6#-integrasi-settings.md](./6#-integrasi-settings.md), subbagian "Keputusan final — Bahasa".
-8. **Kondisi kode saat ini:** belum ada `WaveManager`/nomor wave (tahap trigger-run tetap NUNGGU); `Boot.ts`, `MainMenu.ts`, `GameOver.ts`, dan `ScoreSystem` sudah ada; folder `src/game/services/` belum ada dan akan dibuat; `docs/struktur-file.md` wajib diperbarui setiap file baru dibuat.
+8. **Kondisi kode saat ini (2026-12-05):** belum ada `WaveManager`/nomor wave (tahap trigger-run tetap NUNGGU). `Boot.ts`, `MainMenu.ts`, `GameOver.ts`, dan `ScoreSystem` sudah ada. Folder `src/game/services/` sudah ada (storage/profile/run/backup). `docs/struktur-file.md` wajib diperbarui setiap file baru dibuat.
 
 ### File per tahap
 
@@ -44,7 +44,7 @@ Keputusan berikut mengikat semua tahap dan menggantikan angka/asumsi dari sessio
 **Settings** (menu teman sudah masuk 2026-11-28; integrasi menyusul)
 - Default di satu tempat, tipe diturunkan dari default, tiap setting punya satu aturan validasi dengan fallback default.
 - Keybind pakai nama tombol Phaser (`UP`, `ONE`, `SPACE`, ...) hasil `normalizeKeyName`; `event.code` rencana jangka panjang. Resolusi deferred (scale saat ini `Scale.RESIZE`).
-- Semua perubahan lewat satu fungsi `updateSettings`; menu tidak menyentuh localStorage. Setting otomatis tersimpan tanpa konfirmasi (slider: tulis sekali saat dilepas; keybind: tulis setelah binding selesai). Sampai Tahap 2, `SettingsManager` masih menyimpan dua key `combo-cosmos.settings.*` untuk sementara.
+- Semua perubahan lewat satu fungsi `updateSettings`; menu tidak menyentuh localStorage. Setting otomatis tersimpan tanpa konfirmasi (slider: tulis sekali saat dilepas; keybind: tulis setelah binding selesai). `SettingsManager` sudah jadi adapter tanpa state; persistensi lewat `profileService`.
 - `language` disimpan di `settings`; pra-profile selalu `'en'`, key lama `combo-cosmos.language` tidak dibaca/ditulis/dihapus, dibiarkan mati (lihat [6#-integrasi-settings.md](./6#-integrasi-settings.md)).
 - Reset settings = mengganti field `settings` saja dengan default lewat fungsi yang sama, tidak menyentuh nama/highscore.
 

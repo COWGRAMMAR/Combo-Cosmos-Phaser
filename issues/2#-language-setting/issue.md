@@ -1,0 +1,1 @@
+lu liat tombol kembalinya? dia gak ngikut sistem language? sama text "audio" juga sama. benrin bugny
