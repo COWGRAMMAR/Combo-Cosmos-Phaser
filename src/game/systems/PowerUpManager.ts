@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { GameEvents } from '../config/GameEvents';
-import { PlayerConfig } from '../config/PlayerConfig';
+import { ComboScoreConfig } from '../config/ComboScoreConfig';
+import { computeNukeTiming } from '../utils/nukeTiming';
+import type { NukeTiming } from '../utils/nukeTiming';
 import { PowerUpType } from '../types/PowerUpType';
 import type { EffectManager } from './EffectManager';
 import type { EnemyBulletManager } from './EnemyBulletManager';
@@ -45,6 +47,18 @@ export class PowerUpManager
     /** Registry tipe buff -> instance kelas buff. */
     private readonly buffRegistry: Map<PowerUpBuffType, IPowerUpBuff> = new Map();
 
+    /** Timing nuke dihitung sekali dari config supaya semua jendela konsisten. */
+    private readonly nukeTiming: NukeTiming;
+
+    /** Guard nuke: mencegah stack dan pemakaian kedua saat efek masih berjalan. */
+    private nukeRunning: boolean = false;
+
+    /** Timer penundaan eksekusi kill sampai puncak bola api. */
+    private killTimer?: Phaser.Time.TimerEvent;
+
+    /** Timer pelepasan guard setelah seluruh feedback selesai. */
+    private guardTimer?: Phaser.Time.TimerEvent;
+
     /** Penyimpan referensi sistem yang dipengaruhi power-up. */
     constructor(
         scene: Phaser.Scene,
@@ -65,9 +79,10 @@ export class PowerUpManager
         this.enemies = enemies.getChildren() as Enemy[];
         this.slotManager = slotManager;
         this.activeBuffManager = activeBuffManager;
+        this.nukeTiming = computeNukeTiming();
 
         this.registerBuffs();
-        this.scene.events.on('nuke-used', () => this.useBomb());
+        this.scene.events.on(GameEvents.NUKE_USED, () => this.useNuke());
     }
 
     /** Daftarkan semua kelas buff ke registry. */
@@ -84,6 +99,7 @@ export class PowerUpManager
     /** Map enum lama PowerUpType ke PowerUpBuffType baru. */
     private mapToBuffType(kind: PowerUpType): PowerUpBuffType
     {
+        // Kedua enum kini memakai nilai string identik, jadi sisa tipe jatuh ke cast 1:1.
         switch (kind)
         {
             case PowerUpType.Lane:
@@ -94,8 +110,6 @@ export class PowerUpManager
                 return PowerUpBuffType.Shield;
             case PowerUpType.Laser:
                 return PowerUpBuffType.Laser;
-            case PowerUpType.Bomb:
-                return PowerUpBuffType.Nuke;
             case PowerUpType.Life:
                 return PowerUpBuffType.Life;
             default:
@@ -130,25 +144,78 @@ export class PowerUpManager
         }
     }
 
-    /** Damage besar ke semua musuh aktif lalu bersihkan seluruh peluru musuh. */
-    public useBomb(): void
+    /** Menunjukkan apakah nuke boleh dipakai; dipanggil sebelum slot dikonsumsi. */
+    public canUseNuke(): boolean
     {
-        // Batas awal batch skor: semua kill nuke dihitung dengan multiplier akhir.
-        this.scene.events.emit(GameEvents.BOMB_STARTED);
+        return !this.nukeRunning;
+    }
 
-        for (let i = 0; i < this.enemies.length; i++)
+    /** Membatalkan nuke tertunda dan melepas guard saat run di-reset atau scene mati. */
+    public cancelNuke(): void
+    {
+        this.killTimer?.remove();
+        this.guardTimer?.remove();
+        this.killTimer = undefined;
+        this.guardTimer = undefined;
+        this.nukeRunning = false;
+    }
+
+    /**
+     * Memulai nuke: pasang imun, pancarkan sinyal feedback, lalu tunda kill
+     * sampai puncak bola api. Guard dipasang sebelum slot di-consume oleh scene.
+     */
+    public useNuke(): void
+    {
+        if (this.nukeRunning)
         {
-            const enemy = this.enemies[i];
-
-            if (enemy.active)
-            {
-                enemy.takeDamage(PlayerConfig.bomb.damage, 'nuke');
-            }
+            return;
         }
 
-        this.enemyBullets.clearAll();
+        this.nukeRunning = true;
+        this.player.startInvulnerability(this.nukeTiming.immunityMs);
+        this.scene.events.emit(GameEvents.NUKE_STARTED);
 
-        this.scene.events.emit(GameEvents.BOMB_USED);
+        this.killTimer = this.scene.time.delayedCall(this.nukeTiming.killDelayMs, () =>
+        {
+            this.killTimer = undefined;
+            this.scene.events.emit(GameEvents.NUKE_IMPACT);
+            this.executeNukeKill();
+        });
+
+        this.guardTimer = this.scene.time.delayedCall(this.nukeTiming.guardMs, () =>
+        {
+            this.guardTimer = undefined;
+            this.nukeRunning = false;
+        });
+    }
+
+    /** Damage berbasis rasio max HP ke semua musuh aktif lalu bersihkan seluruh peluru musuh. */
+    private executeNukeKill(): void
+    {
+        // Batas awal batch skor: semua kill nuke dihitung dengan multiplier akhir.
+        this.scene.events.emit(GameEvents.NUKE_BATCH_STARTED);
+
+        try
+        {
+            for (let i = 0; i < this.enemies.length; i++)
+            {
+                const enemy = this.enemies[i];
+
+                if (!enemy.active)
+                {
+                    continue;
+                }
+
+                enemy.takeDamage(enemy.maxHp * ComboScoreConfig.nukeRatio[enemy.tier], 'nuke');
+            }
+
+            this.enemyBullets.clearAll();
+        }
+        finally
+        {
+            // Pastikan batch selalu ditutup walau loop gagal di tengah.
+            this.scene.events.emit(GameEvents.NUKE_BATCH_ENDED);
+        }
     }
 
     /** Mengembalikan registry tipe buff ke instance kelas buff. */

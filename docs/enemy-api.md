@@ -3,8 +3,8 @@
 - **Audiens:** Cow — pemilik power-up, bullet player, dan sistem combo/skor.
 - **Status:** aktif; sesuai implementasi di `src/game/types/Combat.ts`,
   `src/game/entities/enemy/Enemy.ts`, dan `src/game/scenes/Game.ts`.
-- **Terkait:** `plans/combo-score-spec.md` (spec skor), `plans/11#-kontrak-damage-kill-enemy.md`
-  (catatan integrasi), `docs/bullet-system.md` (kontrak bullet).
+- **Terkait:** `plans/9#-combo-score-spec.md` (spec skor),
+  `docs/bullet-system.md` (kontrak bullet).
 
 ## Tujuan
 
@@ -87,9 +87,9 @@ Semua event gameplay memakai `scene.events` dari `Game`, bukan `game.events`
 |---|---|---|---|---|
 | `enemy-killed` | `EnemyKilledPayload` | `Enemy.onDeath(source)` | `Game` | **ya** |
 | `enemy-destroyed` | `(x, y)` | `Enemy.despawn('contact')` | `Game` (ledakan) | tidak |
-| `enemy-exited` | `(x, y)` | `Enemy.despawn('exited')` | belum ada; disiapkan untuk wave | tidak |
-| `bomb-started` | — | `PowerUpManager.useBomb()` | `Game` → `beginBatch()` | — |
-| `bomb-used` | — | `PowerUpManager.useBomb()` | `Game` → `endBatch()` | — |
+| `enemy-exited` | `(x, y)` | `Enemy.despawn('exited')` | dipancarkan saat exit map; belum dikonsumsi (disiapkan untuk wave) | tidak |
+| `nuke-batch-started` | — | `PowerUpManager.useNuke()` | `Game` → `beginBatch()` | — |
+| `nuke-batch-ended` | — | `PowerUpManager.useNuke()` | `Game` → `endBatch()` | — |
 
 Payload `enemy-killed` sengaja **tidak** membawa objek enemy. `ScoreSystem`
 tidak perlu tahu tentang Phaser atau entity; kalau kelak butuh identitas, pakai
@@ -104,12 +104,12 @@ private readonly handleEnemyKilled = (payload: EnemyKilledPayload): void =>
     this.scoreSystem?.registerKill(payload.tier, payload.source);
 };
 
-private readonly handleBombStarted = (): void =>
+private readonly handleNukeBatchStarted = (): void =>
 {
     this.scoreSystem?.beginBatch();
 };
 
-private readonly handleBombUsed = (): void =>
+private readonly handleNukeBatchEnded = (): void =>
 {
     this.scoreSystem?.endBatch();
 };
@@ -122,7 +122,7 @@ Konsekuensinya:
 - `ScoreSystem.registerKill(tier, source)` otomatis menambah combo +1, memperbarui
   multiplier, dan menambah bonus flat `laser`/`ram` sesuai spec.
 - Saat batch aktif, `registerKill` hanya menampung tier; `endBatch()` yang
-  menghitung combo tambahan (cap 50) dan skor dengan multiplier akhir.
+  menghitung combo tambahan (cap 30, `ComboScoreConfig.combo.nukeComboCap`) dan skor dengan multiplier akhir.
 - `beginBatch()` dipanggil sebelum loop nuke, `endBatch()` sesudahnya. Kalau
   ada jalur early return, bungkus loop dengan `try/finally` agar batch tidak
   tertinggal aktif.
@@ -140,29 +140,9 @@ Konsekuensinya:
 - `EffectManager.stop()` langsung mematikan shield, dan `Game` memakai guard satu
   kontak per frame — jadi satu shield hanya meram satu musuh.
 
-## Yang masih jadi pekerjaan Cow
+## Nuke (spec A6)
 
-`PowerUpManager.useBomb()` saat ini masih memakai damage flat
-`PlayerConfig.bomb.damage` (`9999`). Sesuai spec §6, itu harus diganti:
-
-```ts
-this.scene.events.emit(GameEvents.BOMB_STARTED);
-
-for (let i = 0; i < this.enemies.length; i++)
-{
-    const enemy = this.enemies[i];
-    if (!enemy.active)
-    {
-        continue;
-    }
-
-    const ratio = ComboScoreConfig.nukeRatio[enemy.tier];
-    enemy.takeDamage(enemy.maxHp * ratio, 'nuke');
-}
-
-this.enemyBullets.clearAll();
-this.scene.events.emit(GameEvents.BOMB_USED);
-```
+PowerUpManager.useNuke() menjadwalkan delayed call (sesuai timing nuke), memasang guard/imun, lalu memanggil executeNukeKill(). Batch nuke ada di executeNukeKill() (setelah NUKE_IMPACT): memancarkan NUKE_BATCH_STARTED, melukai setiap musuh aktif dengan maxHp × ComboScoreConfig.nukeRatio[tier] dan source: 'nuke', lalu memancarkan NUKE_BATCH_ENDED lewat 	ry/finally agar batch selalu ditutup. PlayerConfig.nuke.damage sudah dihapus karena tidak ada pemakai lain.
 
 Rasio di `ComboScoreConfig.nukeRatio`:
 
@@ -171,9 +151,6 @@ Rasio di `ComboScoreConfig.nukeRatio`:
 | `common` | `1.0` | mati |
 | `elite` | `0.75` | selamat dengan 25% HP |
 | `boss` | `0.25` | selamat dengan 75% HP |
-
-`PlayerConfig.bomb.damage` menjadi legacy; hapus hanya bila tidak ada pemakai
-lain, atau biarkan tanpa dipakai oleh nuke runtime.
 
 ## Aturan arsitektur yang tidak boleh dilanggar
 
@@ -193,12 +170,12 @@ lain, atau biarkan tanpa dipakai oleh nuke runtime.
 - [ ] Tembak Grunt → satu ledakan, satu `enemy-killed`, combo naik satu kali.
 - [ ] Tabrak Grunt tanpa shield → ledakan, combo/skor tidak bertambah.
 - [ ] Shield menabrak Grunt → `source: 'ram'`, shield pecah, player tidak kehilangan nyawa.
-- [ ] Nuke pada 60 Grunt → damage dari `maxHp × 1.0`, semua mati, combo +50,
+- [ ] Nuke pada 60 Grunt → damage dari maxHp × 1.0, semua mati, combo +30 (cap 30),
       skor seluruh kill memakai multiplier akhir.
 - [ ] Nuke pada elite penuh → selamat dengan 25% HP, tidak ada kill.
 - [ ] Nuke saat layar kosong → tetap terpakai, batch tetap ditutup.
 - [ ] Reset run / shutdown → tidak ada listener batch atau event tertunda.
-- [ ] `bun x tsc --noEmit` dan `bun run build` hijau.
+- [ ] `node "node_modules\typescript\bin\tsc" --noEmit` dan `npm run build` hijau.
 
 ## Referensi
 
@@ -206,5 +183,4 @@ lain, atau biarkan tanpa dipakai oleh nuke runtime.
 - `src/game/entities/enemy/Enemy.ts` — implementasi API dan emitter.
 - `src/game/scenes/Game.ts` — konsumen event dan wiring skor.
 - `src/game/systems/ScoreSystem.ts` — `registerKill`, `beginBatch`, `endBatch`.
-- `plans/combo-score-spec.md` — §2 kontrak damage, §5.2 ram, §6 nuke.
-- `plans/11#-kontrak-damage-kill-enemy.md` — ringkasan integrasi untuk Cow.
+- `plans/9#-combo-score-spec.md` — §2 kontrak damage, §5.2 ram, §6 nuke.

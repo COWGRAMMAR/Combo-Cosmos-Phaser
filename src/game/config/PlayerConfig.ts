@@ -6,7 +6,7 @@ export const PlayerConfig = {
     /** Kecepatan player */
     moveSpeed: 360,
     /** Radius body fisika */
-    bodyRadius: 20,
+    bodyRadius: 15,
     /** Radius hitbox kecil gaya bullet-hell, terpisah dari ukuran sprite. */
     hitRadius: 7,
     /** Nyawa awal */
@@ -58,10 +58,6 @@ export const PlayerConfig = {
         cooldownMs: 1300,
         /** Kebal selama dash memakai mekanisme invuln yang sama dengan kena hit. */
         invulnMs: 200
-    },
-    /** Ledakan bom: damage besar ke semua musuh tanpa langsung destroy. */
-    bomb: {
-        damage: 9999
     },
     weapon: {
         lanes: 1,

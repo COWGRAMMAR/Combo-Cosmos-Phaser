@@ -17,8 +17,8 @@ export enum PowerUpType
     /** Mengaktifkan laser jalur untuk sementara. */
     Laser = 'laser',
 
-    /** Menghapus seluruh peluru musuh di layar. */
-    Bomb = 'bomb',
+    /** Ledakan instan: damage semua musuh sekaligus membersihkan seluruh peluru musuh. */
+    Nuke = 'nuke',
 
     /** Menambah satu nyawa pemain. */
     Life = 'life'

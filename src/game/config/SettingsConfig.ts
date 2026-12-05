@@ -1,9 +1,7 @@
 import { REBINDABLE_ACTIONS } from './InputBindings';
 
-/** Kunci localStorage dan nilai awal untuk pengaturan pemain. */
+/** Nilai awal dan daftar action yang bisa di-rebind; penyimpanan ada di profile service. */
 export const SettingsConfig = {
-    keybindsStorageKey: 'combo-cosmos.settings.keybinds',
-    volumeStorageKey: 'combo-cosmos.settings.volume',
     defaultVolume: 100,
     rebindableActions: REBINDABLE_ACTIONS
 } as const;
