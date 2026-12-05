@@ -17,20 +17,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+          cache: npm
 
       - name: Install dependencies
-        run: bun install
+        run: npm ci
 
       - name: Type check
-        run: bunx tsc --noEmit
+        run: npx tsc --noEmit
 
       - name: Cek sinkronisasi kunci bahasa
         run: node scripts/check-language-keys.mjs
 
       - name: Production build
-        run: bun run build
+        run: npm run build
