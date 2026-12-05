@@ -1,1 +1,0 @@
-ada bug dimana waktu masuk mode "waiting for input" dan pencet tombol reset/kembali nge stuck di menu setting

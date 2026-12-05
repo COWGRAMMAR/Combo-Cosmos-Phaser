@@ -187,6 +187,10 @@ export class MainMenu extends Scene
                 {
                     labelKey: 'save.button.import',
                     onClick: () => this.pickImportFile()
+                },
+                {
+                    labelKey: 'save.button.cancel',
+                    onClick: () => this.popup?.close()
                 }
             ]
         });

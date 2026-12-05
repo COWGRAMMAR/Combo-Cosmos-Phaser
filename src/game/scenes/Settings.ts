@@ -488,7 +488,8 @@ export class Settings extends Scene
     /** Melepas listener dan InputManager saat scene berhenti. */
     private handleShutdown(): void
     {
-        this.stopListening();
+        // Label tidak dikembalikan: DisplayList sudah menghancurkan objek Text lebih dulu saat shutdown.
+        this.stopListening(false);
         this.game.events.off(GameEvents.KEYBINDS_CHANGED, this.onKeybindsChanged);
         this.game.events.off(GameEvents.LANGUAGE_CHANGED, this.onLanguageChanged);
         this.inputManager.destroy();

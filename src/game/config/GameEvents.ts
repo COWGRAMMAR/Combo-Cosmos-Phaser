@@ -37,4 +37,6 @@ export const GameEvents = {
     KEYBINDS_CHANGED: 'keybinds-changed',
     /** Dipancarkan setelah volume disimpan; pembawa tipe volume dan persentase baru. */
     VOLUME_CHANGED: 'volume-changed',
+    /** Permintaan keluar ke Main Menu (dari Pause/GameOver). Game scene yang handle transisi. */
+    EXIT_TO_MAIN_MENU: 'exit-to-main-menu',
 } as const;

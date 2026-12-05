@@ -129,7 +129,9 @@ Semua teks di bawah ini persis seperti isi `en.json` / `id.json`.
 | Aksi 1 | `backupService.exportProfile()` → unduh `cosmos-profile-backup.json` → popup ditutup |
 | Tombol 2 | `save.button.import` — EN `Import`, ID `Import` |
 | Aksi 2 | buka file picker `.json` → `parseBackupFile` |
-| Sifat | tidak memblokir alur scene, tetapi tidak punya tombol Batal/tutup (lihat §5) |
+| Tombol 3 | `save.button.cancel` — EN `Cancel`, ID `Batal` |
+| Aksi 3 | tutup popup tanpa perubahan |
+| Sifat | tidak memblokir alur scene; memiliki tombol Batal untuk menutup popup tanpa perubahan |
 
 ### 3.6 Pesan file import tidak valid — `save.import.invalid`
 
@@ -358,7 +360,7 @@ Urutan: `F1` → `\` → `J` (skor besar; `R` untuk skor kecil) → `\` (keluar 
 |---|---|---|
 | 1 | Pesan `save.popup.name.invalid` sebaiknya hilang otomatis setelah beberapa detik | Menunggu keputusan desainer. Saat ini menetap sampai nama valid |
 | 2 | Perlu penjelasan tambahan saat profil corrupt (di luar banner) | Keputusan sementara: **tidak perlu**. Banner `save.boot.recovered` sudah cukup |
-| 3 | Popup backup tidak punya tombol Batal/tutup | Belum diputuskan; untuk sementara pemain keluar lewat Export atau refresh |
+| 3 | Popup backup tidak punya tombol Batal/tutup | SELESAI 2026-12-05 — tombol Batal (`save.button.cancel`, EN `Cancel` / ID `Batal`) ditambahkan; aksinya menutup popup tanpa perubahan. Lihat §3.5 |
 | 4 | Popup belum punya scrim/penyerap klik. Panel `PlaceholderPopup` tidak `setInteractive`, sedangkan tombol menu di belakangnya tetap interaktif; klik yang jatuh di area tumpang tindih secara teknis masih bisa memicu tombol belakang. Perlu diputuskan dan diperbaiki di UI final (scrim atau panel penyerap klik). | Menunggu keputusan desainer |
 
 ---
