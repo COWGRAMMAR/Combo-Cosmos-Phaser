@@ -447,9 +447,11 @@ export class Settings extends Scene
     /** Membuat tombol Reset di atas tombol Back. */
     private createResetButton(): void
     {
-        const btn = this.add.text(
+        const btn = new TranslatedText(
+            this,
             this.centerX, this.centerY + 260,
-            'Reset',
+            'settings.button.reset',
+            undefined,
             { fontFamily: 'Arial Black', fontSize: 28, color: '#f8fafc', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btn.setInteractive({ useHandCursor: true });
@@ -464,9 +466,11 @@ export class Settings extends Scene
     /** Membuat tombol Back di bagian bawah tengah. */
     private createBackButton(): void
     {
-        const btn = this.add.text(
+        const btn = new TranslatedText(
+            this,
             this.centerX, this.centerY + 320,
-            'Kembali',
+            'settings.button.back',
+            undefined,
             { fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btn.setInteractive({ useHandCursor: true });

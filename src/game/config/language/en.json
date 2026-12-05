@@ -33,6 +33,8 @@
     "settings.audio.master": "Master Volume",
     "settings.audio.music": "Music Volume",
     "settings.audio.sfx": "SFX Volume",
+    "settings.button.reset": "Reset",
+    "settings.button.back": "Back",
     "main_menu.button.start": "Start Game",
     "main_menu.button.settings": "Settings",
     "pause.button.settings": "Settings",
