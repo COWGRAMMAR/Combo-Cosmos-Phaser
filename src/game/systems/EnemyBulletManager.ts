@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { AssetKeys } from '../config/AssetKeys';
+import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { EnemyConfig } from '../config/EnemyConfig';
 import { EnemyBullet } from '../entities/bullet/EnemyBullet';
 import type { EnemyBulletSpawnOptions } from '../entities/bullet/EnemyBullet';
@@ -20,6 +21,8 @@ export class EnemyBulletManager
     private readonly scene: Phaser.Scene;
     private readonly player: Player;
     private readonly onPlayerHit?: () => void;
+    /** Callback saat peluru lewat dekat pemain tanpa mengenai hitbox (graze). */
+    private readonly onGraze?: () => void;
     /** Referensi tekstur peluru musuh hasil resolve manifest aset. */
     private readonly bulletAsset: AssetRef;
     /** Free-list peluru idle: pop di spawn, push di despawn (O(1), tanpa scan linier). */
@@ -39,13 +42,15 @@ export class EnemyBulletManager
 
     /**
      * Membuat pool peluru musuh dan mengisinya di awal.
-     * Callback onPlayerHit dipakai tahap berikutnya untuk event 'player-hit'.
+     * Callback onPlayerHit dipakai tahap berikutnya untuk event 'player-hit';
+     * onGraze dipanggil sekali per peluru saat peluru nyaris kena pemain.
      */
-    constructor(scene: Phaser.Scene, player: Player, onPlayerHit?: () => void)
+    constructor(scene: Phaser.Scene, player: Player, onPlayerHit?: () => void, onGraze?: () => void)
     {
         this.scene = scene;
         this.player = player;
         this.onPlayerHit = onPlayerHit;
+        this.onGraze = onGraze;
         this.bulletAsset = AssetManager.resolve(AssetKeys.EnemyBullet);
 
         this.group = scene.add.group({
@@ -159,6 +164,8 @@ export class EnemyBulletManager
         const margin = EnemyConfig.bullet.offScreenMargin;
         const player = this.player;
         const canHitPlayer = player.active && player.isAlive && !player.isDamageImmune();
+        const grazeRadius = ComboScoreConfig.score.grazeRadius;
+        const grazeRadiusSq = grazeRadius * grazeRadius;
 
         // Maksimal satu peluru yang dihitung mengenai pemain per frame
         // supaya pemain tidak kehilangan banyak HP sekaligus.
@@ -177,6 +184,10 @@ export class EnemyBulletManager
 
             const bulletX = bullet.x;
             const bulletY = bullet.y;
+            // Satu perhitungan jarak dipakai bersama oleh cek hit dan cek graze.
+            const dx = bulletX - player.x;
+            const dy = bulletY - player.y;
+            const distanceSq = dx * dx + dy * dy;
 
             if (
                 !bullet.hasEnteredScreen &&
@@ -189,11 +200,9 @@ export class EnemyBulletManager
 
             if (canHitPlayer && !playerHitThisFrame)
             {
-                const dx = bulletX - player.x;
-                const dy = bulletY - player.y;
                 const hitRadius = player.hitRadius + bullet.radius;
 
-                if (dx * dx + dy * dy <= hitRadius * hitRadius)
+                if (distanceSq <= hitRadius * hitRadius)
                 {
                     playerHitThisFrame = true;
                     this._playerHitCount++;
@@ -201,6 +210,19 @@ export class EnemyBulletManager
                     this.onPlayerHit?.();
                     continue;
                 }
+            }
+
+            // Graze: near miss di dalam radius, sekali per peluru, mati saat dash.
+            if (
+                this.onGraze !== undefined &&
+                !bullet.hasGrazed &&
+                bullet.hasEnteredScreen &&
+                !player.isDashing() &&
+                distanceSq <= grazeRadiusSq
+            )
+            {
+                bullet.hasGrazed = true;
+                this.onGraze();
             }
 
             bullet.remainingLifetimeMs -= delta;

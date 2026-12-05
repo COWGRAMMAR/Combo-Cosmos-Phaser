@@ -93,6 +93,12 @@ npx tsc --noEmit
 
 Tidak menghasilkan file. Hanya memeriksa tipe.
 
+Di Windows/UNC, `npx tsc` bisa gagal karena `tsc.cmd`; pakai:
+
+```bash
+node "node_modules\typescript\bin\tsc" --noEmit
+```
+
 ### 2e. Padanan Perintah
 
 | Kebutuhan | Bun | npm |
@@ -102,6 +108,7 @@ Tidak menghasilkan file. Hanya memeriksa tipe.
 | Dev LAN | `bun run dev:lan` | `npm run dev:lan` |
 | Build | `bun run build` | `npm run build` |
 | Typecheck | `bun x tsc --noEmit` | `npx tsc --noEmit` |
+| Cek key bahasa | `node scripts\check-language-keys.mjs` | `node scripts\check-language-keys.mjs` (atau `npm run lang:check` bila bukan UNC) |
 
 Semua script ada di `package.json` dan tidak memakai API khusus Bun, jadi kedua manager menjalankan perintah yang sama.
 

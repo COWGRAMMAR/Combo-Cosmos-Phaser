@@ -1,11 +1,18 @@
 # [1#] Plan Porting Arsitektur TypingDefense → Combo-Cosmos-Phaser
 
+## Status ringkas (2026-11-29, historis)
+
+- **Sudah jalan (saat itu):** bullet & pooling (musuh/player), power-up (slot, shield, laser, atk-speed, nuke), HUD, combo & skor (damage/kill, graze, high score), save tahap 1–2 (storage layer + profil/settings), keybind & debug.
+- **Belum (saat itu):** wave/difficulty/spawn queue (`WaveManager`, nomor wave, `WAVE_CLEARED`), skill system, backup/multi-profile.
+
+> **Catatan status (2026-12-05):** Dokumen ini rencana lama; jangan dibaca sebagai status implementasi saat ini. Fakta aktual: proyek memakai Phaser 4 + `src/game/` (bukan `src/core/`), `ProfileService` aktual di `src/game/services/profile/`, save tahap 1/2/3a/4/6 (logic) sudah ada + popup `Popup.ts`, high score aktif, backup profil ada. Wave/restore run Tahap 3b masih NUNGGU (butuh `WaveManager`/nomor wave/`WAVE_CLEARED` + `Game.init(data)`). Hindari menganggap referensi Phaser 3/KillAndHide di bawah sebagai status saat ini (konteks historis).
+
 ## 1. Konteks
 
 - **Target game:** Bullet hell bertema 1945 Air Force (pesawat, bullet pattern, wave musuh).
-- **Tech stack:** TypeScript + Phaser 3 (frontend), Java (backend, arsitektur belum final).
+- **Tech stack (awal rencana):** TypeScript + Phaser (frontend), Java (backend, arsitektur belum final). **Status aktual:** Phaser 4.0.0 + Vite 6 + TypeScript strict.
 - **Sumber referensi:** `TypingDefense-Strukdata-Algoritma` (C++/raylib). Yang diporting **hanya arsitektur/pola desainnya**, bukan logic internal-nya — semaksimal mungkin memakai API bawaan Phaser dan meminimalkan abstraksi custom yang sudah disediakan framework.
-- **Status Combo-Cosmos-Phaser:** template Phaser 3 + TS + Vite (scenes: Boot, Preloader, MainMenu, Game, GameOver; `src/core/` masih kosong).
+- **Status Combo-Cosmos-Phaser (awal rencana, historis):** template Phaser + TS + Vite (scenes: Boot, Preloader, MainMenu, Game, GameOver; `src/core/` masih kosong). **Status aktual:** struktur utama di `src/game/`; `src/core/` tidak dipakai.
 
 ## 2. Prinsip Porting
 
@@ -19,7 +26,7 @@
 ### 3.1 Object Pooling
 
 - **Referensi:** pool 50 asteroid + pool 64 explosion × 35 particle di TypingDefense.
-- **Porting ke Phaser:** `Phaser.Physics.Arcade.Group` dengan `maxSize` + `createCallback`; reuse via `group.get(x, y, texture)`, recycle via `group.killAndHide()`. Tidak perlu class pool custom.
+- **Porting ke Phaser (catatan historis, idiom Phaser 3):** `Phaser.Physics.Arcade.Group` dengan `maxSize` + `createCallback`; reuse via `group.get(x, y, texture)`, recycle via pola non-aktif (`killAndHide` di Phaser 3; di Phaser 4 pakai `setActive(false)` + `setVisible(false)` + `body.enable=false`). Tidak perlu class pool custom.
 - **Penerapan:** pool terpisah untuk (a) bullet musuh, (b) peluru player, (c) musuh/wave, (d) explosion/particle.
 - **Catatan:** bullet hell butuh pool besar (bullet musuh 300–500), set `maxSize` dan `runChildUpdate` sesuai kebutuhan performa.
 
@@ -81,17 +88,16 @@ PlayerProfile {
 
 - Autentikasi & leaderboard/gacha **belum** masuk scope ini (dibuat plan terpisah nanti).
 
-### 4.3 Sisi Frontend
+### 4.3 Sisi Frontend (rencana awal, historis)
 
-- 1 service tipis `src/core/ProfileService.ts`: wrapper `fetch` dengan base URL dari env (`VITE_API_URL`), method `getProfile/updateProfile`.
-- Fallback offline: jika API tidak tersedia, simpan ke `localStorage` dengan skema yang sama — supaya game tetap jalan tanpa backend.
-- Semua akses profile lewat service ini; tidak ada komponen yang langsung pegang localStorage/fetch sendiri.
+- Rencana awal: 1 service tipis `src/core/ProfileService.ts` (wrapper `fetch` + fallback localStorage).
+- **Status aktual:** profile/save lokal ada di `src/game/services/profile/` (`ProfileService`, validator, defaults) + `src/game/services/storage/` + `src/game/services/SaveApi.ts`; backup di `src/game/services/backup/`. Tidak ada `src/core/ProfileService.ts`.
 
-## 5. Struktur Folder Target
+## 5. Struktur Folder Target (rencana awal, historis)
 
 ```
 src/
-  core/
+  core/                    (TIDAK dipakai pada status aktual)
     DifficultyManager.ts
     SkillManager.ts        (+ Skill.ts)
     WaveManager.ts         (+ BulletPattern.ts)
@@ -100,6 +106,8 @@ src/
     scenes/                (sudah ada; Game.ts jadi gameplay scene)
     entities/              (Player, Enemy, Bullet — tipis, andalkan Arcade Physics)
 ```
+
+> Status aktual struktur: lihat `docs/struktur-file.md` (sumber kebenaran).
 
 ## 6. Urutan Implementasi (Fase)
 

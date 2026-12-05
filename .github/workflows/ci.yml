@@ -4,7 +4,7 @@ on:
   push:
     branches: [nisko/dev, nisko/ci-cd]
   pull_request:
-    branches: [nisko/dev]
+    branches: [nisko/dev, main]
 
 jobs:
   ci:
@@ -28,6 +28,9 @@ jobs:
 
       - name: Type check
         run: bunx tsc --noEmit
+
+      - name: Cek sinkronisasi kunci bahasa
+        run: node scripts/check-language-keys.mjs
 
       - name: Production build
         run: bun run build

@@ -14,11 +14,11 @@ Kalau kamu menulis teks di layar tanpa lewat dokumen ini, berarti ada yang salah
 | Teks Indonesia | `src/game/config/language/id.json` |
 | Logika terjemahan | `src/game/systems/LanguageManager.ts` |
 | Teks auto-update | `src/game/ui/TranslatedText.ts` |
-| Pengecek key | `scripts/check-language-keys.mjs` (`npm run lang:check`) |
+| Pengecek key | `scripts/check-language-keys.mjs` (`node scripts\check-language-keys.mjs`; `npm run lang:check` bisa ENOENT di workspace UNC) |
 
 English adalah bahasa **default** sekaligus **fallback**. Tidak ada bahasa lain, dan tidak ada `locale` (varian wilayah) — kalau nanti butuh format tanggal/angka per wilayah, baru rename ke `locale`.
 
-Kedua file JSON **wajib punya key yang sama persis**. Itu tugas `npm run lang:check`.
+Kedua file JSON **wajib punya key yang sama persis** — saat ini 61 key per file. Itu tugas `node scripts\check-language-keys.mjs`.
 
 ---
 
@@ -108,7 +108,7 @@ Aturan kebersihan: setiap listener bahasa **wajib** dilepas saat scene shutdown/
    - Boleh: teks **dekoratif** yang memang bagian dari identitas visual (logo game).
    - Tidak boleh: "PLAY", "SETTINGS", "RESUME" di dalam file PNG.
 3. **Jangan menyimpan string hasil terjemahan** lalu menimpa dengan string lain. Simpan key + params.
-4. **Jangan menambah key hanya di satu file JSON.** Jalankan `npm run lang:check` sebelum commit.
+4. **Jangan menambah key hanya di satu file JSON.** Jalankan `node scripts\check-language-keys.mjs` sebelum commit.
 5. **Jangan menaruh teks di `config/`.** Teks hidup di `config/language/*.json`; config lain hanya menyimpan gaya/ukuran/posisi.
 
 Pengecualian yang disadari: angka mentah (jumlah stack power-up, digit keybind `1`/`2`/`3`) dan teks overlay debug (hanya untuk developer) tidak perlu diterjemahkan.
@@ -122,7 +122,7 @@ Rancang dan uji tata letak memakai **bahasa Indonesia** karena teksnya paling pa
 Checklist singkat sebelum menyerahkan UI:
 
 1. Teks Indonesia tidak keluar dari panel / play area.
-2. Ganti ke Inggris (`8` saat gameplay, atau `__language.setLanguage('en')`), cek tidak ada teks terpotong.
+2. Ganti ke Inggris/Indonesia lewat menu Settings → Language (teks update realtime). Tombol debug lama `8` sudah tidak dipakai.
 3. Ganti lagi ke Indonesia, pastikan posisi tidak bergeser aneh.
 4. Tidak ada teks yang masih hardcode.
 
@@ -134,14 +134,14 @@ Checklist singkat sebelum menyerahkan UI:
 
 1. Tambah key yang sama di `en.json` **dan** `id.json`.
 2. Pakai di kode lewat `TranslatedText` atau `LanguageManager.t()`.
-3. `npm run lang:check` → harus `OK`.
+3. `node scripts\check-language-keys.mjs` → harus `OK`.
 
 ### Menambah bahasa
 
 1. Tambah kode ke `LanguageCode` (`src/game/types/Language.ts`).
 2. Tambah file `<kode>.json` dengan key identik.
 3. Daftarkan di `LanguageConfig.supportedLanguages` dan tabel di `LanguageManager`.
-4. `npm run lang:check`.
+4. `node scripts\check-language-keys.mjs`.
 
 ---
 
@@ -149,8 +149,7 @@ Checklist singkat sebelum menyerahkan UI:
 
 | Alat | Fungsi |
 | --- | --- |
-| Tombol `8` | Ganti bahasa `en` ⇄ `id`; aktif juga saat pause |
-| `window.__language` | Hook console saat `DebugTools` hidup |
-| `npm run lang:check` | Bandingkan key antar file bahasa |
+| Menu Settings | Ganti bahasa lewat tombol EN/IND |
+| `node scripts\check-language-keys.mjs` | Bandingkan key antar file bahasa (`npm run lang:check` bisa ENOENT di workspace UNC) |
 
 `LanguageManager` tidak mengimpor apa pun dari `DebugTools`. Ketergantungan hanya satu arah: debug → manager.

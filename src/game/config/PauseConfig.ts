@@ -1,6 +1,6 @@
 /**
  * Nilai tampilan overlay pause.
- * Menu pause masih placeholder untuk verifikasi mekanisme pause.
+ * Konfirmasi kembali ke menu ditangani komponen `Popup` + `PopupConfig`.
  * Teks judul dan hint tidak ada di sini karena berasal dari file bahasa.
  */
 export const PauseConfig = {
@@ -21,5 +21,14 @@ export const PauseConfig = {
         fontSize: 28,
         color: '#cbd5e1',
         offsetY: 50
+    },
+    button: {
+        settingsOffsetY: 110,
+        mainMenuOffsetY: 160,
+        fontFamily: 'Arial Black',
+        fontSize: 28,
+        color: '#ffffff',
+        stroke: '#000000',
+        strokeThickness: 4
     }
 } as const;

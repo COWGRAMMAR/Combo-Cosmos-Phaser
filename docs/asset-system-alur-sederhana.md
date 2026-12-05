@@ -4,7 +4,7 @@ Dokumen ini menjelaskan **kenapa** dan **bagaimana** aset bergerak dari file/gam
 tanpa istilah teknis berat. Untuk detail API, nama method, dan peta migrasi atlas, lihat
 [`docs/asset-system.md`](./asset-system.md).
 
-- **Status sistem:** fondasi selesai (plan #6), semua aset masih **placeholder**
+- **Status sistem:** fondasi selesai (plan #6); `background` dan `logo` sudah file asli, sisanya masih placeholder procedural
 - **Audiens:** kontributor manusia yang baru masuk, dan AI agent yang akan mengubah kode aset
 - **Perilaku kode saat ini:** `node "node_modules\typescript\bin\tsc" --noEmit` → exit 0
 
@@ -29,12 +29,12 @@ Nanti saat aset asli datang, yang diubah hanya daftar yang menerjemahkan nama pa
 
 **a. Gambar yang punya file asli**
 
-Ada di folder `public/assets/` (`bg.png`, `logo.png`). File ini ikut terkirim ke browser saat web dibuka.
+Ada di folder `public/assets/` (`bg.png`, `logo-upscaled.png`; `logo.png` juga ada). File ini ikut terkirim ke browser saat web dibuka.
 Kalau file diganti isinya (nama tetap), game otomatis memakai yang baru setelah refresh.
 
 **b. Gambar yang tidak punya file sama sekali**
 
-Pemain, musuh, dan peluru saat ini **tidak punya file**. Gambarnya dibuat sendiri oleh Phaser saat game mulai:
+Pemain, musuh, peluru, ledakan musuh, dan ikon power-up HUD saat ini **tidak punya file**. Gambarnya dibuat sendiri oleh Phaser saat game mulai (placeholder procedural):
 Phaser menggambar bentuk sederhana (segitiga merah, lingkaran kuning) ke kanvas tak terlihat, lalu "memfoto"
 kanvas itu, dan foto itulah yang disimpan sebagai gambar. Inilah yang disebut **placeholder**.
 
@@ -53,7 +53,7 @@ setiap kali halaman dibuka — itu tugas Boot dan Preloader.
 ```
 Boot        → minta browser mengunduh background
 Preloader   → unduh logo
-            → gambar placeholder (pemain, musuh, 2 peluru, 1 frame tambahan)
+            → gambar placeholder (pemain, musuh, 2 peluru, ledakan musuh, 6 ikon power-up, 1 frame tambahan player)
             → daftarkan animasi pemain  (harus setelah placeholder jadi)
 MainMenu / Game → pakai nama panggilan untuk mengambil gambar dari gudang
 ```
@@ -162,7 +162,7 @@ Ini digambar langsung oleh Phaser setiap frame, **tidak** lewat gudang gambar:
 - lingkaran shield (`entities/effects/Shield.ts`)
 - gelombang kejut (`entities/effects/Shockwave.ts`)
 - sinar laser (`entities/player/PlayerLaser.ts`)
-- ikon/tanda power-up (`systems/power-ups/PowerUpSpawnManager.ts`)
+- marker/tanda power-up dunia (`systems/power-ups/PowerUpSpawnManager.ts`, `add.circle` placeholder; ikon power-up HUD sudah tekstur berbasis `AssetKeys.PowerUpIcon*`)
 - semua teks dan panel UI (`Hud`, `Pause`, `MainMenu`, `DebugOverlay`)
 
 Kalau mau memigrasikan bagian-bagian itu ke gambar asli, itu pekerjaan terpisah — bukan "sekadar ganti file",

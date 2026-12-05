@@ -21,18 +21,38 @@ Label status yang dipakai di dokumen:
 | ScoreSystem core (combo, timer, multiplier, scoring, batch) | ✅ Selesai | `src/game/systems/ScoreSystem.ts` |
 | Debug terisolasi (overlay + hotkey simulasi) | ✅ Selesai | `src/game/debug/ScoreDebug.ts` |
 | Event GRAZE, WAVE_CLEARED | ✅ Ditambah | `src/game/config/GameEvents.ts` |
-| Hook PLAYER_HIT → onPlayerHit() | ✅ Terhubung | `src/game/scenes/Game.ts:338` |
-| Hook POWER_UP_COLLECTED → addFlat(itemPickupScore) | ✅ Terhubung | `src/game/scenes/Game.ts:341` |
-| Hook POWER_UP_USED → addFlat(buffActivateScore) | ✅ Terhubung | `src/game/scenes/Game.ts:344` |
-| Timer pakai fixed-step delta (otomatis beku pause) | ✅ Terhubung | `src/game/scenes/Game.ts:395` |
-| Reset run → scoreSystem.reset() | ✅ Terhubung | `src/game/scenes/Game.ts:528` |
+| Hook PLAYER_HIT → onPlayerHit() | ✅ Terhubung | `src/game/scenes/Game.ts` (nomor baris historis/perkiraan) |
+| Hook POWER_UP_COLLECTED → addFlat(itemPickupScore) | ✅ Terhubung | `src/game/scenes/Game.ts` (nomor baris historis/perkiraan) |
+| Hook POWER_UP_USED → addFlat(buffActivateScore) | ✅ Terhubung | `src/game/scenes/Game.ts` (nomor baris historis/perkiraan) |
+| Timer pakai fixed-step delta (otomatis beku pause) | ✅ Terhubung | `src/game/scenes/Game.ts` (nomor baris historis/perkiraan) |
+| Reset run → scoreSystem.reset() | ✅ Terhubung | `src/game/scenes/Game.ts` (nomor baris historis/perkiraan) |
 
-**Belum (Tahap 2 - butuh sistem enemy):**
-- `Damageable` interface & `takeDamage` contract (Enemy.ts)
-- `enemyKilled` event dengan payload `{ enemy, source }`
-- Peluru/laser/ram/nuke memanggil `takeDamage` dengan source benar
-- Graze detection (butuh bullet musuh) & disable saat dash
-- Wave clear, bonus no-hit, HUD, high score
+---
+
+## ✅ Status Implementasi Tahap 2 (2026-11-29)
+
+**Selesai:**
+
+- Kontrak damage/kill enemy: `tier`, `maxHp`, `isDead`, `takeDamage(amount, source)`, event `enemyKilled`.
+- Sumber damage tersambung: bullet, laser, ram, nuke.
+- Nuke: damage `maxHp × rasio[tier]` + batch skor (`beginBatch`/`endBatch`).
+- Graze: radius dari config (`ComboScoreConfig.score.grazeRadius`), satu peluru hanya sekali (`hasGrazed`, di-reset di `launch()`), dimatikan saat dash.
+- High score: payload skor dikirim ke `GameOver`, `commitHighScore` dipanggil, skor run + rekor ditampilkan.
+
+**Belum:**
+
+- Wave clear (definisi wave masih OPEN).
+- Bonus no-hit: `waveClearScore` dan `noHitScore` belum ada di config.
+- Elite/boss.
+- Angka final hasil playtest.
+
+---
+
+## Catatan status (2026-12-05)
+
+- Tahap 2 (integrasi enemy/graze/damage source) sudah selesai.
+- High score sudah aktif: `Boot` memanggil flow `createProfile` (popup nama), `commitHighScore` aktif, rekor tersimpan di profil.
+- Yang masih NUNGGU adalah restore run save Tahap 3b (wave): `WaveManager`/nomor wave/`WAVE_CLEARED` + `Game.init(data)` + restore dari snapshot.
 
 ---
 
@@ -129,13 +149,13 @@ Artinya HP common, HP elite, dan `RAM_DAMAGE` harus disepakati bareng. Masukkan 
 
 | Combo minimal | Multiplier | Disimpan sebagai integer |
 |---|---|---|
-| 0 | x1 | 100 |
+| 0 | x1.0 | 100 |
 | 10 | x1.5 | 150 |
-| 25 | x2 | 200 |
-| 50 | x3 | 300 |
-| 100 | x4 | 400 |
+| 20 | x2.0 | 200 |
+| 40 | x3.0 | 300 |
+| 50 | x4.0 | 400 |
 
-Multiplier disimpan sebagai **integer** (x1.5 = 150) supaya tidak kena error floating point.
+Multiplier disimpan sebagai **integer** (x1.5 = 150) supaya tidak kena error floating point. Nilai ini mengikuti `ComboScoreConfig.combo.tiers` (sumber kebenaran).
 
 ---
 
@@ -251,7 +271,7 @@ Tujuannya supaya nuke memberi momen skor besar. Alurnya:
 3. Nuke selesai memanggil `takeDamage` ke semua musuh, lalu `score.endBatch()`.
 4. `endBatch()`:
    - `N` = jumlah kill yang tertampung.
-   - Combo bertambah `min(N, 50)` (cap +50 per nuke, ini batas **tambahan**, bukan batas total).
+   - Combo bertambah `min(N, 30)` (cap +30 per nuke, ini batas **tambahan**, bukan batas total; sesuai `ComboScoreConfig.combo.nukeComboCap`).
    - Multiplier dibaca dari combo **akhir**.
    - **Semua** kill nuke dihitung pakai multiplier akhir itu, per kill, dibulatkan ke atas.
    - Timer combo di-refresh sekali.
@@ -306,13 +326,13 @@ Semua angka ada di satu file config dan tidak boleh di-hardcode di logika. Skets
 export const COMBO_CONFIG = {
   timerMs: 2000,
   tiers: [
-    { minCombo: 0,   mult: 100 },
-    { minCombo: 10,  mult: 150 },
-    { minCombo: 25,  mult: 200 },
-    { minCombo: 50,  mult: 300 },
-    { minCombo: 100, mult: 400 },
+    { minCombo: 0,  mult: 100 },
+    { minCombo: 10, mult: 150 },
+    { minCombo: 20, mult: 200 },
+    { minCombo: 40, mult: 300 },
+    { minCombo: 50, mult: 400 },
   ],
-  nukeComboCap: 50,
+  nukeComboCap: 30,
 };
 
 export const SCORE_CONFIG = {
@@ -335,14 +355,10 @@ export const NUKE_RATIO = { common: 1.0, elite: 0.75, boss: 0.25 };
 
 ## 9. Penyimpanan skor
 
-- High score disimpan lewat sistem save. Format yang direncanakan: **JSON**, kemungkinan **[OPEN]** karena sistem save (Java vs alternatif) belum dikunci.
-- Saran: tambahkan field `version` di JSON supaya perubahan struktur nanti gampang di-migrate.
-
-```json
-{ "version": 1, "highScore": 0 }
-```
-
-- Scope awal: high score dan progress. Multi-profile kalau sempat.
+- High score **bukan file JSON terpisah**. Field `highScore` ada di dalam profil pada key `cosmos:profile` dan ditulis lewat `profileService.commitHighScore(score)` — hanya menulis kalau skor melebihi rekor saat ini.
+- Run disimpan terpisah di `cosmos:run`. Detail kontrak ada di `plans/save-system/save-system-plan.md`.
+- Scope: satu profil lokal (tanpa multi-profile). Format dan migrasi mengikuti keputusan sistem save.
+- Status (2026-12-05): alur high score aktif — `Boot` memanggil flow `createProfile` (popup nama), `commitHighScore` aktif, rekor tersimpan. Yang belum: restore run Tahap 3b (wave).
 
 ---
 
@@ -373,7 +389,7 @@ export const NUKE_RATIO = { common: 1.0, elite: 0.75, boss: 0.25 };
 4. **Reset combo saat timer habis**: langsung ke 0 (default sekarang) atau turun bertahap per tier.
 5. **Indikator timer combo di HUD** (progress bar kecil): nunggu desain dari desainer. API `comboTimerRatio` sudah disiapkan.
 6. **Feedback visual skor/combo**: angka melayang, efek naik tier. Dibahas di sesi lain.
-7. **Format penyimpanan** high score (ikut keputusan sistem save).
+7. **[TERJAWAB 2026-11-29]** Format penyimpanan high score: `profile.highScore` di key `cosmos:profile` lewat `commitHighScore`, bukan JSON terpisah (lihat §9).
 
 ---
 
@@ -381,16 +397,18 @@ export const NUKE_RATIO = { common: 1.0, elite: 0.75, boss: 0.25 };
 
 ### Sisi temen (enemy)
 
-- [ ] `Damageable` tersedia: `tier`, `maxHp`, `isDead`, `takeDamage(amount, source)`.
-- [ ] `takeDamage` emit `enemyKilled { enemy, source }` tepat sekali, dengan guard `isDead`.
-- [ ] Damage tidak di-clamp; damage berlebih tetap membunuh.
+- [x] `Damageable` tersedia: `tier`, `maxHp`, `isDead`, `takeDamage(amount, source)`.
+- [x] `takeDamage` emit `enemyKilled { enemy, source }` tepat sekali, dengan guard `isDead`.
+- [x] Damage tidak di-clamp; damage berlebih tetap membunuh.
 - [ ] Event `waveCleared` dipancarkan (definisi wave clear disepakati dulu).
 - [ ] Angka HP common/elite dan `RAM_DAMAGE` disepakati bareng Cow.
 
 ### Sisi Cow (power-up dan skor)
 
-- [ ] Peluru, laser, ram, nuke memanggil `takeDamage` dengan `source` yang benar.
-- [ ] Nuke menghitung damage dari `maxHp × NUKE_RATIO[tier]`, dibungkus `beginBatch()` / `endBatch()`.
+- [x] Peluru, laser, ram, nuke memanggil `takeDamage` dengan `source` yang benar.
+- [x] Nuke menghitung damage dari `maxHp × NUKE_RATIO[tier]`, dibungkus `beginBatch()` / `endBatch()`.
+- [x] Graze: radius dari config, sekali per peluru (`hasGrazed` di-reset di `launch()`), dimatikan saat dash.
+- [x] High score: payload skor ke `GameOver`, `commitHighScore` dipanggil, skor run + rekor ditampilkan. Profil dibuat lewat flow Boot (popup nama), sehingga commit high score aktif.
 - [ ] `ScoreSystem` mendengarkan semua event di 7.1.
 - [ ] Timer combo memakai delta game (bukan jam dinding), beku saat pause.
 - [ ] Semua angka diambil dari config.
@@ -401,7 +419,9 @@ export const NUKE_RATIO = { common: 1.0, elite: 0.75, boss: 0.25 };
 - [ ] Kill ke-10 langsung pakai x1.5.
 - [ ] Skor base 5 × x1.5 menghasilkan 8.
 - [ ] Ram ke kroco: combo +1, skor `base × mult + bonusRam`. Ram ke elite: tidak ada perubahan skor/combo.
-- [ ] Nuke dengan 60 musuh common: combo +50, semua 60 dapat skor di multiplier akhir.
+- [ ] Nuke dengan 60 musuh common: combo +30 (cap 30), semua 60 tetap dapat skor di multiplier akhir.
 - [ ] Nuke ke elite penuh: selamat dengan 25% HP; elite yang HP-nya <= 75% max: mati.
 - [ ] Pause 5 detik di tengah combo: combo tidak hilang setelah resume.
 - [ ] Kena hit lalu dapat HP: bonus no-hit tetap gugur.
+
+> Catatan kaki (2026-12-05, pembaruan status): yang dicentang hanya item yang terverifikasi selesai. Item lain belum diaudit ulang satu per satu; wave clear, bonus no-hit (`waveClearScore`/`noHitScore` belum ada), elite/boss, dan angka final masih belum. High score sudah aktif (profil dibuat lewat Boot). Yang masih NUNGGU di sisi save adalah restore run Tahap 3b (wave).

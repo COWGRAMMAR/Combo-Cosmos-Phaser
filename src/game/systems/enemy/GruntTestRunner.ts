@@ -1,4 +1,4 @@
-import { EnemyTestConfig } from '../../config/EnemyTestConfig';
+import { EnemyTestConfig } from '../../debug/EnemyTestConfig';
 import { GruntConfig } from '../../config/GruntConfig';
 import { GruntPool } from './GruntPool';
 import type { IGruntFormation } from './IGruntFormation';
