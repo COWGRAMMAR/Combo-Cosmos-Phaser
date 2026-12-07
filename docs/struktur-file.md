@@ -19,6 +19,11 @@ Combo-Cosmos-Phaser/
 ├─ README.md
 ├─ AGENTS.md
 ├─ 1#-handover-enemy-wave.md   # handover dependency tahap 3b: nomor wave, WAVE_CLEARED, startAt
+├─ run-desktop.bat             # double-click peluncur aplikasi desktop Windows
+├─ run-desktop.ps1             # build web bila perlu, build wrapper, jalankan exe
+├─ desktop/
+│  ├─ ComboCosmos.slnx         # solusi .NET 11
+│  └─ ComboCosmos/             # proyek WPF + WebView2
 ├─ vite/
 │  ├─ config.dev.mjs
 │  └─ config.prod.mjs
@@ -54,7 +59,9 @@ Combo-Cosmos-Phaser/
 │  ├─ hud-system.md               # dokumentasi HUD untuk designer: arsitektur, HudConfig, language keys, TranslatedText, workflow modifikasi UI-only
 │  ├─ save-system.md              # arsitektur save: layer, key storage, bentuk data, validator, alur, API, known gaps
 │  ├─ save-ui-wiring.md           # panduan UI save untuk designer: katalog popup/pesan, replikasi kondisi khusus, peta file
-│  └─ testing-save.md             # prosedur uji manual save system (debug/tooling)
+│  ├─ testing-save.md             # prosedur uji manual save system (debug/tooling)
+│  ├─ build.md                    # panduan build web dan prasyarat desktop
+│  └─ desktop-app.md              # struktur wrapper desktop, alur runtime, lokasi data
 └─ src/
    ├─ main.ts                     # bootstrap DOM
    ├─ vite-env.d.ts
@@ -274,5 +281,6 @@ berada di `entities/bullet/` karena dipakai bersama player dan enemy.
 - Panduan UI save untuk designer (katalog popup/pesan, replikasi kondisi khusus, peta file): `docs/save-ui-wiring.md`
 - Prosedur uji manual save: `docs/testing-save.md`
 - Panduan build: `docs/build.md`
+- Struktur wrapper desktop: `docs/desktop-app.md`
 - Kontrak pengaturan/keybind/volume: `docs/settings-system.md`
 - Rencana porting arsitektur (pooling, wave, difficulty, skill, profile): `plans/1#-bullet-hell-porting.md`

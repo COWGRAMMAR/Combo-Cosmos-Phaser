@@ -1,0 +1,122 @@
+# Struktur Aplikasi Desktop
+
+Wrapper desktop membungkus game Phaser menjadi aplikasi Windows. Game tetap ditulis dengan TypeScript, Vite, dan Phaser. Wrapper hanya menyediakan jendela native dan WebView2.
+
+Kode game tidak berubah untuk berjalan di wrapper. Seluruh logika gameplay, save, dan UI tetap ada di `src/game/`.
+
+Panduan instalasi dan perintah build ada di `docs/build.md`. Dokumen ini menjelaskan struktur folder, tanggung jawab tiap file, dan alur runtime.
+
+---
+
+## 1. Lokasi dan Susunan File
+
+```
+Combo-Cosmos-Phaser/
+├─ run-desktop.bat
+├─ run-desktop.ps1
+└─ desktop/
+   ├─ ComboCosmos.slnx
+   └─ ComboCosmos/
+      ├─ ComboCosmos.csproj
+      ├─ App.xaml
+      ├─ App.xaml.cs
+      ├─ MainWindow.xaml
+      ├─ MainWindow.xaml.cs
+      ├─ StoragePath.cs
+      ├─ WebViewHost.cs
+      └─ DesktopLogger.cs
+```
+
+Folder `desktop/` berdiri sendiri dari `src/`. File `tsconfig.json` hanya mencakup `src`, sehingga kode C# tidak ikut pemeriksaan tipe TypeScript.
+
+Solusi memakai format `.slnx`, bukan `.sln`. Format ini bawaan SDK .NET 11.
+
+---
+
+## 2. Tanggung Jawab Tiap File
+
+| File | Tanggung jawab | Detail yang perlu diketahui |
+| --- | --- | --- |
+| `ComboCosmos.slnx` | Daftar proyek dalam solusi | Berisi satu entri, `ComboCosmos/ComboCosmos.csproj` |
+| `ComboCosmos.csproj` | Konfigurasi proyek WPF | `net11.0-windows`, `OutputType=WinExe`, `UseWPF=true`, paket `Microsoft.Web.WebView2` versi `1.0.4370.26` |
+| `App.xaml` | Entry point WPF | `StartupUri` menunjuk ke `MainWindow.xaml` |
+| `App.xaml.cs` | Kelas aplikasi | Kosong, hanya partial class `App` |
+| `MainWindow.xaml` | Definisi jendela | Ukuran `1600x900`, `ResizeMode=NoResize`, `WindowStartupLocation=CenterScreen`, tanpa menu bar |
+| `MainWindow.xaml.cs` | Inisialisasi jendela | Membuat `WebViewHost`, menulis log ukuran jendela, memanggil `StartAsync()` saat event `Loaded` |
+| `StoragePath.cs` | Mencari folder `dist/` | Mode publish mencari `dist/` di sebelah executable. Mode debug naik lima level dari `bin/Debug/net11.0-windows` ke root repo |
+| `WebViewHost.cs` | Menyiapkan WebView2 dan memuat game | Menetapkan `UserDataFolder`, memasang jembatan console, memetakan virtual host, lalu membuka `index.html` |
+| `DesktopLogger.cs` | Menulis log ke file | Target `%TEMP%\ComboCosmos\desktop.log`, aman dipanggil dari thread mana pun, kegagalan tugas diabaikan |
+
+Script peluncur:
+
+| File | Tanggung jawab |
+| --- | --- |
+| `run-desktop.bat` | Dipakai lewat double-click. Mengatur code page UTF-8, pindah ke folder script, lalu memanggil `run-desktop.ps1` dengan `-ExecutionPolicy Bypass` |
+| `run-desktop.ps1` | Membangun game bila `dist/index.html` belum ada, membangun wrapper, memeriksa executable, lalu menjalankannya |
+
+---
+
+## 3. Alur Runtime
+
+1. `run-desktop.bat` memanggil `run-desktop.ps1`.
+2. `run-desktop.ps1` memeriksa `dist/index.html`. Bila belum ada, script menjalankan `npm run build`.
+3. Script menjalankan `dotnet build desktop/ComboCosmos.slnx`.
+4. Script menjalankan `ComboCosmos.exe`.
+5. `App.xaml` membuka `MainWindow`.
+6. Konstruktor `MainWindow` membuat `WebViewHost`, lalu mendaftarkan handler `Loaded`.
+7. Handler `Loaded` memanggil `WebViewHost.StartAsync()`.
+8. `WebViewHost` menetapkan `UserDataFolder` ke `%LOCALAPPDATA%\ComboCosmos\WebView2`, lalu menginisialisasi runtime WebView2.
+9. `WebViewHost` memasang jembatan console dan handler navigasi.
+10. `WebViewHost` memetakan nama host `combo.local` ke folder `dist/`, lalu membuka `https://combo.local/index.html`.
+11. Phaser boot. Sistem save menjalankan `probe()`, memuat profil, lalu menampilkan popup nama bila profil belum ada.
+
+---
+
+## 4. Kenapa Memakai Virtual Host
+
+Vite menghasilkan tag `<script type="module">` di `dist/index.html`. Chromium memblokir modul JavaScript yang dimuat lewat `file://` karena kebijakan CORS. Halaman akan tampil hitam bila dibuka langsung sebagai file.
+
+`WebViewHost` memanggil `SetVirtualHostNameToFolderMapping` dengan nama `combo.local` dan folder `dist/`. Navigasi memakai `https://combo.local/index.html`, sehingga browser memberi origin HTTPS dan modul termuat normal. Tidak ada server HTTP lokal yang berjalan.
+
+---
+
+## 5. Lokasi Data
+
+| Data | Lokasi | Alasan |
+| --- | --- | --- |
+| `localStorage` game | `%LOCALAPPDATA%\ComboCosmos\WebView2\EBWebView\Default\Local Storage\leveldb` | `UserDataFolder` ditetapkan eksplisit di `WebViewHost.cs`. Folder tidak berubah saat aplikasi di-update, sehingga profil dan pengaturan bertahan |
+| Log wrapper dan console | `%TEMP%\ComboCosmos\desktop.log` | Dipilih karena bukan data permanen. File ini bisa dihapus kapan saja tanpa menghilangkan save |
+
+Sistem save memakai `window.localStorage` lewat `StorageLayer`. Ini Web Storage API standar, bukan API khusus Chromium. Selama `UserDataFolder` stabil, save berfungsi di WebView2 tanpa perubahan kode.
+
+Verifikasi yang sudah dilakukan: profil `TestPlayer` tersimpan di key `cosmos:profile`, bahasa `id` tersimpan setelah diubah lewat UI, dan popup nama tidak muncul lagi setelah aplikasi dibuka ulang.
+
+---
+
+## 6. Jembatan Console
+
+`WebViewHost` menyuntikkan script saat document dibuat. Script tersebut membungkus `console.log` dan `console.error`, lalu mengirim isinya ke C# lewat `window.chrome.webview.postMessage`.
+
+Pesan yang diterima C# berbentuk JSON di dalam JSON. `OnWebMessageReceived` melakukan parse dua kali, lalu menulis baris log dengan level `INFO` atau `ERROR`.
+
+---
+
+## 7. Batasan
+
+| Batasan | Dampak |
+| --- | --- |
+| Windows saja | Target framework `net11.0-windows`. Platform lain memakai `npm run dev` |
+| Tanpa tray icon dan single instance | Aplikasi ditutup lewat tombol close jendela. Menu `File > Exit` sudah dihapus |
+| `dist/` tidak di-commit | Jalankan `npm run build` sebelum build wrapper kalau folder belum ada |
+| Log tanpa rotasi | `desktop.log` bertambah terus. Hapus manual bila perlu |
+| UI pengaturan ada di dalam game | Tombol Settings di MainMenu atau Pause membuka scene `Settings`, bukan dialog native |
+| Auto-update dan code signing belum ada | Distribusi masih manual lewat file executable |
+
+---
+
+## 8. Referensi
+
+- Panduan build dan prasyarat: `docs/build.md`
+- Arsitektur save system: `docs/save-system.md`
+- Sistem pengaturan: `docs/settings-system.md`
+- Struktur file repo: `docs/struktur-file.md`

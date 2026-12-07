@@ -12,7 +12,7 @@ if (-not (Test-Path $webEntry)) {
     Write-Host 'Build game web...' -ForegroundColor Yellow
     Push-Location $root
     try {
-        bun run build
+        npm run build
         if ($LASTEXITCODE -ne 0) { throw 'Gagal membangun game web.' }
     }
     finally {
