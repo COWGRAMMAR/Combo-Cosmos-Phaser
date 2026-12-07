@@ -26,9 +26,4 @@ public partial class MainWindow : Window
     {
         await this.host.StartAsync();
     }
-
-    private void Exit_Click(object sender, RoutedEventArgs e)
-    {
-        this.Close();
-    }
 }

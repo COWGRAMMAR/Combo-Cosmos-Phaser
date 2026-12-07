@@ -5,15 +5,6 @@
         Title="Combo Cosmos" Height="900" Width="1600"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Menu Grid.Row="0">
-            <MenuItem Header="_File">
-                <MenuItem Header="_Exit" Click="Exit_Click" />
-            </MenuItem>
-        </Menu>
-        <wv2:WebView2 Grid.Row="1" x:Name="GameView" />
+        <wv2:WebView2 x:Name="GameView" />
     </Grid>
 </Window>
