@@ -9,7 +9,8 @@ import { WallFormation } from './WallFormation';
 
 /**
  * Menjalankan satu skenario tes Grunt tanpa WaveManager.
- * Skenario dimulai sekali per start(); tombol reset memanggil restart().
+ * `EnemyTestConfig` dari debug yang memutuskan apakah Grunt boleh aktif;
+ * class ini hanya membaca skenario dan menggerakkan formasi.
  * Skenario single/wall/stream memunculkan pola sekali, rain mengulanginya.
  */
 export class GruntTestRunner
@@ -23,16 +24,17 @@ export class GruntTestRunner
         this.pool = pool;
     }
 
-    /** Mereset pool lalu memulai skenario yang sedang dipilih. */
-    public start(): void
+    /** Mengosongkan pool dan menghentikan formasi tanpa memulai skenario baru. */
+    public reset(): void
     {
         this.pool.reset();
         this.formation = undefined;
+    }
 
-        if (!EnemyTestConfig.enabled)
-        {
-            return;
-        }
+    /** Mereset pool lalu memulai skenario Grunt yang sedang dipilih. */
+    public start(): void
+    {
+        this.reset();
 
         switch (EnemyTestConfig.scenario)
         {
