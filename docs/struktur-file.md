@@ -1,6 +1,6 @@
 # Struktur File — Combo-Cosmos-Phaser
 
-- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 1 item (sesuai `itemsPerZone`), jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** + storage layer (Tahap 1 save system) + profile service Tahap 2 (validator, SettingsDefaults, adapter SettingsManager) + kontrak damage/kill enemy (tier, maxHp, takeDamage, enemy-killed) + nuke batch + **graze (radius config, 1x per peluru, mati saat dash)** + **high score di profil & tampil di layar GameOver** + dokumentasi save system (`save-system.md` arsitektur + `save-ui-wiring.md` panduan UI) + **feedback nuke (bola api, flash, shake, ducking stub, imun, guard, delay kill)**
+- **Status:** Fase 0 (fondasi class) + InputManager + Fase 1 (bullet foundation) + Fase 2–4 (survival, efek & power-up, dash) + Fase screen/scale/layer/game loop + HUD power-up + Grunt Tipe 1 (pola single/wall/stream, rain berbasis pola, hit flash & ledakan) + power-up item movement (3 pola gerak, pool 50, pickup berbasis jarak & kapasitas inventory) + dynamic spawn zone (zona 300×300 berpindah tiap 1 item (sesuai `itemsPerZone`), jarak minimum 150 px dari player, straight diagonal, despawn 4 sisi) + pemisahan config power-up ke 4 domain (render/item/spawn/movement) & DebugConfig terpusat + fondasi bahasa (LanguageManager, JSON terjemahan, TranslatedText, script `lang:check`) + **combo & score system (Tahap 1: mesin murni tanpa enemy)** + **HUD Kiri (skor, combo, pengali, dash) + HudDataProvider + IHudGameSource** + storage layer (Tahap 1 save system) + profile service Tahap 2 (validator, SettingsDefaults, adapter SettingsManager) + kontrak damage/kill enemy (tier, maxHp, takeDamage, enemy-killed) + nuke batch + **graze (radius config, 1x per peluru, mati saat dash)** + **high score di profil & tampil di layar GameOver** + dokumentasi save system (`save-system.md` arsitektur + `save-ui-wiring.md` panduan UI) + **feedback nuke (bola api, flash, shake, ducking stub, imun, guard, delay kill)** + **enemy Tier 2 dengan anchoring node: pool 8/jenis, spawn tombol I/O/M, overflow, visual node di debug**
 - **Catatan save:** Tahap 1, 2, 3a, 4 (logic), 5, dan 6 (logic) selesai di kode. Profil sekarang dibuat dari popup nama di `Boot`, jadi `commitHighScore` aktif dan rekor tersimpan. Popup memakai komponen resmi `Popup` (`PopupConfig`), belum final art.
 - **Tanggal:** 2026-12-05
 - **Scope dokumen:** **hanya struktur folder/file**. Rencana class, field, method, dan urutan implementasi tidak lagi disimpan sebagai dokumen terpisah (implementasi aktual ada di `src/`). Rencana porting arsitektur ada di `plans/1#-bullet-hell-porting.md`. Kontrak bullet system ada di `docs/bullet-system.md`.
@@ -19,6 +19,11 @@ Combo-Cosmos-Phaser/
 ├─ README.md
 ├─ AGENTS.md
 ├─ 1#-handover-enemy-wave.md   # handover dependency tahap 3b: nomor wave, WAVE_CLEARED, startAt
+├─ run-desktop.bat             # double-click peluncur aplikasi desktop Windows
+├─ run-desktop.ps1             # build web bila perlu, build wrapper, jalankan exe
+├─ desktop/
+│  ├─ ComboCosmos.slnx         # solusi .NET 11
+│  └─ ComboCosmos/             # proyek WPF + WebView2
 ├─ vite/
 │  ├─ config.dev.mjs
 │  └─ config.prod.mjs
@@ -54,7 +59,9 @@ Combo-Cosmos-Phaser/
 │  ├─ hud-system.md               # dokumentasi HUD untuk designer: arsitektur, HudConfig, language keys, TranslatedText, workflow modifikasi UI-only
 │  ├─ save-system.md              # arsitektur save: layer, key storage, bentuk data, validator, alur, API, known gaps
 │  ├─ save-ui-wiring.md           # panduan UI save untuk designer: katalog popup/pesan, replikasi kondisi khusus, peta file
-│  └─ testing-save.md             # prosedur uji manual save system (debug/tooling)
+│  ├─ testing-save.md             # prosedur uji manual save system (debug/tooling)
+│  ├─ build.md                    # panduan build web dan prasyarat desktop
+│  └─ desktop-app.md              # struktur wrapper desktop, alur runtime, lokasi data
 └─ src/
    ├─ main.ts                     # bootstrap DOM
    ├─ vite-env.d.ts
@@ -64,6 +71,10 @@ Combo-Cosmos-Phaser/
       │  ├─ PlayerConfig.ts       # hp, hitbox, nyawa, weapon, shockwave, atk speed, shield, laser, dash, nuke
       │  ├─ EnemyConfig.ts        # hp musuh, hit flash, ledakan, bullet (speed/radius/pool/margin/lifetime)
       │  ├─ GruntConfig.ts        # hp/radius/despawn/pool + senjata & parameter pola Single/Wall/Stream + rain (termasuk spawnX override)
+      │  ├─ MachineGunConfig.ts   # serangan Machine Gun Tier 2: HP, turret, timer Aim/Burst, spread; posisi hanya nilai awal konstruksi
+      │  ├─ SharpshooterConfig.ts # serangan Sharpshooter Tier 2: HP, turret, Charge, voli spread, telegraph
+      │  ├─ MissileCruiserConfig.ts # serangan Missile Cruiser Tier 2: HP, turret, Aim/Burst salvo homing
+      │  ├─ Tier2MovementConfig.ts # gerak anchoring Tier 2: 6 node 2×3, entry/overflow, rentang spawn, timeout, ukuran pool
       │  ├─ WorldConfig.ts        # background, letterbox, delay game over, frame play area
       │  ├─ ScreenConfig.ts       # sumber kebenaran canvas, play area, panel HUD, spawn
       │  ├─ TimeConfig.ts         # target/batas FPS + fixed step dan batas akumulasi
@@ -113,6 +124,13 @@ Combo-Cosmos-Phaser/
       │     ├─ EnemyState.ts      # string enum
       │     ├─ DummyEnemy.ts      # alat debug musuh diam; TIDAK di-wire ke Game
       │     ├─ Grunt.ts           # musuh Tipe 1: gerak via pattern + tembak + despawn
+      │     ├─ Tier2Enemy.ts      # base Tier 2: badan + turret, aim, movement, snapTo, die/destroy
+      │     ├─ MachineGun.ts      # serangan Machine Gun: Aim/Burst + spread peluru
+      │     ├─ Sharpshooter.ts    # serangan Sharpshooter: Charge → voli + telegraph
+      │     ├─ MissileCruiser.ts  # serangan Missile Cruiser: Aim/Burst salvo homing
+      │     ├─ movement/
+      │     │  ├─ AnchoringNodeManager.ts # status 6 node, booking, timeout, release
+      │     │  └─ AnchoringMovement.ts    # gerak entry/anchored/overflow per unit
       │     └─ patterns/
       │        ├─ IMovementPattern.ts # kontrak pola gerak musuh
       │        └─ LinearMovement.ts   # gerak lurus dengan speed + sudut
@@ -149,6 +167,7 @@ Combo-Cosmos-Phaser/
       │  │  └─ EnemyExplosionPool.ts # pool ledakan musuh: membesar + memudar, tanpa tween
       │  └─ enemy/
       │     ├─ GruntPool.ts       # pool prewarm Grunt + group untuk overlap/laser/bom
+      │     ├─ Tier2SpawnManager.ts # pool 8 unit/jenis Tier 2 + node bersama: spawn/reset/update/destroy
       │     ├─ GruntTestRunner.ts # skenario tes Grunt tanpa WaveManager
       │     ├─ IGruntFormation.ts  # kontrak formasi spawn tes
       │     ├─ SingleFormation.ts  # pola dasar: satu unit meluncur ke bawah
@@ -156,10 +175,10 @@ Combo-Cosmos-Phaser/
       │     ├─ WallFormation.ts    # pola dasar: satu baris unit, sekali per run
       │     └─ StreamFormation.ts  # pola dasar: satu kolom, unit muncul berurutan
       ├─ debug/                     # alat debug: config, state, tombol, overlay, dan panel khusus
-      │  ├─ DebugConfig.ts        # sumber tunggal debug: enabled=false, F1 master, mode `[`/`]`/`\`/`;`, 8 slot R T Y U F G H J, label legend, stress, graphics
+      │  ├─ DebugConfig.ts        # sumber tunggal debug: enabled=false, F1 master, mode `[`/`]`/`\`/`;`, 8 slot R T Y U F G H J, tombol I/O/M Tier 2, label, stress, graphics (aim/node)
       │  ├─ DebugMode.ts          # union mode debug: none | stress | powerup | score | panel
       │  ├─ EnemyTestConfig.ts    # skenario tes Grunt (single/wall/stream/rain) + reset key opsional
-      │  ├─ DebugTools.ts         # F1 master lalu 4 mode eksklusif `[`/`]`/`\`/`;`; satu mode aktif, panel mengikuti mode, `;` = panel stat; 8 slot bersama + visual jalur power-up
+      │  ├─ DebugTools.ts         # F1 master lalu 4 mode eksklusif `[`/`]`/`\`/`;`, 8 slot bersama, tombol I/O/M spawn Tier 2, aim semua unit + status node; pathGraphics/hitbox/enemy/node terpisah
       │  ├─ DebugOverlay.ts       # panel stat mode `;`: header DEBUG/MODE/PANEL + legend, FPS, pool, nyawa, status efek & skenario Grunt
       │  ├─ ScoreDebug.ts         # panel mode score: skor/combo/timer/batch + legend 8 slot; tanpa tombol sendiri (dari DebugTools)
       │  └─ PowerUpDebugPanel.ts  # panel mode power-up: power-up terakhir + legend 8 slot; tanpa tombol sendiri
@@ -199,6 +218,8 @@ Combo-Cosmos-Phaser/
       │  ├─ InputAction.ts        # enum aksi input lintas layer
       │  ├─ EffectType.ts         # enum jenis efek durasi
       │  ├─ IEnemyBulletSpawner.ts # kontrak spawn peluru musuh untuk entity
+      │  ├─ IHomingMissileSpawner.ts # kontrak spawn misil penjejak untuk Missile Cruiser
+      │  ├─ Tier2EnemyType.ts     # union jenis Tier 2: machineGun | sharpshooter | missileCruiser
       │  ├─ ITargetPosition.ts    # kontrak posisi target tembakan musuh
       │  ├─ IInputSource.ts       # kontrak sumber input (tanpa Phaser)
       │  └─ Language.ts           # LanguageCode, TranslationParams, TranslationTable
@@ -245,7 +266,7 @@ berada di `entities/bullet/` karena dipakai bersama player dan enemy.
 | 1  | Satu class = satu file, nama file = nama class (`PascalCase.ts`)                                       | pencarian mudah, diff git bersih         |
 | 2  | Arah dependensi folder: `scenes → systems → entities → types/utils/config`; `entities` tidak boleh import `systems`/`scenes` | anti circular import                     |
 | 3  | Tanpa barrel `index.ts` sampai benar-benar diperlukan                                                 | barrel memicu circular import + HMR lambat |
-| 4  | Maksimal 3 level folder di bawah `src/game/`; kedalaman terdalam yang diizinkan adalah `entities/enemy/patterns/` | lebih dari itu = pembagian tanggung jawab salah |
+| 4  | Maksimal 3 level folder di bawah `src/game/`; kedalaman terdalam yang diizinkan adalah `entities/enemy/patterns/` dan `entities/enemy/movement/` | lebih dari itu = pembagian tanggung jawab salah |
 | 5  | Folder sistem memakai `src/game/systems/`, **bukan** `src/core/`                                       | keputusan desain (lihat plan entities)   |
 | 6  | **Setiap penambahan/penghapusan/perpindahan file atau folder wajib langsung memperbarui dokumen ini**   | dokumen ini jadi sumber kebenaran struktur |
 | 7  | Semua nilai yang bisa di-tuning (balance, keybind, asset key, nama event, timing, ukuran/warna, tabel wave/spawn) wajib di `config/`; `scenes/`, `entities/`, `systems/` dilarang menyimpan magic number/string untuk nilai tersebut | data-driven, mudah diubah tanpa menyentuh logika |
@@ -274,5 +295,6 @@ berada di `entities/bullet/` karena dipakai bersama player dan enemy.
 - Panduan UI save untuk designer (katalog popup/pesan, replikasi kondisi khusus, peta file): `docs/save-ui-wiring.md`
 - Prosedur uji manual save: `docs/testing-save.md`
 - Panduan build: `docs/build.md`
+- Struktur wrapper desktop: `docs/desktop-app.md`
 - Kontrak pengaturan/keybind/volume: `docs/settings-system.md`
 - Rencana porting arsitektur (pooling, wave, difficulty, skill, profile): `plans/1#-bullet-hell-porting.md`

@@ -40,6 +40,12 @@ desktop/**/bin/
 desktop/**/obj/
 desktop/publish/
 
+# Hasil coverage tes
+coverage/
+
+# Hasil knowledge graph Graphify (turunan, tidak di-commit)
+graphify-out/
+
 # Folder perencanaan pribadi (draf rencana, tidak di-commit)
 thoughts/
 plans/personal-*/

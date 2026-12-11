@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { DepthConfig } from '../../config/DepthConfig';
 import { EnemyConfig } from '../../config/EnemyConfig';
+import type { ITargetPosition } from '../../types/ITargetPosition';
 import { Bullet } from './Bullet';
 
 /**
@@ -19,6 +20,12 @@ export interface EnemyBulletSpawnOptions
     radius?: number;
     /** Batas umur sebagai pengaman, dalam milidetik. */
     maxLifetimeMs?: number;
+    /** Target homing jika peluru ini tipe homing. */
+    homingTarget?: ITargetPosition;
+    /** Sisa durasi homing dalam milidetik. */
+    homingRemainingMs?: number;
+    /** Kecepatan sudut belok homing dalam radian/detik. */
+    steerRadPerSec?: number;
 }
 
 /** Gerak lurus default: posisi ditambah kecepatan dikali delta. */
@@ -28,6 +35,37 @@ const defaultMoveStep: EnemyBulletMoveStep = (bullet, delta) =>
 
     bullet.x += bullet.velocityX * step;
     bullet.y += bullet.velocityY * step;
+};
+
+/** Fungsi homing: membelokkan peluru ke arah target selama durasi tertentu. */
+export const homingMoveStep: EnemyBulletMoveStep = (bullet, delta) =>
+{
+    if (bullet.homingTarget && bullet.homingRemainingMs > 0 && bullet.homingTarget.active)
+    {
+        const dx = bullet.homingTarget.x - bullet.x;
+        const dy = bullet.homingTarget.y - bullet.y;
+        const targetAngle = Math.atan2(dy, dx);
+        const currentAngle = Math.atan2(bullet.velocityY, bullet.velocityX);
+
+        let angleDiff = targetAngle - currentAngle;
+        while (angleDiff > Math.PI) angleDiff -= 2 * Math.PI;
+        while (angleDiff < -Math.PI) angleDiff += 2 * Math.PI;
+
+        const steerLimit = bullet.steerRadPerSec * (delta / 1000);
+        const steer = Math.max(-steerLimit, Math.min(steerLimit, angleDiff));
+
+        const newAngle = currentAngle + steer;
+        const speed = Math.sqrt(bullet.velocityX * bullet.velocityX + bullet.velocityY * bullet.velocityY);
+
+        bullet.velocityX = Math.cos(newAngle) * speed;
+        bullet.velocityY = Math.sin(newAngle) * speed;
+        bullet.setRotation(newAngle);
+
+        bullet.homingRemainingMs -= delta;
+    }
+
+    // Gerak maju setelah diupdate arahnya
+    defaultMoveStep(bullet, delta);
 };
 
 /**
@@ -53,6 +91,10 @@ export class EnemyBullet extends Bullet
 
     /** Perilaku gerak yang bisa diganti per peluru. */
     public moveStep: EnemyBulletMoveStep = defaultMoveStep;
+
+    public homingTarget: ITargetPosition | null = null;
+    public homingRemainingMs: number = 0;
+    public steerRadPerSec: number = 0;
 
     /** Signature constructor mengikuti kebutuhan Group.classType. */
     constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame?: string | number)
@@ -81,12 +123,18 @@ export class EnemyBullet extends Bullet
         // Reset flag pooled di sini: semua jalur mati (despawn/clearAll/reset) berakhir di launch() berikutnya.
         this.hasGrazed = false;
         this.moveStep = options?.moveStep ?? defaultMoveStep;
+
+        this.homingTarget = options?.homingTarget ?? null;
+        this.homingRemainingMs = options?.homingRemainingMs ?? 0;
+        this.steerRadPerSec = options?.steerRadPerSec ?? 0;
     }
 
     /** Mengembalikan perilaku ke default agar tidak terbawa ke spawn berikutnya. */
     public override deactivate(): void
     {
         this.moveStep = defaultMoveStep;
+        this.homingTarget = null;
+        this.setRotation(0);
 
         super.deactivate();
     }
