@@ -29,16 +29,16 @@ dist-ssr
 .vite/
 *.tsbuildinfo
 
+# Hasil build wrapper desktop (.NET)
+desktop/**/bin/
+desktop/**/obj/
+desktop/publish/
+
 # Hasil coverage tes
 coverage/
 
 # Hasil knowledge graph Graphify (turunan, tidak di-commit)
 graphify-out/
-
-# Hasil build wrapper desktop (.NET)
-desktop/**/bin/
-desktop/**/obj/
-desktop/publish/
 
 # Folder perencanaan pribadi (draf rencana, tidak di-commit)
 thoughts/
