@@ -38,14 +38,14 @@ Solusi memakai format `.slnx`, bukan `.sln`. Format ini bawaan SDK .NET 11.
 | File | Tanggung jawab | Detail yang perlu diketahui |
 | --- | --- | --- |
 | `ComboCosmos.slnx` | Daftar proyek dalam solusi | Berisi satu entri, `ComboCosmos/ComboCosmos.csproj` |
-| `ComboCosmos.csproj` | Konfigurasi proyek WPF | `net11.0-windows`, `OutputType=WinExe`, `UseWPF=true`, paket `Microsoft.Web.WebView2` versi `1.0.4370.26` |
-| `App.xaml` | Entry point WPF | `StartupUri` menunjuk ke `MainWindow.xaml` |
-| `App.xaml.cs` | Kelas aplikasi | Kosong, hanya partial class `App` |
-| `MainWindow.xaml` | Definisi jendela | Ukuran `1600x900`, `ResizeMode=NoResize`, `WindowStartupLocation=CenterScreen`, tanpa menu bar |
-| `MainWindow.xaml.cs` | Inisialisasi jendela | Membuat `WebViewHost`, menulis log ukuran jendela, memanggil `StartAsync()` saat event `Loaded` |
-| `StoragePath.cs` | Mencari folder `dist/` | Mode publish mencari `dist/` di sebelah executable. Mode debug naik lima level dari `bin/Debug/net11.0-windows` ke root repo |
-| `WebViewHost.cs` | Menyiapkan WebView2 dan memuat game | Menetapkan `UserDataFolder`, memasang jembatan console, memetakan virtual host, lalu membuka `index.html` |
-| `DesktopLogger.cs` | Menulis log ke file | Target `%TEMP%\ComboCosmos\desktop.log`, aman dipanggil dari thread mana pun, kegagalan tugas diabaikan |
+| `ComboCosmos.csproj` | Konfigurasi proyek WPF | `net11.0-windows`, `OutputType=WinExe`, `UseWPF=true`, `Nullable=enable`, `ImplicitUsings=enable`, paket `Microsoft.Web.WebView2` versi `1.0.4370.26` |
+| `App.xaml` | Entry point WPF | `StartupUri` menunjuk ke `MainWindow.xaml`, `x:Class="ComboCosmos.App"` |
+| `App.xaml.cs` | Kelas aplikasi | Partial class `App` mewarisi `System.Windows.Application`, tanpa anggota selain komentar dokumentasi |
+| `MainWindow.xaml` | Definisi jendela | `Title="Combo Cosmos"`, ukuran `1600x900`, `ResizeMode=NoResize`, `WindowStartupLocation=CenterScreen`, kontrol `WebView2` bernama `GameView`, tanpa menu bar |
+| `MainWindow.xaml.cs` | Inisialisasi jendela | Field `private readonly WebViewHost host`. Konstruktor menulis log ukuran jendela, membuat `WebViewHost(this.GameView)`, lalu mendaftarkan `Loaded`. Handler `OnLoaded` adalah `async void` yang menunggu `StartAsync()` |
+| `StoragePath.cs` | Mencari folder `dist/` | Basis berasal dari `Assembly.GetExecutingAssembly().Location` dengan fallback `AppContext.BaseDirectory`. Mode publish mencari `dist/` di sebelah executable. Mode debug naik lima level dari `bin/Debug/net11.0-windows` ke root repo. Melempar `DirectoryNotFoundException` berisi perintah `npm run build` bila `index.html` tidak ada di kedua lokasi |
+| `WebViewHost.cs` | Menyiapkan WebView2 dan memuat game | Konstanta `VirtualHost = "combo.local"`. Membuat environment lewat `CoreWebView2Environment.CreateAsync(userDataFolder: ...)`, lalu `EnsureCoreWebView2Async`. Memasang jembatan console, memetakan virtual host dengan `CoreWebView2HostResourceAccessKind.Allow`, lalu membuka `index.html` |
+| `DesktopLogger.cs` | Menulis log ke file | Target `%TEMP%\ComboCosmos\desktop.log`. Baris berformat `yyyy-MM-dd HH:mm:ss [LEVEL] pesan`. Folder dibuat bila belum ada. Lock `Gate` membuat penulisan aman dari thread mana pun, kegagalan diabaikan |
 
 Script peluncur:
 
@@ -65,9 +65,9 @@ Script peluncur:
 5. `App.xaml` membuka `MainWindow`.
 6. Konstruktor `MainWindow` membuat `WebViewHost`, lalu mendaftarkan handler `Loaded`.
 7. Handler `Loaded` memanggil `WebViewHost.StartAsync()`.
-8. `WebViewHost` menetapkan `UserDataFolder` ke `%LOCALAPPDATA%\ComboCosmos\WebView2`, lalu menginisialisasi runtime WebView2.
-9. `WebViewHost` memasang jembatan console dan handler navigasi.
-10. `WebViewHost` memetakan nama host `combo.local` ke folder `dist/`, lalu membuka `https://combo.local/index.html`.
+8. `WebViewHost` menghitung `UserDataFolder` ke `%LOCALAPPDATA%\ComboCosmos\WebView2`, lalu memanggil `CoreWebView2Environment.CreateAsync(userDataFolder: ...)` dan `EnsureCoreWebView2Async(environment)`.
+9. `WebViewHost` mendaftarkan `NavigationCompleted` dan `WebMessageReceived`, lalu menyuntikkan script console lewat `AddScriptToExecuteOnDocumentCreatedAsync`.
+10. `WebViewHost` memanggil `StoragePath.ResolveDistDirectory()`, memetakan `combo.local` ke folder `dist/` dengan `CoreWebView2HostResourceAccessKind.Allow`, lalu membuka `https://combo.local/index.html`.
 11. Phaser boot. Sistem save menjalankan `probe()`, memuat profil, lalu menampilkan popup nama bila profil belum ada.
 
 ---
@@ -95,9 +95,11 @@ Verifikasi yang sudah dilakukan: profil `TestPlayer` tersimpan di key `cosmos:pr
 
 ## 6. Jembatan Console
 
-`WebViewHost` menyuntikkan script saat document dibuat. Script tersebut membungkus `console.log` dan `console.error`, lalu mengirim isinya ke C# lewat `window.chrome.webview.postMessage`.
+`WebViewHost` menyuntikkan script lewat `AddScriptToExecuteOnDocumentCreatedAsync`. Script membungkus `console.log` dan `console.error`, memanggil wrapper aslinya, lalu mengirim objek `{level, message}` ke C# lewat `window.chrome.webview.postMessage`. Level `INFO` untuk `console.log`, `ERROR` untuk `console.error`.
 
-Pesan yang diterima C# berbentuk JSON di dalam JSON. `OnWebMessageReceived` melakukan parse dua kali, lalu menulis baris log dengan level `INFO` atau `ERROR`.
+Pesan yang diterima berbentuk JSON di dalam JSON. `OnWebMessageReceived` parse envelope dengan `JsonDocument.Parse(e.WebMessageAsJson)`, mengambil string dalam lewat `GetString()`, lalu parse ulang menjadi payload. Field `level` dan `message` dibaca dengan fallback `INFO` dan string kosong. Kegagalan parse ditulis dengan level `WARN` berisi pesan asli.
+
+`OnNavigationCompleted` menulis `INFO` bila `e.IsSuccess` true, dan `ERROR` bila false, dengan status HTTP dan nilai `IsSuccess`. `StartAsync` menulis `INFO` setelah halaman siap dibuka.
 
 ---
 
