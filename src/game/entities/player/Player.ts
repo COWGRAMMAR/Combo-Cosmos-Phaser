@@ -30,6 +30,14 @@ export class Player extends BaseEntity
     private _inputAxisY: number = 0;
     private _inputDashJustDown: boolean = false;
     private _inputFireDown: boolean = false;
+    private _laneAnimIndex: number = -1;
+    private static readonly LANE_ANIMS = [
+        AnimKeys.PlayerLane1,
+        AnimKeys.PlayerLane2,
+        AnimKeys.PlayerLane3,
+        AnimKeys.PlayerLane4,
+        AnimKeys.PlayerLane5
+    ] as const;
 
     /** Menyimpan sumber input yang di-inject oleh scene. */
     constructor(
@@ -48,9 +56,7 @@ export class Player extends BaseEntity
         this._weapon = weapon;
 
         this.setDepth(DepthConfig.player);
-
-        // Animasi placeholder; hanya mengganti frame, tidak menyentuh alpha dash/invuln.
-        this.play(AnimKeys.PlayerIdle);
+        this.syncLaneAnimation();
     }
 
     /** Radius hitbox kecil untuk tabrakan peluru musuh. */
@@ -198,6 +204,7 @@ export class Player extends BaseEntity
 
         this.tryStartDash(axisX, axisY);
         this.updateBlink();
+        this.syncLaneAnimation();
 
         if (this.isDashing())
         {
@@ -242,8 +249,24 @@ export class Player extends BaseEntity
         this.dashDirY = 0;
         this.invulnerableRemainingMs = 0;
         this.entityState = PlayerState.Alive;
+        this._laneAnimIndex = -1;
+        this.syncLaneAnimation();
 
         this.setAlpha(PlayerConfig.normalAlpha);
+    }
+
+    /** Sinkronkan animasi player dengan jumlah lane senjata saat ini. */
+    private syncLaneAnimation(): void
+    {
+        const laneCount = this._weapon?.laneCount ?? PlayerConfig.weapon.lanes;
+        const clamped = Phaser.Math.Clamp(laneCount, 1, Player.LANE_ANIMS.length);
+        const nextIndex = clamped - 1;
+        if (nextIndex === this._laneAnimIndex)
+        {
+            return;
+        }
+        this._laneAnimIndex = nextIndex;
+        this.play(Player.LANE_ANIMS[nextIndex]);
     }
 
     /** Menonaktifkan pemain saat nyawa habis. */
