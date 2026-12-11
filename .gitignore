@@ -29,6 +29,12 @@ dist-ssr
 .vite/
 *.tsbuildinfo
 
+# Hasil coverage tes
+coverage/
+
+# Hasil knowledge graph Graphify (turunan, tidak di-commit)
+graphify-out/
+
 # Hasil build wrapper desktop (.NET)
 desktop/**/bin/
 desktop/**/obj/
