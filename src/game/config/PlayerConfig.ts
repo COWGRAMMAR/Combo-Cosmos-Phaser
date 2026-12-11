@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Nilai yang bisa diubah untuk pemain dan senjata utamanya.
  * Angka di sini sengaja dipisah dari musuh supaya mudah di-tune sendiri.
  */
@@ -72,5 +72,23 @@ export const PlayerConfig = {
         poolSize: 400,
         /** Offset titik keluar peluru dari pusat pemain (negatif = ke atas). */
         muzzleOffsetY: -20
+    },
+    visual: {
+        frameWidth: 48,
+        frameHeight: 48,
+        framesPerState: 2,
+        stateCount: 5,
+        frameRate: 8,
+        effectFrameWidth: 48,
+        effectFrameHeight: 48,
+        effectFrameRate: 10,
+        effectDisplaySize: 48,
+        pickupEffectDurationMs: 600,
+        effectFrames: {
+            atkSpeed: 2,
+            lane: 5,
+            life: 3,
+            shield: 2
+        }
     },
 } as const;

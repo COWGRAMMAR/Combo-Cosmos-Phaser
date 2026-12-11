@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { AssetKeys } from '../config/AssetKeys';
 import { NukeConfig } from '../config/effect/NukeConfig';
 import { DepthConfig } from '../config/DepthConfig';
 import { GameEvents } from '../config/GameEvents';
@@ -13,7 +14,9 @@ export class NukeFeedback
 {
     private readonly scene: Phaser.Scene;
 
-    private readonly fireball: Phaser.GameObjects.Arc;
+    private readonly fireball: Phaser.GameObjects.Image;
+
+    private readonly fireballBaseScale: number;
 
     private readonly flash: Phaser.GameObjects.Rectangle;
 
@@ -47,16 +50,18 @@ export class NukeFeedback
         const fireball = NukeConfig.fireball;
         const flash = NukeConfig.flash;
 
-        this.fireball = scene.add.circle(
+        this.fireball = scene.add.image(
             playArea.centerX,
             playArea.centerY,
-            fireball.radius,
-            fireball.color
+            AssetKeys.FireballNuke
         )
             .setDepth(DepthConfig.nukeFireball)
-            .setScale(fireball.startScale)
-            .setAlpha(fireball.startAlpha)
             .setVisible(false);
+
+        this.fireballBaseScale = fireball.displaySize / this.fireball.width;
+        this.fireball
+            .setScale(this.fireballBaseScale * fireball.startScale)
+            .setAlpha(fireball.startAlpha);
 
         // Flash di world coordinates (sama dengan play area local), ukuran lebih besar
         // dari play area supaya camera shake tidak membuka tepi putih.
@@ -157,16 +162,20 @@ export class NukeFeedback
         this.clearVisualTweens();
 
         const fireball = NukeConfig.fireball;
+        const startScale = this.fireballBaseScale * fireball.startScale;
+        const endScale = this.fireballBaseScale * fireball.endScale;
         this.fireball
             .setVisible(true)
-            .setScale(fireball.startScale)
-            .setAlpha(fireball.startAlpha);
+            .setScale(startScale)
+            .setAlpha(fireball.startAlpha)
+            .setAngle(fireball.startAngle);
 
         this.fireballTween = this.scene.tweens.add({
             targets: this.fireball,
-            scaleX: fireball.endScale,
-            scaleY: fireball.endScale,
+            scaleX: endScale,
+            scaleY: endScale,
             alpha: fireball.endAlpha,
+            angle: fireball.endAngle,
             duration: fireball.durationMs,
             onComplete: () => this.fireball.setVisible(false)
         });

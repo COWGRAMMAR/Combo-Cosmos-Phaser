@@ -5,10 +5,12 @@ export const AssetKeys = {
     PlayerBullet: 'player-bullet',
     EnemyBullet: 'enemy-bullet',
     Background: 'background',
+    IngameBackground: 'bg-ingame',
+    FireballNuke: 'fireball-nuke',
     Logo: 'logo',
     /** Frame kedua placeholder player; dihapus saat migrasi atlas. */
     PlayerIdleAlt: 'player-idle-alt',
-    /** Placeholder lingkaran ledakan musuh; diganti spritesheet asli nanti. */
+    /** Ledakan musuh (spritesheet). */
     EnemyExplosion: 'enemy-explosion',
     /** Placeholder badan lingkaran machine gun (enemy Tipe 2), lebih besar dari Enemy. */
     MachineGunBody: 'machine-gun-body',
@@ -25,13 +27,31 @@ export const AssetKeys = {
     /** Placeholder misil penjejak berbentuk segitiga menghadap kanan. */
     Missile: 'missile',
 
-    /** Ikon placeholder power-up (diganti file asli nanti via manifest). */
+    /** Ikon power-up. */
     PowerUpIconAtkSpeed: 'powerup-icon-atk-speed',
     PowerUpIconShield: 'powerup-icon-shield',
     PowerUpIconLane: 'powerup-icon-lane',
     PowerUpIconLaser: 'powerup-icon-laser',
     PowerUpIconNuke: 'powerup-icon-nuke',
     PowerUpIconLife: 'powerup-icon-life',
+
+    /** Panel HUD kiri/kanan. */
+    UiIngameLeft: 'ui-ingame-left',
+    UiIngameRight: 'ui-ingame-right',
+    /** Frame/bar dash pada HUD kiri. */
+    DashFrame: 'dash-frame',
+    DashBar: 'dash-bar',
+    /** Slot/bar nyawa pada HUD kiri. */
+    LifeSlot: 'life-slot',
+    LifeBar: 'life-bar',
+    /** Strip slot item pada HUD kanan. */
+    ItemSlot: 'item-slot',
+
+    /** Efek power-up yang mengikuti player. */
+    PowerUpEffectAtkSpeed: 'powerup-effect-atk-speed',
+    PowerUpEffectLane: 'powerup-effect-lane',
+    PowerUpEffectLife: 'powerup-effect-life',
+    PowerUpEffectShield: 'powerup-effect-shield',
 } as const;
 
 /** Gabungan seluruh nilai kunci aset yang sah. */

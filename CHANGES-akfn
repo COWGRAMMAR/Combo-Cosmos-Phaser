@@ -1,0 +1,199 @@
+# CHANGES-akfn
+
+Dokumentasi perubahan integrasi aset dan HUD. Desktop native tidak termasuk scope perubahan ini.
+
+## Ringkasan
+
+- Seluruh aset baru dimuat lewat `AssetManifest`/`AssetManager`, bukan hardcode di entity/scene.
+- HUD kiri/kanan memakai panel image asli.
+- Dash bar, life bar, item slot, ikon power-up, player state, dan animasi ledakan memakai aset baru.
+- Efek power-up `atk-speed`, `lane`, `life`, dan `shield` ditambahkan sebagai sprite yang mengikuti posisi player.
+- Fireball nuke memakai `fireball-nuke.png`, menggantikan lingkaran orange runtime, dan berputar `180°` selama efek.
+- Background gameplay `bg-ingame.png` dipasang centered di play area.
+- Struktur config tetap menjadi sumber utama posisi, ukuran, warna, frame, dan durasi.
+
+## HUD
+
+### Panel
+
+- `ui-ingame-left.png` dipasang di `(0, 0)` dengan ukuran `560x1080`.
+- `ui-ingame-right.png` dipasang di `x = 2180 - 560 = 1620`, `y = 0`.
+- Safe area `50px` tidak boleh ditimpa konten:
+  - Panel kiri: atas, bawah, dan kiri.
+  - Panel kanan: atas, kanan, dan bawah.
+- HP/life bar dipindahkan ke panel kanan.
+
+### Teks
+
+- Teks HUD yang sebelumnya abu-abu diubah menjadi hitam.
+- Ukuran label/nilai panel kiri memakai rasio `6%` dari lebar panel, dibulatkan menjadi `34px`; panel kanan tetap `30px`.
+- Jarak label ke value memakai tinggi teks aktual + `4px`, bukan asumsi ukuran font.
+- Teks kiri mulai di `x = 50` dan memakai lebar wrap `320`, sehingga tidak masuk safe area kiri.
+- Posisi teks kiri:
+  - Score: `(50, 50)`
+  - Combo: `(50, 152)`
+  - Pengali: `(50, 254)`
+  - Dash: `(50, 356)`
+- Posisi teks kanan:
+  - Label HP: `(35, 50)`
+  - Label slot: `(46, 232)`
+  - Label buff aktif: `y = 432`
+- Label teks memakai key bahasa yang sudah ada di `en.json` dan `id.json`.
+
+### Combo
+
+- Bar timer combo ditempatkan di samping kanan teks combo (`x0`, `x10`, dst.).
+- Posisi bar dihitung ulang dari lebar teks combo + `12px`, lalu dipusatkan vertikal dengan teks combo.
+- Bar tetap mengikuti sisa waktu combo dan berubah panjang sesuai rasio timer.
+
+### Dash
+
+- `dash-frame.png` di `(180, 356)`, di samping teks dash dan tidak lagi di bawah teks.
+- `dash-bar.png` di `+(15, 10)` dari frame.
+- Bar tetap mengikuti cooldown dash dan berubah panjang sesuai rasio cooldown.
+
+### Life
+
+- Label `HP` di panel kanan pada `(35, 50)`.
+- `life-slot.png` diturunkan ke `(35, 100)` agar label `HP` muat di atasnya; `35` berasal dari `560 - 50 - 475` supaya sisi kanan menyisakan safe area `50px`.
+- `life-bar.png` pertama di `+(18, 12)` dari life-slot.
+- Jarak antar bar `+85` horizontal.
+- Jumlah bar mengikuti `PlayerConfig.maxLives`.
+- Bar ditampilkan sesuai jumlah nyawa; tidak ada angka nyawa.
+
+### Item Slot
+
+- `item-slot.png` di `(46, 285)` relatif terhadap panel kanan.
+- Tiga slot berukuran `86x86`, gap `8`.
+- Area aktif ikon di dalam slot berukuran `66x66` dan berada di tengah slot.
+- Keybind dan stack count tetap ditampilkan di dalam slot.
+
+## Aset dan Animasi
+
+### Player
+
+- `spaceship-player.png` dimuat sebagai spritesheet `48x48`.
+- Ukuran aset `96x240` = 2 frame per state, 5 state.
+- State animasi mengikuti jumlah lane:
+  - 1 lane: row 0
+  - 2 lane: row 1
+  - 3 lane: row 2
+  - 4 lane: row 3
+  - 5 lane: row 4
+- Animasi diganti hanya saat jumlah lane berubah.
+- Batas lane tetap mengikuti `PlayerConfig.weapon.maxLanes`.
+
+### Enemy
+
+- `enemy-spaceship.png` menggantikan placeholder enemy biasa.
+- `enemy-explode.png` dimuat sebagai spritesheet `48x48`, 5 frame.
+- `EnemyExplosionPool` sekarang memutar animasi `enemy-explode`, bukan scale/fade placeholder.
+
+### Power-up
+
+- Ikon power-up di world, slot, dan buff aktif memakai:
+  - `powerup-icon-atk-speed.png`
+  - `powerup-icon-shield.png`
+  - `powerup-icon-lane.png`
+  - `powerup-icon-laser.png`
+  - `powerup-icon-nuke.png`
+  - `powerup-icon-life.png`
+- Ukuran ikon di world mengikuti `PowerUpConfig.render.worldIconSize`.
+- Efek power-up mengikuti posisi player:
+  - `powerup-effect-atk-speed.png`: 2 frame
+  - `powerup-effect-lane.png`: 5 frame
+  - `powerup-effect-life.png`: 3 frame
+  - `powerup-effect-shield.png`: 2 frame
+- Efek `atk-speed` dan `shield` tampil selama buff aktif.
+- Efek `lane` dan `life` tampil singkat saat pickup selama `PlayerConfig.visual.pickupEffectDurationMs` (`600ms`).
+- Ukuran frame efek `48x48`, `effectDisplaySize` `48`, dan `effectFrameRate` `10`.
+- `PowerUpConfig.render.iconColor` tetap dipakai UI sebagai warna fallback ikon.
+- Pemetaan efek ke aset/animasi memakai `PowerUpConfig.render.effectAssetKey` dan `effectAnimKey`.
+- File baru: `src/game/systems/effects/PlayerPowerUpEffects.ts`.
+
+## Nuke
+
+- `fireball-nuke.png` (`256x256`) menggantikan lingkaran orange yang sebelumnya dibuat runtime.
+- Base display fireball `48x48`; start scale `0.4` menampilkan sekitar `19.2px`, end scale `3.2` menampilkan sekitar `153.6px`.
+- Posisi tetap centered di play area, depth `DepthConfig.nukeFireball`, alpha `0.9` ke `0`.
+- Fireball berputar dari `startAngle: 0` ke `endAngle: 180` selama tween; nilai ada di `NukeConfig.fireball` dan diterapkan di `NukeFeedback`.
+- Durasi pre-impact tetap `250ms`; timing kill, flash, dan shake tidak berubah.
+- Asset didaftarkan lewat `AssetKeys.FireballNuke` dan `AssetManifest`.
+
+## Background Gameplay
+
+- `bg-ingame.png` (`1200x1080`) dimuat lewat `AssetManifest` dengan key `AssetKeys.IngameBackground`.
+- Image dipasang di tengah play area pada `(playArea.width / 2, playArea.height / 2)`.
+- Tidak di-scale, tidak di-tile, dan tidak diulang; hanya centered.
+- Depth memakai `DepthConfig.background`, sehingga berada di belakang entity gameplay.
+- Kamera gameplay tetap dibatasi ke play area, jadi bagian image di luar play area terpotong dan tidak menimpa panel UI.
+
+## File yang Diubah
+
+- `src/game/config/AssetKeys.ts`
+- `src/game/config/AssetManifest.ts`
+- `src/game/config/effect/NukeConfig.ts`
+- `src/game/config/EnemyConfig.ts`
+- `src/game/config/HudConfig.ts`
+- `src/game/config/PlayerConfig.ts`
+- `src/game/config/PowerUpConfig.ts`
+- `src/game/entities/player/Player.ts`
+- `src/game/scenes/Game.ts`
+- `src/game/systems/AssetManager.ts`
+- `src/game/systems/NukeFeedback.ts`
+- `src/game/systems/effects/EnemyExplosionPool.ts`
+- `src/game/systems/effects/PlayerPowerUpEffects.ts` (baru)
+- `src/game/systems/power-ups/PowerUpItem.ts`
+- `src/game/ui/HudLeftPanel.ts`
+- `src/game/ui/HudRightPanel.ts`
+- `src/game/ui/PowerUpSlotBox.ts`
+
+## Aset Baru dan Perubahan Aset
+
+### Aset baru yang dipakai
+
+- `bg-ingame.png`
+- `dash-bar.png`
+- `dash-frame.png`
+- `enemy-spaceship.png`
+- `item-slot.png`
+- `life-bar.png`
+- `life-slot.png`
+- `powerup-effect-lane.png`
+- `ui-ingame-left.png`
+- `ui-ingame-right.png`
+
+### Aset baru yang belum di-wire
+
+- `ui-ingame-text-guide.png` (hanya panduan desain)
+- `enemy-ufo-machinegun.png`
+- `enemy-ufo-missile.png`
+- `enemy-ufo-sniper.png`
+- `icon.png`
+
+Catatan: `enemy-ufo.png` bukan aset baru; file itu sudah ada di repo sejak sebelumnya dan belum di-wire.
+
+### Aset yang diubah
+
+- `spaceship-player.png` diganti spritesheet `96x240` (2 frame per state, 5 state).
+- `fireball-nuke.png` diganti versi `256x256`.
+- `enemy-bullet-rocket.png` berubah menjadi `20x15`; belum direferensikan di `src/` maupun `AssetManifest`, jadi belum di-wire.
+
+## Perubahan Teknis
+
+- Encoding file berikut berubah menjadi UTF-8 dengan BOM (tanpa perubahan perilaku): `EnemyConfig.ts`, `HudConfig.ts`, `PlayerConfig.ts`, `PowerUpConfig.ts`, `AssetManager.ts`, `EnemyExplosionPool.ts`, `PowerUpItem.ts`, `HudLeftPanel.ts`, `HudRightPanel.ts`, `PowerUpSlotBox.ts`.
+- Komentar panjang di `HudConfig.ts`, `PowerUpConfig.ts`, dan `AssetManager.ts` dirampingkan/dihapus; perilaku runtime tidak berubah.
+- `PowerUpConfig.render.iconKey` dihapus karena duplikat dengan `iconAssetKey`.
+- `HudConfig` sekarang menurunkan `safeMargin`, `lifeSlotX`, `lifeSlotWidth`, dan `leftFontSize` dari `ScreenConfig`/`PlayerConfig` agar tidak ada magic number.
+
+## Verifikasi
+
+- `node "node_modules\typescript\bin\tsc" --noEmit`: lolos tanpa error.
+- `npm run build`: exit code `0`.
+- `npm run lang:check`: 63 key, `en.json` dan `id.json` sinkron.
+
+## Catatan
+
+- Desktop native/Electron/Tauri/WPF tidak diubah.
+- Settings belum termasuk scope.
+- Posisi, ukuran, warna, frame, dan durasi utama dipusatkan di file config agar tidak tersebar sebagai magic number.
