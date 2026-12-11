@@ -105,6 +105,35 @@ node "node_modules\typescript\bin\tsc" --noEmit
 
 Semua script ada di `package.json`. Jalankan semuanya dengan npm supaya hasilnya sama di mesin semua anggota.
 
+### 2f. Aplikasi Desktop (Windows)
+
+Wrapper desktop memakai WPF dan WebView2. Game tetap dibangun dengan Vite, lalu wrapper menampilkan `dist/index.html` di dalam WebView2.
+
+Cara paling singkat: double-click `run-desktop.bat`. Script itu memanggil `run-desktop.ps1`, yang membangun game bila `dist/index.html` belum ada, membangun wrapper, lalu menjalankan executable.
+
+Prasyarat tambahan:
+
+- Windows 10 atau lebih baru.
+- .NET SDK 11. Cek dengan `dotnet --version`, hasilnya harus `11.x`. Jika belum, bisa install dengan `winget install Microsoft.DotNet.SDK.11 --accept-package-agreements --accept-source-agreements --source winget`
+- Microsoft Edge WebView2 Runtime. Runtime ini sudah terpasang di Windows 11 dan Windows 10 terbaru. Apabila tidak ada terinstall (mungkin setelah debloat), bisa install dengan `winget install Microsoft.EdgeWebView2Runtime --accept-package-agreements --accept-source-agreements --source winget`
+
+Build dan jalankan manual dari PowerShell:
+
+```powershell
+npm run build
+dotnet build desktop/ComboCosmos.slnx
+.\desktop\ComboCosmos\bin\Debug\net11.0-windows\ComboCosmos.exe
+```
+
+`npm run build` bisa dilewati kalau `dist/index.html` sudah ada. Perintah `dotnet run --project desktop/ComboCosmos/ComboCosmos.csproj` juga bisa dipakai, tapi membangun ulang wrapper setiap kali.
+
+WebView2 memuat game lewat virtual host `https://combo.local`, bukan `file://`. ES module hasil Vite tidak jalan dari `file://` karena CORS Chromium, jadi halaman akan hitam kalau dibuka langsung sebagai file.
+
+Lokasi data:
+
+- `localStorage` game tersimpan di `%LOCALAPPDATA%\ComboCosmos\WebView2`. Folder ini sengaja tetap agar save tidak hilang saat aplikasi di-update.
+- Log wrapper dan console game ada di `%TEMP%\ComboCosmos\desktop.log`.
+
 ---
 
 ## 3. Maintenance
@@ -159,4 +188,4 @@ Remove-Item -Recurse -Force dist
 - **`package-lock.json` berubah tanpa sengaja**: periksa diff. Commit hanya kalau dependency memang berubah.
 - **`npm run dev` gagal setelah pindah mesin**: hapus `node_modules`, lalu `npm ci`.
 
-> Jika mengalami kendala di Linux/macOS, pastikan Node.js dengan npm dan Git sudah terpasang. Proyek tidak butuh compiler atau library sistem tambahan.
+> Untuk build web di Linux/macOS, Node.js dengan npm dan Git sudah cukup. Untuk aplikasi desktop, tambahkan prasyarat di bagian 2f.
