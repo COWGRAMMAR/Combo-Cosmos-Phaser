@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { GruntConfig } from '../../config/GruntConfig';
 import { Grunt } from '../../entities/enemy/Grunt';
+import type { GruntSpawnOverrides } from '../../entities/enemy/Grunt';
 import type { IMovementPattern } from '../../entities/enemy/patterns/IMovementPattern';
 import type { AssetRef } from '../../types/AssetRef';
 import type { IEnemyBulletSpawner } from '../../types/IEnemyBulletSpawner';
@@ -65,7 +66,7 @@ export class GruntPool
     }
 
     /** Memunculkan satu Grunt dari pool; null kalau pool penuh. */
-    public spawn(x: number, y: number, movement: IMovementPattern): Grunt | null
+    public spawn(x: number, y: number, movement: IMovementPattern, overrides?: GruntSpawnOverrides): Grunt | null
     {
         const grunt = this.group.getFirstDead(false) as Grunt | null;
 
@@ -75,7 +76,7 @@ export class GruntPool
             return null;
         }
 
-        grunt.spawn(x, y, movement);
+        grunt.spawn(x, y, movement, overrides);
 
         return grunt;
     }

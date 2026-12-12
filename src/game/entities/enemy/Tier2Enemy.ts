@@ -8,7 +8,7 @@ import type { ITargetPosition } from '../../types/ITargetPosition';
 import type { Tier2EnemyType } from '../../types/Tier2EnemyType';
 import { Enemy } from './Enemy';
 import { EnemyState } from './EnemyState';
-import { AnchoringMovement, type IAnchoringMovementTarget } from './movement/AnchoringMovement';
+import { AnchoringMovement, type IAnchoringMovementTarget, type AnchoringMovementRuntimeSettings } from './movement/AnchoringMovement';
 import type { AnchoringNodeManager } from './movement/AnchoringNodeManager';
 
 /**
@@ -43,7 +43,8 @@ export abstract class Tier2Enemy extends Enemy implements IAnchoringMovementTarg
         tier: EnemyTier,
         target: ITargetPosition,
         nodeManager: AnchoringNodeManager,
-        kind: Tier2EnemyType
+        kind: Tier2EnemyType,
+        movementSettings?: AnchoringMovementRuntimeSettings
     )
     {
         super(scene, x, y, bodyAsset, config, tier);
@@ -51,7 +52,7 @@ export abstract class Tier2Enemy extends Enemy implements IAnchoringMovementTarg
         this.kind = kind;
         this.target = target;
         this.nodeManager = nodeManager;
-        this.movement = new AnchoringMovement(nodeManager);
+        this.movement = new AnchoringMovement(nodeManager, movementSettings);
 
         this.turret = scene.add.sprite(
             x,
@@ -72,7 +73,7 @@ export abstract class Tier2Enemy extends Enemy implements IAnchoringMovementTarg
      * Memunculkan unit dari atas layar: pilih X acak, pesan node terdekat,
      * lalu mulai gerak masuk. Serangan langsung aktif selama entry.
      */
-    public spawn(): void
+    public spawn(maxHP?: number): void
     {
         this.movement.release();
 
@@ -81,15 +82,15 @@ export abstract class Tier2Enemy extends Enemy implements IAnchoringMovementTarg
         const spawnY = -Tier2MovementConfig.spawnMargin;
         const nodeIndex = this.nodeManager.requestNode(this, spawnX, spawnY);
 
-        this.spawnAt(nodeIndex, spawnX, spawnY);
+        this.spawnAt(nodeIndex, spawnX, spawnY, maxHP);
     }
 
     /** Mengaktifkan ulang unit pada titik spawn dan node yang sudah dipesan. */
-    public spawnAt(nodeIndex: number, spawnX: number, spawnY: number): void
+    public spawnAt(nodeIndex: number, spawnX: number, spawnY: number, maxHP?: number): void
     {
         this.entityState = EnemyState.Active;
         this.resetAttackState();
-        this.resetForPool(spawnX, spawnY);
+        this.resetForPool(spawnX, spawnY, maxHP);
 
         this.aimDirX = 0;
         this.aimDirY = 1;

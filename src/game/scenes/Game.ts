@@ -31,9 +31,9 @@ import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { IHudGameSource } from '../systems/IHudGameSource';
 import type { EnemyKilledPayload } from '../types/Combat';
 import type { PowerUpType } from '../types/PowerUpType';
-import { GruntPool } from '../systems/enemy/GruntPool';
+import { EnemyManager } from '../systems/enemy/EnemyManager';
 import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
-import { Tier2SpawnManager } from '../systems/enemy/Tier2SpawnManager';
+import type { GruntPool } from '../systems/enemy/GruntPool';
 import { EnemyExplosionPool } from '../systems/effects/EnemyExplosionPool';
 import { PowerUpSlotManager } from '../systems/power-ups/PowerUpSlotManager';
 import { ActiveBuffManager } from '../systems/power-ups/ActiveBuffManager';
@@ -60,9 +60,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private player?: Player;
     private weapon?: PlayerWeapon;
     private enemies?: Phaser.GameObjects.Group;
-    private grunts?: GruntPool;
+    private enemyManager?: EnemyManager;
     private gruntTestRunner?: GruntTestRunner;
-    private tier2SpawnManager?: Tier2SpawnManager;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
@@ -267,36 +266,21 @@ export class Game extends Phaser.Scene implements IHudGameSource
         });
 
         // Pool harus dibuat sebelum PlayerLaser karena laser meng-cache daftar musuh.
-        const grunts = new GruntPool(
+        this.enemies = this.add.group();
+        this.enemyManager = new EnemyManager(
             this,
             this.enemyBullets,
             this.player,
+            this.enemies,
             AssetManager.resolve(AssetKeys.Enemy)
         );
 
-        this.grunts = grunts;
-
-        // Group milik GruntPool sudah penuh (maxSize = poolSize), jadi musuh
-        // statis Tipe 2 masuk ke group gabungan tanpa batas yang dipakai
-        // overlap, laser, dan nuke.
-        this.enemies = this.add.group();
-        const pooledGrunts = grunts.poolGroup.getChildren();
+        const pooledGrunts = this.enemyManager.gruntGroup.getChildren();
 
         for (let i = 0; i < pooledGrunts.length; i++)
         {
             this.enemies.add(pooledGrunts[i], false);
         }
-
-        // Semua Tier 2 dipegang satu manager: pool per jenis, node bersama,
-        // dan tombol debug spawn I/O/M lewat DebugTools.
-        const tier2SpawnManager = new Tier2SpawnManager(
-            this,
-            this.enemyBullets,
-            this.player,
-            this.enemies
-        );
-
-        this.tier2SpawnManager = tier2SpawnManager;
 
         this.explosions = new EnemyExplosionPool(
             this,
@@ -386,10 +370,15 @@ export class Game extends Phaser.Scene implements IHudGameSource
                 }
 
                 this.enemyBullets?.clearAll();
-                this.tier2SpawnManager?.reset();
+                this.enemyManager?.resetTier2();
                 this.gruntTestRunner?.restart();
             },
-            spawnTier2: (kind) => this.tier2SpawnManager?.spawn(kind),
+            spawnTier2: (kind) =>
+            {
+                if (kind === 'machineGun') this.enemyManager?.spawnMachineGun();
+                else if (kind === 'sharpshooter') this.enemyManager?.spawnSharpshooter();
+                else this.enemyManager?.spawnMissileCruiser();
+            },
             powerUp: (kind: PowerUpType) =>
             {
                 this.powerUps?.apply(kind);
@@ -399,7 +388,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         });
 
         // Skenario enemy tidak dijalankan otomatis; tombol R di mode stress yang memulainya.
-        this.gruntTestRunner = new GruntTestRunner(grunts);
+        this.gruntTestRunner = new GruntTestRunner(this.enemyManager!);
 
         // Event power-up: item disentuh pemain dan power-up dipakai dari slot.
         this.events.on(GameEvents.POWER_UP_COLLECTED, this.handlePowerUpCollected, this);
@@ -490,7 +479,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         // Spawn formasi Grunt memakai delta frame, bukan fixed-step, agar jeda
         // pola tetap mengikuti waktu nyata.
         this.gruntTestRunner?.update(delta);
-        this.tier2SpawnManager?.update(delta);
+        this.enemyManager?.update(delta);
 
         if (this.inputManager?.isJustDown(InputAction.Pause))
         {
@@ -538,7 +527,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         // Garis aim semua Tier 2 aktif mengikuti status debug F1.
         this.debugTools?.renderEnemyAim(
-            this.tier2SpawnManager?.getActiveUnits(),
+            this.enemyManager?.getTier2ActiveUnits(),
             this.player?.x ?? ScreenConfig.playArea.centerX,
             this.player?.y ?? ScreenConfig.playArea.centerY,
             debugActive
@@ -546,7 +535,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         // Status node anchoring: kosong, dipesan, atau terisi.
         this.debugTools?.renderAnchoringNodes(
-            this.tier2SpawnManager?.getNodeManager(),
+            this.enemyManager?.getTier2NodeManager(),
             debugActive
         );
     }
@@ -578,7 +567,13 @@ export class Game extends Phaser.Scene implements IHudGameSource
     /** Getter read-only Grunt pool untuk konsumsi UI/HUD (UI hanya baca, tidak mengubah gameplay). */
     public getGruntPool(): GruntPool | undefined
     {
-        return this.grunts;
+        return this.enemyManager?.getGruntPool();
+    }
+
+    /** Getter read-only EnemyManager untuk sistem lain yang butuh API spawn/count. */
+    public getEnemyManager(): EnemyManager | undefined
+    {
+        return this.enemyManager;
     }
 
     /** Apakah tombol Buang (Discard) sedang ditahan; dibaca HUD untuk indikator visual. */
@@ -691,8 +686,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.lastEnemyContactFrame = -1;
 
         this.player?.resetForPool(ScreenConfig.spawn.playerX, ScreenConfig.spawn.playerY);
+        this.enemyManager?.reset();
         this.gruntTestRunner?.start();
-        this.tier2SpawnManager?.reset();
     }
 
     /** Mengurangi satu nyawa, lalu memicu game over atau efek damage. */
@@ -861,8 +856,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         stats.totalKills = this.scoreSystem?.totalKills ?? 0;
         stats.lanes = weapon.laneCount;
         stats.lives = player.lives;
-        stats.gruntsActive = this.grunts?.activeCount ?? 0;
-        stats.gruntsOverflow = this.grunts?.overflowCount ?? 0;
+        stats.gruntsActive = this.enemyManager?.gruntActiveCount ?? 0;
+        stats.gruntsOverflow = this.enemyManager?.gruntOverflowCount ?? 0;
         stats.invulnerable = player.isInvulnerable();
         stats.shieldActive = player.isShieldActive;
         stats.fireRateActive = this.effects?.isActive(EffectType.FireRate) ?? false;
@@ -930,9 +925,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.nukeFeedback = undefined;
 
         this.gruntTestRunner = undefined;
-        this.grunts = undefined;
-        this.tier2SpawnManager?.destroy();
-        this.tier2SpawnManager = undefined;
+        this.enemyManager?.destroy();
+        this.enemyManager = undefined;
         this.enemies = undefined;
 
         this.spawnManager?.clearAll();

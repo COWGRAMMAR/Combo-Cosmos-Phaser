@@ -1,11 +1,12 @@
 import * as Phaser from 'phaser';
 import { AssetKeys } from '../../config/AssetKeys';
-import { Tier2MovementConfig } from '../../config/Tier2MovementConfig';
-import { MachineGun } from '../../entities/enemy/MachineGun';
-import { MissileCruiser } from '../../entities/enemy/MissileCruiser';
-import { Sharpshooter } from '../../entities/enemy/Sharpshooter';
+import { Tier2MovementConfig, type Tier2MovementSettings } from '../../config/Tier2MovementConfig';
+import { MachineGun, type MachineGunSpawnParams } from '../../entities/enemy/MachineGun';
+import { MissileCruiser, type MissileCruiserSpawnParams } from '../../entities/enemy/MissileCruiser';
+import { Sharpshooter, type SharpshooterSpawnParams } from '../../entities/enemy/Sharpshooter';
 import type { Tier2Enemy } from '../../entities/enemy/Tier2Enemy';
 import { AnchoringNodeManager } from '../../entities/enemy/movement/AnchoringNodeManager';
+import type { AnchoringMovementRuntimeSettings } from '../../entities/enemy/movement/AnchoringMovement';
 import type { IEnemyBulletSpawner } from '../../types/IEnemyBulletSpawner';
 import type { IHomingMissileSpawner } from '../../types/IHomingMissileSpawner';
 import type { ITargetPosition } from '../../types/ITargetPosition';
@@ -21,11 +22,17 @@ import { AssetManager } from '../AssetManager';
  */
 export class Tier2SpawnManager
 {
-    private readonly nodes: AnchoringNodeManager;
+    private readonly scene: Phaser.Scene;
+    private readonly spawner: IEnemyBulletSpawner & IHomingMissileSpawner;
+    private readonly target: ITargetPosition;
+    private readonly group: Phaser.GameObjects.Group;
 
-    private readonly machineGuns: Tier2Enemy[] = [];
-    private readonly sharpshooters: Tier2Enemy[] = [];
-    private readonly missileCruisers: Tier2Enemy[] = [];
+    private nodes: AnchoringNodeManager;
+    private readonly movementSettings: AnchoringMovementRuntimeSettings;
+
+    private machineGuns: MachineGun[] = [];
+    private sharpshooters: Sharpshooter[] = [];
+    private missileCruisers: MissileCruiser[] = [];
 
     /** Cache unit aktif agar debug tidak memanggil getChildren() tiap frame. */
     private readonly activeUnits: Tier2Enemy[] = [];
@@ -35,57 +42,29 @@ export class Tier2SpawnManager
         scene: Phaser.Scene,
         spawner: IEnemyBulletSpawner & IHomingMissileSpawner,
         target: ITargetPosition,
-        group: Phaser.GameObjects.Group
+        group: Phaser.GameObjects.Group,
+        movementSettings?: Tier2MovementSettings
     )
     {
-        this.nodes = new AnchoringNodeManager();
+        this.scene = scene;
+        this.spawner = spawner;
+        this.target = target;
+        this.group = group;
 
-        const poolSize = Tier2MovementConfig.tier2PoolSizePerType;
+        const initial = movementSettings ?? {
+            selection: Tier2MovementConfig.selection,
+            tier2PoolSizePerType: Tier2MovementConfig.tier2PoolSizePerType,
+            entrySpeed: Tier2MovementConfig.entrySpeed,
+            overflowSpeed: Tier2MovementConfig.overflowSpeed
+        };
 
-        for (let i = 0; i < poolSize; i++)
-        {
-            const machineGun = new MachineGun(
-                scene,
-                0,
-                0,
-                AssetManager.resolve(AssetKeys.MachineGunBody),
-                AssetManager.resolve(AssetKeys.MachineGunTurret),
-                spawner,
-                target,
-                this.nodes
-            );
+        this.nodes = new AnchoringNodeManager(initial.selection);
+        this.movementSettings = {
+            entrySpeed: initial.entrySpeed,
+            overflowSpeed: initial.overflowSpeed
+        };
 
-            this.primeUnit(machineGun, group);
-            this.machineGuns.push(machineGun);
-
-            const sharpshooter = new Sharpshooter(
-                scene,
-                0,
-                0,
-                AssetManager.resolve(AssetKeys.SharpshooterBody),
-                AssetManager.resolve(AssetKeys.SharpshooterTurret),
-                spawner,
-                target,
-                this.nodes
-            );
-
-            this.primeUnit(sharpshooter, group);
-            this.sharpshooters.push(sharpshooter);
-
-            const missileCruiser = new MissileCruiser(
-                scene,
-                0,
-                0,
-                AssetManager.resolve(AssetKeys.MissileCruiserBody),
-                AssetManager.resolve(AssetKeys.MissileCruiserTurret),
-                spawner,
-                target,
-                this.nodes
-            );
-
-            this.primeUnit(missileCruiser, group);
-            this.missileCruisers.push(missileCruiser);
-        }
+        this.buildPools(initial.tier2PoolSizePerType);
     }
 
     /**
@@ -94,29 +73,74 @@ export class Tier2SpawnManager
      */
     public spawn(kind: Tier2EnemyType): boolean
     {
-        const pool = this.getPool(kind);
-
-        for (let i = 0; i < pool.length; i++)
+        if (kind === 'machineGun')
         {
-            const unit = pool[i];
-
-            if (unit.active)
-            {
-                continue;
-            }
-
-            unit.spawn();
-
-            // Jaga-jaga kalau unit yang baru mati belum sempat dirapikan dari daftar.
-            if (this.activeUnits.indexOf(unit) < 0)
-            {
-                this.activeUnits.push(unit);
-            }
-
-            return true;
+            return this.spawnMachineGun();
         }
 
-        return false;
+        if (kind === 'sharpshooter')
+        {
+            return this.spawnSharpshooter();
+        }
+
+        return this.spawnMissileCruiser();
+    }
+
+    /** Memunculkan satu MachineGun dengan override opsional. */
+    public spawnMachineGun(params?: MachineGunSpawnParams): boolean
+    {
+        const unit = this.getFirstIdle(this.machineGuns) as MachineGun | null;
+        if (!unit) return false;
+        unit.spawnUnit(params);
+        this.trackActive(unit);
+        return true;
+    }
+
+    /** Memunculkan satu Sharpshooter dengan override opsional. */
+    public spawnSharpshooter(params?: SharpshooterSpawnParams): boolean
+    {
+        const unit = this.getFirstIdle(this.sharpshooters) as Sharpshooter | null;
+        if (!unit) return false;
+        unit.spawnUnit(params);
+        this.trackActive(unit);
+        return true;
+    }
+
+    /** Memunculkan satu MissileCruiser dengan override opsional. */
+    public spawnMissileCruiser(params?: MissileCruiserSpawnParams): boolean
+    {
+        const unit = this.getFirstIdle(this.missileCruisers) as MissileCruiser | null;
+        if (!unit) return false;
+        unit.spawnUnit(params);
+        this.trackActive(unit);
+        return true;
+    }
+
+    /** Menerapkan konfigurasi movement; pool size hanya efektif saat recreate/init. */
+    public configureMovement(settings: Tier2MovementSettings, recreatePools: boolean): void
+    {
+        this.movementSettings.entrySpeed = settings.entrySpeed;
+        this.movementSettings.overflowSpeed = settings.overflowSpeed;
+        this.nodes.setSelection(settings.selection);
+
+        if (recreatePools)
+        {
+            this.recreatePools(settings.tier2PoolSizePerType);
+        }
+    }
+
+    /** Jumlah total unit Tier 2 yang sedang aktif. */
+    public getActiveCount(): number
+    {
+        let count = 0;
+        for (let i = 0; i < this.activeUnits.length; i++)
+        {
+            if (this.activeUnits[i].active)
+            {
+                count++;
+            }
+        }
+        return count;
     }
 
     /** Mengosongkan semua unit, daftar aktif, dan seluruh node. */
@@ -176,8 +200,91 @@ export class Tier2SpawnManager
         this.nodes.reset();
     }
 
+    private buildPools(poolSize: number): void
+    {
+        for (let i = 0; i < poolSize; i++)
+        {
+            const machineGun = new MachineGun(
+                this.scene,
+                0,
+                0,
+                AssetManager.resolve(AssetKeys.MachineGunBody),
+                AssetManager.resolve(AssetKeys.MachineGunTurret),
+                this.spawner,
+                this.target,
+                this.nodes,
+                this.movementSettings
+            );
+            this.primeUnit(machineGun);
+            this.machineGuns.push(machineGun);
+
+            const sharpshooter = new Sharpshooter(
+                this.scene,
+                0,
+                0,
+                AssetManager.resolve(AssetKeys.SharpshooterBody),
+                AssetManager.resolve(AssetKeys.SharpshooterTurret),
+                this.spawner,
+                this.target,
+                this.nodes,
+                this.movementSettings
+            );
+            this.primeUnit(sharpshooter);
+            this.sharpshooters.push(sharpshooter);
+
+            const missileCruiser = new MissileCruiser(
+                this.scene,
+                0,
+                0,
+                AssetManager.resolve(AssetKeys.MissileCruiserBody),
+                AssetManager.resolve(AssetKeys.MissileCruiserTurret),
+                this.spawner,
+                this.target,
+                this.nodes,
+                this.movementSettings
+            );
+            this.primeUnit(missileCruiser);
+            this.missileCruisers.push(missileCruiser);
+        }
+    }
+
+    /** Membangun ulang pool saat ukuran pool berubah (hanya init/reset). */
+    private recreatePools(poolSize: number): void
+    {
+        this.reset();
+        this.destroyPool(this.machineGuns);
+        this.destroyPool(this.sharpshooters);
+        this.destroyPool(this.missileCruisers);
+        this.machineGuns = [];
+        this.sharpshooters = [];
+        this.missileCruisers = [];
+        this.buildPools(poolSize);
+    }
+
+    private getFirstIdle(pool: Tier2Enemy[]): Tier2Enemy | null
+    {
+        for (let i = 0; i < pool.length; i++)
+        {
+            const unit = pool[i];
+            if (!unit.active)
+            {
+                return unit;
+            }
+        }
+        return null;
+    }
+
+    private trackActive(unit: Tier2Enemy): void
+    {
+        // Jaga-jaga kalau unit yang baru mati belum sempat dirapikan dari daftar.
+        if (this.activeUnits.indexOf(unit) < 0)
+        {
+            this.activeUnits.push(unit);
+        }
+    }
+
     /** Menonaktifkan instance baru dan mendaftarkannya ke group musuh sekali saja. */
-    private primeUnit(unit: Tier2Enemy, group: Phaser.GameObjects.Group): void
+    private primeUnit(unit: Tier2Enemy): void
     {
         unit.setActive(false);
         unit.setVisible(false);
@@ -185,7 +292,7 @@ export class Tier2SpawnManager
         const body = unit.body as Phaser.Physics.Arcade.Body;
         body.enable = false;
 
-        group.add(unit, false);
+        this.group.add(unit, false);
     }
 
     private deactivatePool(pool: Tier2Enemy[]): void
@@ -200,22 +307,9 @@ export class Tier2SpawnManager
     {
         for (let i = 0; i < pool.length; i++)
         {
-            pool[i].destroy();
+            const unit = pool[i];
+            this.group.remove(unit, false, false);
+            unit.destroy();
         }
-    }
-
-    private getPool(kind: Tier2EnemyType): Tier2Enemy[]
-    {
-        if (kind === 'machineGun')
-        {
-            return this.machineGuns;
-        }
-
-        if (kind === 'sharpshooter')
-        {
-            return this.sharpshooters;
-        }
-
-        return this.missileCruisers;
     }
 }

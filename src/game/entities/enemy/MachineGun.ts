@@ -4,8 +4,22 @@ import { Team } from '../../types/Team';
 import type { AssetRef } from '../../types/AssetRef';
 import type { IEnemyBulletSpawner } from '../../types/IEnemyBulletSpawner';
 import type { ITargetPosition } from '../../types/ITargetPosition';
+import type { AnchoringMovementRuntimeSettings } from './movement/AnchoringMovement';
 import { Tier2Enemy } from './Tier2Enemy';
 import type { AnchoringNodeManager } from './movement/AnchoringNodeManager';
+
+/** Override opsional saat spawn MachineGun; field kosong memakai default config. */
+export interface MachineGunSpawnParams
+{
+    maxHP?: number;
+    aimDurationMs?: number;
+    burstDurationMs?: number;
+    fireIntervalMs?: number;
+    bulletsPerWave?: number;
+    spreadAngleDeg?: number;
+    bulletSpeed?: number;
+    muzzleOffset?: number;
+}
 
 /**
  * Musuh Tipe 2 (Machine Gun) dengan gerak anchoring.
@@ -22,6 +36,14 @@ export class MachineGun extends Tier2Enemy
     private burstRemainingMs: number = 0;
     private fireRemainingMs: number = 0;
 
+    private activeAimDurationMs: number = MachineGunConfig.weapon.aimDurationMs;
+    private activeBurstDurationMs: number = MachineGunConfig.weapon.burstDurationMs;
+    private activeFireIntervalMs: number = MachineGunConfig.weapon.fireIntervalMs;
+    private activeBulletsPerWave: number = MachineGunConfig.weapon.bulletsPerWave;
+    private activeSpreadAngleDeg: number = MachineGunConfig.weapon.spreadAngleDeg;
+    private activeBulletSpeed: number = MachineGunConfig.weapon.bulletSpeed;
+    private activeMuzzleOffset: number = MachineGunConfig.weapon.muzzleOffset;
+
     /** Menyiapkan machine gun dan turret child-nya; aktif dimulai lewat spawn(). */
     constructor(
         scene: Phaser.Scene,
@@ -31,7 +53,8 @@ export class MachineGun extends Tier2Enemy
         turretAsset: AssetRef,
         bulletSpawner: IEnemyBulletSpawner,
         target: ITargetPosition,
-        nodeManager: AnchoringNodeManager
+        nodeManager: AnchoringNodeManager,
+        movementSettings?: AnchoringMovementRuntimeSettings
     )
     {
         super(scene, x, y, bodyAsset, turretAsset, {
@@ -39,16 +62,30 @@ export class MachineGun extends Tier2Enemy
             maxHp: MachineGunConfig.maxHp,
             moveSpeed: 0,
             bodyRadius: MachineGunConfig.bodyRadius
-        }, MachineGunConfig.tier, target, nodeManager, 'machineGun');
+        }, MachineGunConfig.tier, target, nodeManager, 'machineGun', movementSettings);
 
         this.bulletSpawner = bulletSpawner;
+    }
+
+    /** Memunculkan unit dengan override opsional. */
+    public spawnUnit(params?: MachineGunSpawnParams): void
+    {
+        const weapon = MachineGunConfig.weapon;
+        this.activeAimDurationMs = params?.aimDurationMs ?? weapon.aimDurationMs;
+        this.activeBurstDurationMs = params?.burstDurationMs ?? weapon.burstDurationMs;
+        this.activeFireIntervalMs = params?.fireIntervalMs ?? weapon.fireIntervalMs;
+        this.activeBulletsPerWave = params?.bulletsPerWave ?? weapon.bulletsPerWave;
+        this.activeSpreadAngleDeg = params?.spreadAngleDeg ?? weapon.spreadAngleDeg;
+        this.activeBulletSpeed = params?.bulletSpeed ?? weapon.bulletSpeed;
+        this.activeMuzzleOffset = params?.muzzleOffset ?? weapon.muzzleOffset;
+        this.spawn(params?.maxHP ?? MachineGunConfig.maxHp);
     }
 
     /** Memulai ulang siklus Aim dari awal. */
     protected resetAttackState(): void
     {
         this.isAiming = true;
-        this.aimRemainingMs = MachineGunConfig.weapon.aimDurationMs;
+        this.aimRemainingMs = this.activeAimDurationMs;
         this.burstRemainingMs = 0;
         this.fireRemainingMs = 0;
     }
@@ -76,7 +113,7 @@ export class MachineGun extends Tier2Enemy
         }
 
         this.isAiming = false;
-        this.burstRemainingMs = MachineGunConfig.weapon.burstDurationMs;
+        this.burstRemainingMs = this.activeBurstDurationMs;
         this.fireRemainingMs = 0;
     }
 
@@ -88,7 +125,7 @@ export class MachineGun extends Tier2Enemy
         if (this.burstRemainingMs <= 0)
         {
             this.isAiming = true;
-            this.aimRemainingMs = MachineGunConfig.weapon.aimDurationMs;
+            this.aimRemainingMs = this.activeAimDurationMs;
             return;
         }
 
@@ -99,7 +136,7 @@ export class MachineGun extends Tier2Enemy
             return;
         }
 
-        this.fireRemainingMs = MachineGunConfig.weapon.fireIntervalMs;
+        this.fireRemainingMs = this.activeFireIntervalMs;
         this.fireWave();
     }
 
@@ -111,11 +148,10 @@ export class MachineGun extends Tier2Enemy
             return;
         }
 
-        const weapon = MachineGunConfig.weapon;
-        const count = weapon.bulletsPerWave;
+        const count = this.activeBulletsPerWave;
         const baseAngle = Math.atan2(this.aimDirX, this.aimDirY);
         const stepRad = count > 1
-            ? (weapon.spreadAngleDeg * Math.PI / 180) / (count - 1)
+            ? (this.activeSpreadAngleDeg * Math.PI / 180) / (count - 1)
             : 0;
 
         for (let i = 0; i < count; i++)
@@ -125,10 +161,10 @@ export class MachineGun extends Tier2Enemy
             const directionY = Math.cos(angle);
 
             this.bulletSpawner.spawn(
-                this.x + directionX * weapon.muzzleOffset,
-                this.y + directionY * weapon.muzzleOffset,
-                directionX * weapon.bulletSpeed,
-                directionY * weapon.bulletSpeed
+                this.x + directionX * this.activeMuzzleOffset,
+                this.y + directionY * this.activeMuzzleOffset,
+                directionX * this.activeBulletSpeed,
+                directionY * this.activeBulletSpeed
             );
         }
     }

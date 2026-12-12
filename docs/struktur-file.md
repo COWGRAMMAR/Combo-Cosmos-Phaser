@@ -46,8 +46,7 @@ Combo-Cosmos-Phaser/
 │  │  └─ 8#-logic-4-6-placeholder-ui.md # catatan eksekusi: SaveApi, backup, popup placeholder, UI menu
 │  └─ enemy/
 │     ├─ Ide Enemy.md             # desain pola gerak & serangan enemy
-│     ├─ Placeholder Enemy.md     # spesifikasi visual placeholder
-│     └─ 10#-enemy-manager.md    # rencana EnemyManager (spawn API + override + wiring)
+│     └─ Placeholder Enemy.md     # spesifikasi visual placeholder
 ├─ docs/
 │  ├─ struktur-file.md            # dokumen ini
 │  ├─ bullet-system.md            # kontrak fondasi bullet untuk kerja paralel
@@ -167,6 +166,7 @@ Combo-Cosmos-Phaser/
       │  ├─ effects/
       │  │  └─ EnemyExplosionPool.ts # pool ledakan musuh: membesar + memudar, tanpa tween
       │  └─ enemy/
+      │     ├─ EnemyManager.ts    # facade spawn Grunt/Tier2, override per-spawn, config movement, hitung musuh aktif
       │     ├─ GruntPool.ts       # pool prewarm Grunt + group untuk overlap/laser/bom
       │     ├─ Tier2SpawnManager.ts # pool 8 unit/jenis Tier 2 + node bersama: spawn/reset/update/destroy
       │     ├─ GruntTestRunner.ts # skenario tes Grunt tanpa WaveManager
