@@ -46,7 +46,8 @@ Combo-Cosmos-Phaser/
 │  │  └─ 8#-logic-4-6-placeholder-ui.md # catatan eksekusi: SaveApi, backup, popup placeholder, UI menu
 │  └─ enemy/
 │     ├─ Ide Enemy.md             # desain pola gerak & serangan enemy
-│     └─ Placeholder Enemy.md     # spesifikasi visual placeholder
+│     ├─ Placeholder Enemy.md     # spesifikasi visual placeholder
+│     └─ 10#-enemy-manager.md    # rencana EnemyManager (spawn API + override + wiring)
 ├─ docs/
 │  ├─ struktur-file.md            # dokumen ini
 │  ├─ bullet-system.md            # kontrak fondasi bullet untuk kerja paralel
