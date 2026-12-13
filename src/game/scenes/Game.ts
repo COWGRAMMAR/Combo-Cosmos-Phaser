@@ -244,6 +244,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
     init(data?: GameSceneData): void
     {
         this.pendingContinue = data?.continueSnapshot;
+
+        // Hapus dari object data agar tidak dipakai ulang oleh start scene berikutnya.
+        if (data && 'continueSnapshot' in data)
+        {
+            delete data.continueSnapshot;
+        }
     }
 
     /** Merakit pemain, pool peluru, pool Grunt, efek, power-up, dan alat debug. */
@@ -1148,6 +1154,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.scoreDebug?.destroy();
         this.scoreDebug = undefined;
+
+        this.pendingContinue = undefined;
         this.powerUpDebug?.destroy();
         this.powerUpDebug = undefined;
         this.scoreSystem = undefined;
