@@ -1,0 +1,302 @@
+import { WaveConfig } from '../../config/WaveConfig';
+import { GRUNT_SPAWN_PRESETS } from '../../config/enemy/EnemySpawnPresets';
+import type { EnemyManager } from './EnemyManager';
+import type { EnemySpawnPackage } from './SpawnManager';
+import { SpawnManager } from './SpawnManager';
+
+/** State wave runtime. */
+export type WaveState = 'intermission' | 'active' | 'wave_clear';
+
+/**
+ * Mengatur progresi wave tak terhingga.
+ * Satu wave = intermission -> active (spawn) -> wave_clear.
+ */
+export class WaveManager
+{
+    private readonly enemyManager: EnemyManager;
+    private readonly gruntChannel: SpawnManager;
+    private readonly tier2Channel: SpawnManager;
+
+    private state: WaveState = 'intermission';
+    private wave: number = WaveConfig.startWave;
+    private timerMs: number = WaveConfig.intermissionMs;
+    private paused: boolean = false;
+    private tier2Started: boolean = false;
+
+    /** Membuat WaveManager dengan 2 channel spawn (Grunt dan Tier 2). */
+    constructor(enemyManager: EnemyManager)
+    {
+        this.enemyManager = enemyManager;
+        this.gruntChannel = new SpawnManager(enemyManager);
+        this.tier2Channel = new SpawnManager(enemyManager);
+    }
+
+    /** Memulai wave dari awal (atau nomor tertentu). */
+    public start(startWave: number = WaveConfig.startWave): void
+    {
+        this.stopChannels();
+        this.wave = Math.max(1, Math.floor(startWave));
+        this.state = 'intermission';
+        this.timerMs = WaveConfig.intermissionMs;
+        this.paused = false;
+        this.tier2Started = false;
+    }
+
+    /** Memajukan state wave. deltaMs dalam milidetik. */
+    public update(deltaMs: number): void
+    {
+        if (this.paused)
+        {
+            return;
+        }
+
+        const stepMs = deltaMs > 0 ? deltaMs : 0;
+
+        switch (this.state)
+        {
+            case 'intermission':
+                this.updateIntermission(stepMs);
+                break;
+            case 'active':
+                this.updateActive(stepMs);
+                break;
+            case 'wave_clear':
+                this.updateWaveClear(stepMs);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** Menghentikan wave dan kedua channel spawn. */
+    public stop(): void
+    {
+        this.stopChannels();
+        this.paused = false;
+    }
+
+    /** Reset ke kondisi awal (wave 1, intermission). */
+    public reset(): void
+    {
+        this.start(WaveConfig.startWave);
+    }
+
+    /** Membekukan progres wave. */
+    public pause(): void
+    {
+        this.paused = true;
+    }
+
+    /** Melanjutkan progres wave. */
+    public resume(): void
+    {
+        this.paused = false;
+    }
+
+    /** State wave saat ini. */
+    public getState(): WaveState
+    {
+        return this.state;
+    }
+
+    /** Nomor wave saat ini/yang akan dimulai. */
+    public getWave(): number
+    {
+        return this.wave;
+    }
+
+    /** Sisa countdown intermission (detik, dibulatkan ke atas). */
+    public getCountdownSec(): number
+    {
+        if (this.state !== 'intermission')
+        {
+            return 0;
+        }
+
+        return Math.max(0, Math.ceil(this.timerMs / 1000));
+    }
+
+    /** Apakah wave manager sedang dibekukan. */
+    public isPaused(): boolean
+    {
+        return this.paused;
+    }
+
+    private updateIntermission(deltaMs: number): void
+    {
+        this.timerMs -= deltaMs;
+
+        if (this.timerMs <= 0)
+        {
+            this.beginActiveWave();
+        }
+    }
+
+    private updateActive(deltaMs: number): void
+    {
+        this.gruntChannel.update(deltaMs);
+
+        if (this.tier2Started)
+        {
+            this.tier2Channel.update(deltaMs);
+        }
+
+        const spawnDone = this.gruntChannel.isFinished()
+            && (!this.tier2Started || this.tier2Channel.isFinished());
+        const arenaClear = this.enemyManager.getActiveEnemyCount() <= 0;
+
+        if (spawnDone && arenaClear)
+        {
+            this.state = 'wave_clear';
+            this.timerMs = WaveConfig.clearMs;
+        }
+    }
+
+    private updateWaveClear(deltaMs: number): void
+    {
+        this.timerMs -= deltaMs;
+
+        if (this.timerMs <= 0)
+        {
+            this.wave += 1;
+            this.state = 'intermission';
+            this.timerMs = WaveConfig.intermissionMs;
+            this.tier2Started = false;
+        }
+    }
+
+    private beginActiveWave(): void
+    {
+        this.state = 'active';
+        this.timerMs = 0;
+        this.tier2Started = false;
+
+        const durationSec = this.lerpByWave(this.wave, WaveConfig.durationSec.start, WaveConfig.durationSec.cap);
+        const gruntMin = this.lerpByWave(this.wave, WaveConfig.gruntIntervalSec.startMin, WaveConfig.gruntIntervalSec.capMin);
+        const gruntMax = this.lerpByWave(this.wave, WaveConfig.gruntIntervalSec.startMax, WaveConfig.gruntIntervalSec.capMax);
+
+        this.gruntChannel.startSession({
+            durationSec,
+            minIntervalSec: gruntMin,
+            maxIntervalSec: gruntMax,
+            packages: GRUNT_SPAWN_PRESETS as EnemySpawnPackage[]
+        });
+
+        if (this.wave >= WaveConfig.tier2StartWave)
+        {
+            const t2Min = this.lerpByTier2Wave(this.wave, WaveConfig.tier2IntervalSec.startMin, WaveConfig.tier2IntervalSec.capMin);
+            const t2Max = this.lerpByTier2Wave(this.wave, WaveConfig.tier2IntervalSec.startMax, WaveConfig.tier2IntervalSec.capMax);
+
+            this.tier2Channel.startSession({
+                durationSec,
+                minIntervalSec: t2Min,
+                maxIntervalSec: t2Max,
+                packages: this.buildTier2Packages(this.wave)
+            });
+            this.tier2Started = true;
+        }
+        else
+        {
+            this.tier2Channel.stopSession();
+        }
+    }
+
+    private buildTier2Packages(wave: number): EnemySpawnPackage[]
+    {
+        const t = this.getTier2Progress(wave);
+        const mg = WaveConfig.tier2Spread.machineGun;
+        const ss = WaveConfig.tier2Spread.sharpshooter;
+        const mc = WaveConfig.tier2Spread.missileCruiser;
+
+        return [
+            {
+                kind: 'machineGun',
+                weight: this.lerp(mg.start.spread1, mg.cap.spread1, t),
+                params: { bulletsPerWave: 1, burstDurationMs: 900 }
+            },
+            {
+                kind: 'machineGun',
+                weight: this.lerp(mg.start.spread3, mg.cap.spread3, t),
+                params: { bulletsPerWave: 3, burstDurationMs: 900 }
+            },
+            {
+                kind: 'machineGun',
+                weight: this.lerp(mg.start.spread5, mg.cap.spread5, t),
+                params: { bulletsPerWave: 5, burstDurationMs: 900 }
+            },
+            {
+                kind: 'sharpshooter',
+                weight: this.lerp(ss.start.spread1, ss.cap.spread1, t),
+                params: { bulletsPerVolley: 1 }
+            },
+            {
+                kind: 'sharpshooter',
+                weight: this.lerp(ss.start.spread3, ss.cap.spread3, t),
+                params: { bulletsPerVolley: 3 }
+            },
+            {
+                kind: 'missileCruiser',
+                weight: this.lerp(mc.start.spread1, mc.cap.spread1, t),
+                params: { missilesPerSalvo: 1, burstDurationMs: 250 }
+            },
+            {
+                kind: 'missileCruiser',
+                weight: this.lerp(mc.start.spread3, mc.cap.spread3, t),
+                params: { missilesPerSalvo: 3, burstDurationMs: 250 }
+            },
+            {
+                kind: 'missileCruiser',
+                weight: this.lerp(mc.start.spread5, mc.cap.spread5, t),
+                params: { missilesPerSalvo: 5, burstDurationMs: 250 }
+            }
+        ];
+    }
+
+    private lerpByWave(wave: number, start: number, cap: number): number
+    {
+        const t = this.getWaveProgress(wave);
+        return this.lerp(start, cap, t);
+    }
+
+    private lerpByTier2Wave(wave: number, start: number, cap: number): number
+    {
+        const t = this.getTier2Progress(wave);
+        return this.lerp(start, cap, t);
+    }
+
+    private getWaveProgress(wave: number): number
+    {
+        const capWave = WaveConfig.capWave;
+        if (capWave <= 1)
+        {
+            return 1;
+        }
+
+        const clampedWave = Math.max(1, Math.min(wave, capWave));
+        return (clampedWave - 1) / (capWave - 1);
+    }
+
+    private getTier2Progress(wave: number): number
+    {
+        const startWave = WaveConfig.tier2StartWave;
+        const capWave = WaveConfig.capWave;
+        if (capWave <= startWave)
+        {
+            return 1;
+        }
+
+        const clampedWave = Math.max(startWave, Math.min(wave, capWave));
+        return (clampedWave - startWave) / (capWave - startWave);
+    }
+
+    private lerp(start: number, end: number, t: number): number
+    {
+        return start + (end - start) * t;
+    }
+
+    private stopChannels(): void
+    {
+        this.gruntChannel.stopSession();
+        this.tier2Channel.stopSession();
+    }
+}

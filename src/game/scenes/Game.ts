@@ -33,7 +33,7 @@ import type { EnemyKilledPayload } from '../types/Combat';
 import type { PowerUpType } from '../types/PowerUpType';
 import { EnemyManager } from '../systems/enemy/EnemyManager';
 import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
-import { SpawnManager } from '../systems/enemy/SpawnManager';
+import { WaveManager } from '../systems/enemy/WaveManager';
 import type { GruntPool } from '../systems/enemy/GruntPool';
 import { EnemyExplosionPool } from '../systems/effects/EnemyExplosionPool';
 import { PowerUpSlotManager } from '../systems/power-ups/PowerUpSlotManager';
@@ -45,6 +45,7 @@ import { EffectType } from '../types/EffectType';
 import { InputAction } from '../types/InputAction';
 import { Team } from '../types/Team';
 import { DebugOverlay } from '../debug/DebugOverlay';
+import { TranslatedText } from '../ui/TranslatedText';
 import { computeFit } from '../utils/computeFit';
 import type { DebugStats, DebugOverlayState } from '../debug/DebugOverlay';
 import { ScoreDebug } from '../debug/ScoreDebug';
@@ -63,8 +64,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private enemies?: Phaser.GameObjects.Group;
     private enemyManager?: EnemyManager;
     private gruntTestRunner?: GruntTestRunner;
-    private gruntSpawnChannel?: SpawnManager;
-    private tier2SpawnChannel?: SpawnManager;
+    private waveManager?: WaveManager;
+    private waveLabelText?: TranslatedText;
+    private waveCountdownText?: Phaser.GameObjects.Text;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
@@ -278,8 +280,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
             AssetManager.resolve(AssetKeys.Enemy)
         );
 
-        this.gruntSpawnChannel = new SpawnManager(this.enemyManager);
-        this.tier2SpawnChannel = new SpawnManager(this.enemyManager);
+        this.waveManager = new WaveManager(this.enemyManager);
 
         const pooledGrunts = this.enemyManager.gruntGroup.getChildren();
 
@@ -376,6 +377,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
                 }
 
                 this.enemyBullets?.clearAll();
+                this.waveManager?.stop();
                 this.enemyManager?.resetTier2();
                 this.gruntTestRunner?.restart();
             },
@@ -430,7 +432,24 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.gameOverPending = false;
         this.lastEnemyContactFrame = -1;
 
-        this.startWave1Test();
+        this.waveLabelText = new TranslatedText(this, ScreenConfig.playArea.width / 2, 28, 'game.wave.label', { wave: 1 }, {
+            fontFamily: 'monospace',
+            fontSize: '28px',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 4
+        }).setOrigin(0.5, 0).setDepth(DepthConfig.worldUi).setVisible(false);
+
+        this.waveCountdownText = this.add.text(ScreenConfig.playArea.width / 2, 62, '', {
+            fontFamily: 'monospace',
+            fontSize: '40px',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 5
+        }).setOrigin(0.5, 0).setDepth(DepthConfig.worldUi).setVisible(false);
+
+        this.waveManager?.start();
+        this.syncWaveOverlay();
 
         this.events.once('shutdown', this.handleShutdown, this);
 
@@ -488,8 +507,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         // pola tetap mengikuti waktu nyata.
         this.gruntTestRunner?.update(delta);
         this.enemyManager?.update(delta);
-        this.gruntSpawnChannel?.update(delta);
-        this.tier2SpawnChannel?.update(delta);
+        this.waveManager?.update(delta);
+        this.syncWaveOverlay();
 
         if (this.inputManager?.isJustDown(InputAction.Pause))
         {
@@ -586,51 +605,48 @@ export class Game extends Phaser.Scene implements IHudGameSource
         return this.enemyManager;
     }
 
-    /** Getter channel spawn Grunt (1 sesi/wave). */
-    public getGruntSpawnChannel(): SpawnManager | undefined
+    /** Getter WaveManager untuk sistem/UI yang butuh status wave. */
+    public getWaveManager(): WaveManager | undefined
     {
-        return this.gruntSpawnChannel;
+        return this.waveManager;
     }
 
-    /** Getter channel spawn Tier 2 (1 sesi/wave). */
-    public getTier2SpawnChannel(): SpawnManager | undefined
+    /** Sinkronkan overlay info wave dengan state WaveManager. */
+    private syncWaveOverlay(): void
     {
-        return this.tier2SpawnChannel;
-    }
+        const manager = this.waveManager;
+        const label = this.waveLabelText;
+        const countdown = this.waveCountdownText;
 
-    /** Simulasi Wave 1 untuk uji manual (2 channel, durasi sama). */
-    private startWave1Test(): void
-    {
-        const durationSec = 60;
+        if (!manager || !label || !countdown)
+        {
+            return;
+        }
 
-        this.gruntSpawnChannel?.startSession({
-            durationSec,
-            minIntervalSec: 0.1,
-            maxIntervalSec: 5.0,
-            packages: [
-                { kind: 'grunt', weight: 4, params: { aimMode: 'down', moveSpeed: 90, formasi: 'single' } },
-                { kind: 'grunt', weight: 4, params: { aimMode: 'down', moveSpeed: 140, formasi: 'single' } },
-                { kind: 'grunt', weight: 4, params: { aimMode: 'down', moveSpeed: 220, formasi: 'single' } },
-                { kind: 'grunt', weight: 4, params: { aimMode: 'targeted', moveSpeed: 90, formasi: 'single' } },
-                { kind: 'grunt', weight: 4, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'single' } },
-                { kind: 'grunt', weight: 4, params: { aimMode: 'targeted', moveSpeed: 220, formasi: 'single' } },
-                { kind: 'grunt', weight: 1, params: { aimMode: 'down', moveSpeed: 140, formasi: 'wall', count: 3 } },
-                { kind: 'grunt', weight: 1, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'wall', count: 3 } },
-                { kind: 'grunt', weight: 1, params: { aimMode: 'down', moveSpeed: 140, formasi: 'stream', count: 3 } },
-                { kind: 'grunt', weight: 1, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'stream', count: 3 } }
-            ]
-        });
+        const state = manager.getState();
+        const wave = manager.getWave();
 
-        this.tier2SpawnChannel?.startSession({
-            durationSec,
-            minIntervalSec: 5.0,
-            maxIntervalSec: 10.0,
-            packages: [
-                { kind: 'machineGun', weight: 1, params: { bulletsPerWave: 1, burstDurationMs: 900 } },
-                { kind: 'sharpshooter', weight: 1, params: { bulletsPerVolley: 1 } },
-                { kind: 'missileCruiser', weight: 1, params: { missilesPerSalvo: 1, burstDurationMs: 250 } }
-            ]
-        });
+        if (state === 'intermission')
+        {
+            label.setKey('game.wave.label', { wave });
+            label.setVisible(true);
+            countdown.setText(String(manager.getCountdownSec()));
+            countdown.setVisible(true);
+            return;
+        }
+
+        if (state === 'wave_clear')
+        {
+            label.setKey('game.wave.clear');
+            label.setVisible(true);
+            countdown.setVisible(false);
+            return;
+        }
+
+        // active
+        label.setKey('game.wave.label', { wave });
+        label.setVisible(true);
+        countdown.setVisible(false);
     }
 
     /** Apakah tombol Buang (Discard) sedang ditahan; dibaca HUD untuk indikator visual. */
@@ -699,6 +715,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.player?.resetAccumulator();
         this.activeBuffManager?.pauseAll();
         this.spawnManager?.stop();
+        this.waveManager?.pause();
         this.nukeFeedback?.onPause();
     }
 
@@ -709,6 +726,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.player?.resetAccumulator();
         this.activeBuffManager?.resumeAll();
         this.spawnManager?.start();
+        this.waveManager?.resume();
         this.nukeFeedback?.onResume();
 
         // ESC bisa masih tertahan saat resume; reset agar tidak langsung memicu pause lagi.
@@ -743,11 +761,11 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.lastEnemyContactFrame = -1;
 
         this.player?.resetForPool(ScreenConfig.spawn.playerX, ScreenConfig.spawn.playerY);
-        this.gruntSpawnChannel?.stopSession();
-        this.tier2SpawnChannel?.stopSession();
+        this.waveManager?.stop();
         this.enemyManager?.reset();
         this.gruntTestRunner?.start();
-        this.startWave1Test();
+        this.waveManager?.start();
+        this.syncWaveOverlay();
     }
 
     /** Mengurangi satu nyawa, lalu memicu game over atau efek damage. */
@@ -765,6 +783,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         if (died)
         {
             this.gameOverPending = true;
+            this.waveManager?.stop();
 
             this.events.emit(GameEvents.PLAYER_DIED);
             this.events.emit(GameEvents.GAME_OVER);
@@ -985,10 +1004,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.nukeFeedback = undefined;
 
         this.gruntTestRunner = undefined;
-        this.gruntSpawnChannel?.stopSession();
-        this.tier2SpawnChannel?.stopSession();
-        this.gruntSpawnChannel = undefined;
-        this.tier2SpawnChannel = undefined;
+        this.waveManager?.stop();
+        this.waveManager = undefined;
+        this.waveLabelText?.destroy();
+        this.waveLabelText = undefined;
+        this.waveCountdownText?.destroy();
+        this.waveCountdownText = undefined;
         this.enemyManager?.destroy();
         this.enemyManager = undefined;
         this.enemies = undefined;

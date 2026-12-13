@@ -61,5 +61,7 @@
     "save.popup.import.current": "Current: {name} (best {score})",
     "save.import.invalid": "Backup file is not valid.",
     "save.import.failed": "Import failed. Storage write error.",
-    "save.button.cancel": "Cancel"
+    "save.button.cancel": "Cancel",
+    "game.wave.label": "Wave {wave}",
+    "game.wave.clear": "Wave Clear"
 }
