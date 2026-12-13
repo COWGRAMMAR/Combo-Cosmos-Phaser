@@ -1,5 +1,6 @@
 import { WaveConfig } from '../../config/WaveConfig';
 import { GRUNT_SPAWN_PRESETS } from '../../config/enemy/EnemySpawnPresets';
+import { GameEvents } from '../../config/GameEvents';
 import type { EnemyManager } from './EnemyManager';
 import type { EnemySpawnPackage } from './SpawnManager';
 import { SpawnManager } from './SpawnManager';
@@ -7,15 +8,28 @@ import { SpawnManager } from './SpawnManager';
 /** State wave runtime. */
 export type WaveState = 'intermission' | 'active' | 'wave_clear';
 
+/** Callback opsional untuk menghubungkan WaveManager ke sistem lain tanpa coupling balik. */
+export interface WaveManagerCallbacks
+{
+    /** Dipanggil saat wave aktif dimulai (setelah state masuk active). */
+    onWaveStart?: (wave: number) => void;
+    /** Dipanggil saat wave clear terdeteksi, sebelum nomor wave dinaikkan/emit event. */
+    onWaveClear?: (clearedWave: number, nextWave: number) => void;
+    /** Emitter event game (Phaser.Events.EventEmitter) untuk WAVE_CLEARED. */
+    events?: { emit: (event: string, ...args: unknown[]) => boolean };
+}
+
 /**
  * Mengatur progresi wave tak terhingga.
  * Satu wave = intermission -> active (spawn) -> wave_clear.
+ * Wave clear terjadi sekali saat spawn selesai dan tidak ada musuh aktif di arena.
  */
 export class WaveManager
 {
     private readonly enemyManager: EnemyManager;
     private readonly gruntChannel: SpawnManager;
     private readonly tier2Channel: SpawnManager;
+    private readonly callbacks: WaveManagerCallbacks;
 
     private state: WaveState = 'intermission';
     private wave: number = WaveConfig.startWave;
@@ -24,11 +38,12 @@ export class WaveManager
     private tier2Started: boolean = false;
 
     /** Membuat WaveManager dengan 2 channel spawn (Grunt dan Tier 2). */
-    constructor(enemyManager: EnemyManager)
+    constructor(enemyManager: EnemyManager, callbacks: WaveManagerCallbacks = {})
     {
         this.enemyManager = enemyManager;
         this.gruntChannel = new SpawnManager(enemyManager);
         this.tier2Channel = new SpawnManager(enemyManager);
+        this.callbacks = callbacks;
     }
 
     /** Memulai wave dari awal (atau nomor tertentu). */
@@ -40,6 +55,12 @@ export class WaveManager
         this.timerMs = WaveConfig.intermissionMs;
         this.paused = false;
         this.tier2Started = false;
+    }
+
+    /** Mulai langsung dari wave tertentu tanpa memutar wave sebelumnya (untuk Continue). */
+    public startAt(wave: number): void
+    {
+        this.start(wave);
     }
 
     /** Memajukan state wave. deltaMs dalam milidetik. */
@@ -72,7 +93,7 @@ export class WaveManager
     public stop(): void
     {
         this.stopChannels();
-        this.paused = false;
+        this.paused = true;
     }
 
     /** Reset ke kondisi awal (wave 1, intermission). */
@@ -101,6 +122,12 @@ export class WaveManager
 
     /** Nomor wave saat ini/yang akan dimulai. */
     public getWave(): number
+    {
+        return this.wave;
+    }
+
+    /** Alias nomor wave saat ini (1-based). */
+    public getCurrentWave(): number
     {
         return this.wave;
     }
@@ -147,8 +174,19 @@ export class WaveManager
 
         if (spawnDone && arenaClear)
         {
+            // Wave clear: bonus/aksi clear dulu, lalu naikkan wave, baru emit event.
+            // Musuh/peluru sisa: spawn channel sudah berhenti saat durasi habis; clear
+            // baru terjadi setelah arena kosong, jadi tidak ada musuh aktif tersisa.
+            const clearedWave = this.wave;
+            const nextWave = clearedWave + 1;
+
+            this.callbacks.onWaveClear?.(clearedWave, nextWave);
+            this.wave = nextWave;
             this.state = 'wave_clear';
             this.timerMs = WaveConfig.clearMs;
+            this.tier2Started = false;
+            this.stopChannels();
+            this.callbacks.events?.emit(GameEvents.WAVE_CLEARED, { clearedWave, nextWave });
         }
     }
 
@@ -158,7 +196,6 @@ export class WaveManager
 
         if (this.timerMs <= 0)
         {
-            this.wave += 1;
             this.state = 'intermission';
             this.timerMs = WaveConfig.intermissionMs;
             this.tier2Started = false;
@@ -170,6 +207,7 @@ export class WaveManager
         this.state = 'active';
         this.timerMs = 0;
         this.tier2Started = false;
+        this.callbacks.onWaveStart?.(this.wave);
 
         const durationSec = this.lerpByWave(this.wave, WaveConfig.durationSec.start, WaveConfig.durationSec.cap);
         const gruntMin = this.lerpByWave(this.wave, WaveConfig.gruntIntervalSec.startMin, WaveConfig.gruntIntervalSec.capMin);

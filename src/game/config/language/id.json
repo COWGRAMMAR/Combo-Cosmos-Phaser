@@ -40,6 +40,7 @@
     "pause.button.settings": "Pengaturan",
     "pause.button.main_menu": "Menu Utama",
     "pause.confirm.title": "Kembali ke Menu Utama?",
+    "pause.confirm.has_run": "Checkpoint tersimpan. Kamu bisa lanjut dari wave terakhir yang sudah clear.",
     "pause.confirm.no_run": "Seluruh progres run ini akan hilang dan tidak bisa dilanjutkan.",
     "pause.confirm.cancel": "Batal",
     "pause.confirm.exit": "Keluar",

@@ -185,7 +185,7 @@ Sifat penting:
 | Aksi | Pemanggilan | Efek |
 |---|---|---|
 | Klik Start | `saveApi.hasValidRun()` | `true` → popup run; `false` → langsung `Game` |
-| Pilih Lanjut | `saveApi.continueRun()` lalu `scene.start('Game')` | snapshot dibaca lalu `cosmos:run` dihapus; hasil snapshot belum dipakai (lihat §9) |
+| Pilih Lanjut | `saveApi.continueRun()` lalu `scene.start('Game', { continueSnapshot })` | snapshot dibaca lalu `cosmos:run` dihapus; Game restore wave/score/lives/inventory dari snapshot |
 | Pilih Run Baru | `saveApi.startNewRun()` | `cosmos:run` dihapus, `Game` mulai dari awal |
 | Masuk scene | `saveApi.consumeStorageWarning()` | baris `save.warning.storage` tampil sekali per sesi |
 | Tombol Backup | membuka popup Backup (Export/Import) | popup saja; belum ada aksi save di tombol ini |
@@ -215,7 +215,7 @@ Urutan wajib:
 - Batal atau ESC menutup popup dan menampilkan kembali menu pause; game tetap paused.
 - Keluar menutup popup lalu emit `GameEvents.EXIT_TO_MAIN_MENU`; `Game.handleExitToMainMenu` yang menjalankan `scene.start('MainMenu')`; shutdown `Game` menghentikan `Hud` dan `Pause`.
 - Exit dari Pause **tidak** meng-commit high score dan tidak menyentuh `cosmos:run`. High score hanya dikomit di `GameOver` (§6.3). Ini keputusan produk yang disengaja, bukan kekurangan.
-- Key `pause.confirm.has_run` dihapus sampai Tahap 3b (checkpoint wave) ada karena `RunService.saveRun()` belum dipanggil di mana pun; body konfirmasi selalu `pause.confirm.no_run`. Key dikembalikan saat checkpoint tersedia.
+- Body konfirmasi: `pause.confirm.has_run` saat `saveApi.hasValidRun()` true, selain itu `pause.confirm.no_run`.
 
 ### 6.6 Import Sukses vs Gagal (src/game/services/backup/BackupService.ts)
 

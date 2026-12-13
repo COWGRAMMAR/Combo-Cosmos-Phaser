@@ -96,11 +96,11 @@ Semua teks di bawah ini persis seperti isi `en.json` / `id.json`.
 | EN | Continue saved run? |
 | ID | Lanjutkan run tersimpan? |
 | Tombol 1 | `save.button.continue` — EN `Continue`, ID `Lanjut` |
-| Aksi 1 | `saveApi.continueRun()` lalu `scene.start('Game')` (snapshot dihapus, restore belum ada) |
+| Aksi 1 | `saveApi.continueRun()` lalu `scene.start('Game', { continueSnapshot })`; bila snapshot null fallback ke run baru |
 | Tombol 2 | `save.button.new_run` — EN `New Run`, ID `Run Baru` |
 | Aksi 2 | `saveApi.startNewRun()` lalu `scene.start('Game')` |
 | Sifat | memblokir alur sampai salah satu tombol dipilih |
-| Catatan | Tanpa run valid, Start langsung masuk `Game` (tanpa popup) |
+| Catatan | Tanpa run valid, Start langsung masuk `Game` (tanpa popup). Restore continue memakai snapshot (`wave` berikutnya, score, lives, inventory slot) |
 
 ### 3.4 Warning storage — `save.warning.storage`
 

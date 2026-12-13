@@ -47,9 +47,20 @@ import { Team } from '../types/Team';
 import { DebugOverlay } from '../debug/DebugOverlay';
 import { TranslatedText } from '../ui/TranslatedText';
 import { computeFit } from '../utils/computeFit';
+
+import { saveApi } from '../services/SaveApi';
+import { RUN_VERSION } from '../services/run/RunTypes';
+import type { RunSnapshot, RunInventory } from '../services/run/RunTypes';
 import type { DebugStats, DebugOverlayState } from '../debug/DebugOverlay';
 import { ScoreDebug } from '../debug/ScoreDebug';
 import { PowerUpDebugPanel } from '../debug/PowerUpDebugPanel';
+
+/** Data opsional saat scene Game dimulai. */
+interface GameSceneData
+{
+    /** Snapshot run untuk mode Lanjut. */
+    continueSnapshot?: RunSnapshot;
+}
 
 /**
  * Scene utama permainan.
@@ -89,6 +100,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
     /** Frame terakhir saat tabrakan badan sudah memberi konsekuensi. */
     private lastEnemyContactFrame: number = -1;
     private _accumulatorMs: number = 0;
+    /** Snapshot continue yang menunggu diterapkan saat create. */
+    private pendingContinue?: RunSnapshot;
 
     // Objek statistik dipakai ulang tiap frame agar tidak ada alokasi di update().
     private readonly stats: DebugStats = {
@@ -227,6 +240,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
         super('Game');
     }
 
+    /** Menerima data continue run (jika ada). */
+    init(data?: GameSceneData): void
+    {
+        this.pendingContinue = data?.continueSnapshot;
+    }
+
     /** Merakit pemain, pool peluru, pool Grunt, efek, power-up, dan alat debug. */
     create (): void
     {
@@ -280,7 +299,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
             AssetManager.resolve(AssetKeys.Enemy)
         );
 
-        this.waveManager = new WaveManager(this.enemyManager);
+        // WaveManager dibuat setelah scoreSystem; callback dipasang via closure aman.
 
         const pooledGrunts = this.enemyManager.gruntGroup.getChildren();
 
@@ -361,6 +380,13 @@ export class Game extends Phaser.Scene implements IHudGameSource
         // Sistem skor harus ada sebelum ScoreDebug dibuat (debug membaca state di konstruktor).
         const scoreSystem = new ScoreSystem();
         this.scoreSystem = scoreSystem;
+
+        this.waveManager = new WaveManager(this.enemyManager!, {
+            onWaveStart: () => this.scoreSystem?.onWaveStart(),
+            events: this.events
+        });
+        this.events.off(GameEvents.WAVE_CLEARED, this.handleWaveCleared, this);
+        this.events.on(GameEvents.WAVE_CLEARED, this.handleWaveCleared, this);
 
         this.overlay = new DebugOverlay();
         this.applyCameraLayout();
@@ -448,7 +474,17 @@ export class Game extends Phaser.Scene implements IHudGameSource
             strokeThickness: 5
         }).setOrigin(0.5, 0).setDepth(DepthConfig.worldUi).setVisible(false);
 
-        this.waveManager?.start();
+        const continueSnapshot = this.pendingContinue;
+        this.pendingContinue = undefined;
+
+        if (continueSnapshot)
+        {
+            this.applyContinueSnapshot(continueSnapshot);
+        }
+        else
+        {
+            this.waveManager?.start();
+        }
         this.syncWaveOverlay();
 
         this.events.once('shutdown', this.handleShutdown, this);
@@ -505,9 +541,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         // Spawn formasi Grunt memakai delta frame, bukan fixed-step, agar jeda
         // pola tetap mengikuti waktu nyata.
-        this.gruntTestRunner?.update(delta);
-        this.enemyManager?.update(delta);
-        this.waveManager?.update(delta);
+        if (!this.gameOverPending)
+        {
+            this.gruntTestRunner?.update(delta);
+            this.enemyManager?.update(delta);
+            this.waveManager?.update(delta);
+        }
         this.syncWaveOverlay();
 
         if (this.inputManager?.isJustDown(InputAction.Pause))
@@ -784,6 +823,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         {
             this.gameOverPending = true;
             this.waveManager?.stop();
+            this.spawnManager?.stop();
 
             this.events.emit(GameEvents.PLAYER_DIED);
             this.events.emit(GameEvents.GAME_OVER);
@@ -859,6 +899,76 @@ export class Game extends Phaser.Scene implements IHudGameSource
     {
         this.scene.start('MainMenu');
     };
+
+    /** Menyimpan checkpoint run saat wave clear (wave berikutnya). */
+    private handleWaveCleared = (payload: { clearedWave: number; nextWave: number }): void =>
+    {
+        if (!this.player || this.gameOverPending)
+        {
+            return;
+        }
+
+        const snapshot: RunSnapshot = {
+            version: RUN_VERSION,
+            wave: payload.nextWave,
+            score: this.scoreSystem?.score ?? 0,
+            lives: this.player.lives,
+            inventory: this.buildRunInventory()
+        };
+
+        saveApi.saveRun(snapshot);
+    };
+
+    /** Menerapkan snapshot continue ke state run aktif. */
+    private applyContinueSnapshot(snapshot: RunSnapshot): void
+    {
+        this.scoreSystem?.restoreScore(snapshot.score);
+        this.player?.restoreLives(snapshot.lives);
+        this.slotManager?.restore(snapshot.inventory, this.powerUps?.getBuffRegistry() ?? new Map());
+
+        // Mulai langsung di wave tersimpan (wave berikutnya dari checkpoint).
+        this.waveManager?.startAt(snapshot.wave);
+    }
+
+    /** Memetakan isi slot inventory ke format snapshot run. */
+    private buildRunInventory(): RunInventory
+    {
+        const slotManager = this.slotManager;
+
+        if (!slotManager)
+        {
+            return [null, null, null];
+        }
+
+        const inventory: RunInventory = [];
+
+        for (let i = 0; i < slotManager.getSlotCount(); i++)
+        {
+            const type = slotManager.getSlotType(i);
+            const count = slotManager.getSlotCountAt(i);
+
+            if (!type || count <= 0)
+            {
+                inventory.push(null);
+                continue;
+            }
+
+            if (
+                type === PowerUpBuffType.AtkSpeed
+                || type === PowerUpBuffType.Shield
+                || type === PowerUpBuffType.Laser
+                || type === PowerUpBuffType.Nuke
+            )
+            {
+                inventory.push({ id: type, stack: count });
+                continue;
+            }
+
+            inventory.push(null);
+        }
+
+        return inventory;
+    }
 
     /** Menerapkan efek samping saat sebuah efek durasi mulai. */
     private handleEffectStart (type: EffectType): void
@@ -1031,6 +1141,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.events.off(GameEvents.GRAZE, this.handleGraze, this);
         this.events.off(GameEvents.POWER_UP_COLLECTED, this.handleScoreItemPickup, this);
         this.events.off(GameEvents.POWER_UP_USED, this.handleScoreBuffActivate, this);
+        this.events.off(GameEvents.WAVE_CLEARED, this.handleWaveCleared, this);
         this.game.events.off(GameEvents.EXIT_TO_MAIN_MENU, this.handleExitToMainMenu, this);
         this.events.off(Phaser.Core.Events.PAUSE, this.handleScenePause, this);
         this.events.off(Phaser.Core.Events.RESUME, this.handleSceneResume, this);
