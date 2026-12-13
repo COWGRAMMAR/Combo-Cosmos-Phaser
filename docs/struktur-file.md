@@ -167,6 +167,7 @@ Combo-Cosmos-Phaser/
       │  │  └─ EnemyExplosionPool.ts # pool ledakan musuh: membesar + memudar, tanpa tween
       │  └─ enemy/
       │     ├─ EnemyManager.ts    # facade spawn Grunt/Tier2, override per-spawn, config movement, hitung musuh aktif
+      │     ├─ SpawnManager.ts    # simulator 1 sesi spawn (1 channel), interval acak, paket enemy berbobot
       │     ├─ GruntPool.ts       # pool prewarm Grunt + group untuk overlap/laser/bom
       │     ├─ Tier2SpawnManager.ts # pool 8 unit/jenis Tier 2 + node bersama: spawn/reset/update/destroy
       │     ├─ GruntTestRunner.ts # skenario tes Grunt tanpa WaveManager

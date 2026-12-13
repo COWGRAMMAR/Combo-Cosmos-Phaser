@@ -6,6 +6,10 @@ import type { GruntSpawnOverrides } from '../../entities/enemy/Grunt';
 import type { MachineGunSpawnParams } from '../../entities/enemy/MachineGun';
 import type { MissileCruiserSpawnParams } from '../../entities/enemy/MissileCruiser';
 import type { SharpshooterSpawnParams } from '../../entities/enemy/Sharpshooter';
+
+export type { MachineGunSpawnParams } from '../../entities/enemy/MachineGun';
+export type { MissileCruiserSpawnParams } from '../../entities/enemy/MissileCruiser';
+export type { SharpshooterSpawnParams } from '../../entities/enemy/Sharpshooter';
 import type { AssetRef } from '../../types/AssetRef';
 import type { IEnemyBulletSpawner } from '../../types/IEnemyBulletSpawner';
 import type { IHomingMissileSpawner } from '../../types/IHomingMissileSpawner';
