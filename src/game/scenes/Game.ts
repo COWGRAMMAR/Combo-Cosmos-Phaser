@@ -143,7 +143,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
             return;
         }
 
-        bullet.deactivate();
+        this.weapon?.releaseBullet(bullet);
         enemy.takeDamage(bullet.damage, 'bullet');
     };
 
