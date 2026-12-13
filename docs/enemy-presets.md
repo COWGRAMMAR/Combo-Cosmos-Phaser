@@ -19,17 +19,17 @@ Referensi implementasi saat ini:
 |---|---|---|
 | Aim Grunt (`down`/`targeted`) | Tetap | 50/50 |
 | Speed Grunt (90/140/220) | Tetap | Rata |
-| Formasi Grunt (`single`/`wall`/`stream`) | Tetap | 50/25/25 |
+| Formasi Grunt (`single`/`wall`/`stream`) | Tetap | 75/12.5/12.5 |
 | Count formasi `wall`/`stream` (3/5) | Tetap | Count 3 lebih besar dari count 5 |
 | Jenis Tier 2 | Tetap | `machineGun`/`sharpshooter`/`missileCruiser` rata |
-| Lama fase | Adaptif | Naik per wave, cap 120 detik |
+| Lama fase | Adaptif | Naik per wave, cap 90 detik |
 | Interval spawn Grunt | Adaptif | Makin sulit = interval makin kecil, cap range maks ~1 detik |
 | Interval spawn Tier 2 | Adaptif | Makin sulit = interval makin kecil, cap range maks ~3 detik |
 | Spread tembakan Tier 2 (1/3/5) | Adaptif | Awal dominan 1, wave lanjut 3/5 naik |
 
 ## Batas Atas (Cap Kesulitan)
 
-- Lama fase maksimal: `120` detik.
+- Lama fase maksimal: `90` detik.
 - Grunt interval: nilai maksimum rentang interval = `~1.0` detik (contoh fase tersulit: `0.1 - 1.0`).
 - Tier 2 interval: nilai maksimum rentang interval = `~3.0` detik (contoh fase tersulit: `1.0 - 3.0`).
 - Floor probabilitas spread saat tersulit:
@@ -49,34 +49,34 @@ Referensi implementasi saat ini:
 
 ### Distribusi bobot
 
-- `single` = 50%
-- `wall` = 25% (count 3 lebih besar dari count 5)
-- `stream` = 25% (count 3 lebih besar dari count 5)
+- `single` = 75%
+- `wall` = 12.5% (count 3 lebih besar dari count 5)
+- `stream` = 12.5% (count 3 lebih besar dari count 5)
 
 Rasio count dalam `wall`/`stream`: `count 3 : count 5 = 2 : 1` (66.7% / 33.3%).
 
 Total 30 kombinasi (5 varian formasi-count × 2 aim × 3 speed). Bobot paket:
-- `single`: bobot `6` per kombinasi (6 kombinasi = 36)
+- `single`: bobot `18` per kombinasi (6 kombinasi = 108)
 - `wall-3`: bobot `2` per kombinasi (6 kombinasi = 12)
 - `wall-5`: bobot `1` per kombinasi (6 kombinasi = 6)
 - `stream-3`: bobot `2` per kombinasi (6 kombinasi = 12)
 - `stream-5`: bobot `1` per kombinasi (6 kombinasi = 6)
 
-Total bobot = 72. Hasil: single 50%, wall 25% (3: 16.67%, 5: 8.33%), stream 25% (3: 16.67%, 5: 8.33%).
+Total bobot = 144. Hasil: single 75%, wall 12.5% (3: 8.33%, 5: 4.17%), stream 12.5% (3: 8.33%, 5: 4.17%).
 
 ### Daftar paket (bentuk SpawnManager)
 
 ```ts
 export const GRUNT_SPAWN_PRESETS = [
-  // single (50%)
-  { kind: 'grunt', weight: 6, params: { aimMode: 'down',     moveSpeed: 90,  formasi: 'single' } },
-  { kind: 'grunt', weight: 6, params: { aimMode: 'down',     moveSpeed: 140, formasi: 'single' } },
-  { kind: 'grunt', weight: 6, params: { aimMode: 'down',     moveSpeed: 220, formasi: 'single' } },
-  { kind: 'grunt', weight: 6, params: { aimMode: 'targeted', moveSpeed: 90,  formasi: 'single' } },
-  { kind: 'grunt', weight: 6, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'single' } },
-  { kind: 'grunt', weight: 6, params: { aimMode: 'targeted', moveSpeed: 220, formasi: 'single' } },
+  // single (75%)
+  { kind: 'grunt', weight: 18, params: { aimMode: 'down',     moveSpeed: 90,  formasi: 'single' } },
+  { kind: 'grunt', weight: 18, params: { aimMode: 'down',     moveSpeed: 140, formasi: 'single' } },
+  { kind: 'grunt', weight: 18, params: { aimMode: 'down',     moveSpeed: 220, formasi: 'single' } },
+  { kind: 'grunt', weight: 18, params: { aimMode: 'targeted', moveSpeed: 90,  formasi: 'single' } },
+  { kind: 'grunt', weight: 18, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'single' } },
+  { kind: 'grunt', weight: 18, params: { aimMode: 'targeted', moveSpeed: 220, formasi: 'single' } },
 
-  // wall count 3 (16.67%)
+  // wall count 3 (8.33%)
   { kind: 'grunt', weight: 2, params: { aimMode: 'down',     moveSpeed: 90,  formasi: 'wall', count: 3 } },
   { kind: 'grunt', weight: 2, params: { aimMode: 'down',     moveSpeed: 140, formasi: 'wall', count: 3 } },
   { kind: 'grunt', weight: 2, params: { aimMode: 'down',     moveSpeed: 220, formasi: 'wall', count: 3 } },
@@ -84,7 +84,7 @@ export const GRUNT_SPAWN_PRESETS = [
   { kind: 'grunt', weight: 2, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'wall', count: 3 } },
   { kind: 'grunt', weight: 2, params: { aimMode: 'targeted', moveSpeed: 220, formasi: 'wall', count: 3 } },
 
-  // wall count 5 (8.33%)
+  // wall count 5 (4.17%)
   { kind: 'grunt', weight: 1, params: { aimMode: 'down',     moveSpeed: 90,  formasi: 'wall', count: 5 } },
   { kind: 'grunt', weight: 1, params: { aimMode: 'down',     moveSpeed: 140, formasi: 'wall', count: 5 } },
   { kind: 'grunt', weight: 1, params: { aimMode: 'down',     moveSpeed: 220, formasi: 'wall', count: 5 } },
@@ -92,7 +92,7 @@ export const GRUNT_SPAWN_PRESETS = [
   { kind: 'grunt', weight: 1, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'wall', count: 5 } },
   { kind: 'grunt', weight: 1, params: { aimMode: 'targeted', moveSpeed: 220, formasi: 'wall', count: 5 } },
 
-  // stream count 3 (16.67%)
+  // stream count 3 (8.33%)
   { kind: 'grunt', weight: 2, params: { aimMode: 'down',     moveSpeed: 90,  formasi: 'stream', count: 3 } },
   { kind: 'grunt', weight: 2, params: { aimMode: 'down',     moveSpeed: 140, formasi: 'stream', count: 3 } },
   { kind: 'grunt', weight: 2, params: { aimMode: 'down',     moveSpeed: 220, formasi: 'stream', count: 3 } },
@@ -100,7 +100,7 @@ export const GRUNT_SPAWN_PRESETS = [
   { kind: 'grunt', weight: 2, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'stream', count: 3 } },
   { kind: 'grunt', weight: 2, params: { aimMode: 'targeted', moveSpeed: 220, formasi: 'stream', count: 3 } },
 
-  // stream count 5 (8.33%)
+  // stream count 5 (4.17%)
   { kind: 'grunt', weight: 1, params: { aimMode: 'down',     moveSpeed: 90,  formasi: 'stream', count: 5 } },
   { kind: 'grunt', weight: 1, params: { aimMode: 'down',     moveSpeed: 140, formasi: 'stream', count: 5 } },
   { kind: 'grunt', weight: 1, params: { aimMode: 'down',     moveSpeed: 220, formasi: 'stream', count: 5 } },
@@ -179,46 +179,46 @@ export const TIER2_SPAWN_PRESETS_HARDEST = [
 ## Progresi Per Wave (contoh linear, cap wave 30)
 
 Aturan:
-- Wave 1-4: Tier 2 belum muncul.
-- Wave 5: Tier 2 mulai muncul.
+- Wave 1-2: Tier 2 belum muncul.
+- Wave 3: Tier 2 mulai muncul.
 - Wave 30: mencapai cap (nilai tersulit). Wave 31+ memakai nilai cap yang sama.
-- Interpolasi linear dari wave 5 ke wave 30 untuk spread Tier 2, dan dari wave 1 ke wave 30 untuk durasi/interval Grunt.
+- Interpolasi linear dari wave 3 ke wave 30 untuk spread Tier 2, dan dari wave 1 ke wave 30 untuk durasi/interval Grunt.
 
 ### Durasi fase dan interval spawn
 
 | Wave | Durasi (s) | Grunt interval (min-max s) | Tier 2 interval (min-max s) |
 |---:|---:|---:|---:|
-| 1 | 45 | 0.50 - 4.00 | - |
-| 2 | 48 | 0.49 - 3.90 | - |
-| 3 | 50 | 0.47 - 3.79 | - |
-| 4 | 53 | 0.46 - 3.69 | - |
-| 5 | 55 | 0.44 - 3.59 | 5.0 - 10.0 |
-| 6 | 58 | 0.43 - 3.48 | 4.8 - 9.7 |
-| 7 | 61 | 0.42 - 3.38 | 4.7 - 9.4 |
-| 8 | 63 | 0.40 - 3.28 | 4.5 - 9.2 |
-| 9 | 66 | 0.39 - 3.17 | 4.4 - 8.9 |
-| 10 | 68 | 0.38 - 3.07 | 4.2 - 8.6 |
-| 11 | 71 | 0.36 - 2.97 | 4.0 - 8.3 |
-| 12 | 73 | 0.35 - 2.86 | 3.9 - 8.0 |
-| 13 | 76 | 0.33 - 2.76 | 3.7 - 7.8 |
-| 14 | 79 | 0.32 - 2.66 | 3.6 - 7.5 |
-| 15 | 81 | 0.31 - 2.55 | 3.4 - 7.2 |
-| 16 | 84 | 0.29 - 2.45 | 3.2 - 6.9 |
-| 17 | 86 | 0.28 - 2.34 | 3.1 - 6.6 |
-| 18 | 89 | 0.27 - 2.24 | 2.9 - 6.4 |
-| 19 | 92 | 0.25 - 2.14 | 2.8 - 6.1 |
-| 20 | 94 | 0.24 - 2.03 | 2.6 - 5.8 |
-| 21 | 97 | 0.22 - 1.93 | 2.4 - 5.5 |
-| 22 | 99 | 0.21 - 1.83 | 2.3 - 5.2 |
-| 23 | 102 | 0.20 - 1.72 | 2.1 - 5.0 |
-| 24 | 104 | 0.18 - 1.62 | 2.0 - 4.7 |
-| 25 | 107 | 0.17 - 1.52 | 1.8 - 4.4 |
-| 26 | 110 | 0.16 - 1.41 | 1.6 - 4.1 |
-| 27 | 112 | 0.14 - 1.31 | 1.5 - 3.8 |
-| 28 | 115 | 0.13 - 1.21 | 1.3 - 3.6 |
-| 29 | 117 | 0.11 - 1.10 | 1.2 - 3.3 |
-| 30 | 120 | 0.10 - 1.00 | 1.0 - 3.0 |
-| 31+ | 120 | 0.10 - 1.00 | 1.0 - 3.0 |
+| 1 | 30 | 0.50 - 4.00 | - |
+| 2 | 32 | 0.49 - 3.90 | - |
+| 3 | 34 | 0.47 - 3.79 | 5.0 - 10.0 |
+| 4 | 36 | 0.46 - 3.69 | 4.9 - 9.7 |
+| 5 | 38 | 0.44 - 3.59 | 4.7 - 9.5 |
+| 6 | 40 | 0.43 - 3.48 | 4.6 - 9.2 |
+| 7 | 42 | 0.42 - 3.38 | 4.4 - 9.0 |
+| 8 | 44 | 0.40 - 3.28 | 4.3 - 8.7 |
+| 9 | 47 | 0.39 - 3.17 | 4.1 - 8.4 |
+| 10 | 49 | 0.38 - 3.07 | 4.0 - 8.2 |
+| 11 | 51 | 0.36 - 2.97 | 3.8 - 7.9 |
+| 12 | 53 | 0.35 - 2.86 | 3.7 - 7.7 |
+| 13 | 55 | 0.33 - 2.76 | 3.5 - 7.4 |
+| 14 | 57 | 0.32 - 2.66 | 3.4 - 7.1 |
+| 15 | 59 | 0.31 - 2.55 | 3.2 - 6.9 |
+| 16 | 61 | 0.29 - 2.45 | 3.1 - 6.6 |
+| 17 | 63 | 0.28 - 2.34 | 2.9 - 6.4 |
+| 18 | 65 | 0.27 - 2.24 | 2.8 - 6.1 |
+| 19 | 67 | 0.25 - 2.14 | 2.6 - 5.9 |
+| 20 | 69 | 0.24 - 2.03 | 2.5 - 5.6 |
+| 21 | 71 | 0.22 - 1.93 | 2.3 - 5.3 |
+| 22 | 73 | 0.21 - 1.83 | 2.2 - 5.1 |
+| 23 | 76 | 0.20 - 1.72 | 2.0 - 4.8 |
+| 24 | 78 | 0.18 - 1.62 | 1.9 - 4.6 |
+| 25 | 80 | 0.17 - 1.52 | 1.7 - 4.3 |
+| 26 | 82 | 0.16 - 1.41 | 1.6 - 4.0 |
+| 27 | 84 | 0.14 - 1.31 | 1.4 - 3.8 |
+| 28 | 86 | 0.13 - 1.21 | 1.3 - 3.5 |
+| 29 | 88 | 0.11 - 1.10 | 1.1 - 3.3 |
+| 30 | 90 | 0.10 - 1.00 | 1.0 - 3.0 |
+| 31+ | 90 | 0.10 - 1.00 | 1.0 - 3.0 |
 
 ### Probabilitas spread Tier 2
 
@@ -226,32 +226,32 @@ Aturan:
 |---:|---:|---:|---:|---:|---:|
 | 1 | - | - | - | - | - |
 | 2 | - | - | - | - | - |
-| 3 | - | - | - | - | - |
-| 4 | - | - | - | - | - |
-| 5 | 80% | 15% | 5% | 85% | 15% |
-| 6 | 77% | 16% | 7% | 82% | 18% |
-| 7 | 74% | 17% | 9% | 79% | 21% |
-| 8 | 72% | 18% | 10% | 76% | 24% |
-| 9 | 69% | 19% | 12% | 73% | 27% |
-| 10 | 66% | 20% | 14% | 70% | 30% |
-| 11 | 63% | 21% | 16% | 67% | 33% |
-| 12 | 60% | 22% | 18% | 64% | 36% |
-| 13 | 58% | 23% | 19% | 61% | 39% |
-| 14 | 55% | 24% | 21% | 58% | 42% |
-| 15 | 52% | 25% | 23% | 55% | 45% |
-| 16 | 49% | 26% | 25% | 52% | 48% |
-| 17 | 46% | 27% | 27% | 49% | 51% |
-| 18 | 44% | 28% | 28% | 46% | 54% |
-| 19 | 41% | 29% | 30% | 43% | 57% |
-| 20 | 38% | 30% | 32% | 40% | 60% |
-| 21 | 35% | 31% | 34% | 37% | 63% |
-| 22 | 32% | 32% | 36% | 34% | 66% |
-| 23 | 30% | 33% | 37% | 31% | 69% |
-| 24 | 27% | 34% | 39% | 28% | 72% |
-| 25 | 24% | 35% | 41% | 25% | 75% |
-| 26 | 21% | 36% | 43% | 22% | 78% |
-| 27 | 18% | 37% | 45% | 19% | 81% |
-| 28 | 16% | 38% | 46% | 16% | 84% |
+| 3 | 80% | 15% | 5% | 85% | 15% |
+| 4 | 77% | 16% | 7% | 82% | 18% |
+| 5 | 75% | 17% | 8% | 79% | 21% |
+| 6 | 72% | 18% | 10% | 77% | 23% |
+| 7 | 70% | 18% | 12% | 74% | 26% |
+| 8 | 67% | 20% | 13% | 71% | 29% |
+| 9 | 64% | 21% | 15% | 68% | 32% |
+| 10 | 62% | 21% | 17% | 66% | 34% |
+| 11 | 59% | 23% | 18% | 63% | 37% |
+| 12 | 57% | 23% | 20% | 60% | 40% |
+| 13 | 54% | 24% | 22% | 57% | 43% |
+| 14 | 51% | 26% | 23% | 54% | 46% |
+| 15 | 49% | 26% | 25% | 52% | 48% |
+| 16 | 46% | 27% | 27% | 49% | 51% |
+| 17 | 44% | 28% | 28% | 46% | 54% |
+| 18 | 41% | 29% | 30% | 43% | 57% |
+| 19 | 39% | 29% | 32% | 41% | 59% |
+| 20 | 36% | 31% | 33% | 38% | 62% |
+| 21 | 33% | 32% | 35% | 35% | 65% |
+| 22 | 31% | 32% | 37% | 32% | 68% |
+| 23 | 28% | 34% | 38% | 29% | 71% |
+| 24 | 26% | 34% | 40% | 27% | 73% |
+| 25 | 23% | 35% | 42% | 24% | 76% |
+| 26 | 20% | 37% | 43% | 21% | 79% |
+| 27 | 18% | 37% | 45% | 18% | 82% |
+| 28 | 15% | 38% | 47% | 16% | 84% |
 | 29 | 13% | 39% | 48% | 13% | 87% |
 | 30 | 10% | 40% | 50% | 10% | 90% |
 | 31+ | 10% | 40% | 50% | 10% | 90% |

@@ -3,9 +3,9 @@ export const WaveConfig = {
     startWave: 1,
     intermissionMs: 5000,
     clearMs: 3000,
-    tier2StartWave: 5,
+    tier2StartWave: 3,
     capWave: 30,
-    durationSec: { start: 45, cap: 120 },
+    durationSec: { start: 30, cap: 90 },
     gruntIntervalSec: {
         startMin: 0.5,
         startMax: 4.0,
@@ -18,7 +18,7 @@ export const WaveConfig = {
         capMin: 1.0,
         capMax: 3.0
     },
-    /** Bobot spread Tier 2 (persen) di wave awal Tier 2 (wave 5) dan cap (wave 30). */
+    /** Bobot spread Tier 2 (persen) di wave awal Tier 2 (wave 3) dan cap (wave 30). */
     tier2Spread: {
         machineGun: {
             start: { spread1: 80, spread3: 15, spread5: 5 },
