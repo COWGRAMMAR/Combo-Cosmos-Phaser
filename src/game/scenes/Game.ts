@@ -33,6 +33,7 @@ import type { EnemyKilledPayload } from '../types/Combat';
 import type { PowerUpType } from '../types/PowerUpType';
 import { EnemyManager } from '../systems/enemy/EnemyManager';
 import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
+import { SpawnManager } from '../systems/enemy/SpawnManager';
 import type { GruntPool } from '../systems/enemy/GruntPool';
 import { EnemyExplosionPool } from '../systems/effects/EnemyExplosionPool';
 import { PowerUpSlotManager } from '../systems/power-ups/PowerUpSlotManager';
@@ -62,6 +63,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private enemies?: Phaser.GameObjects.Group;
     private enemyManager?: EnemyManager;
     private gruntTestRunner?: GruntTestRunner;
+    private gruntSpawnChannel?: SpawnManager;
+    private tier2SpawnChannel?: SpawnManager;
     private enemyBullets?: EnemyBulletManager;
     private effects?: EffectManager;
     private powerUps?: PowerUpManager;
@@ -275,6 +278,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
             AssetManager.resolve(AssetKeys.Enemy)
         );
 
+        this.gruntSpawnChannel = new SpawnManager(this.enemyManager);
+        this.tier2SpawnChannel = new SpawnManager(this.enemyManager);
+
         const pooledGrunts = this.enemyManager.gruntGroup.getChildren();
 
         for (let i = 0; i < pooledGrunts.length; i++)
@@ -480,6 +486,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         // pola tetap mengikuti waktu nyata.
         this.gruntTestRunner?.update(delta);
         this.enemyManager?.update(delta);
+        this.gruntSpawnChannel?.update(delta);
+        this.tier2SpawnChannel?.update(delta);
 
         if (this.inputManager?.isJustDown(InputAction.Pause))
         {
@@ -574,6 +582,18 @@ export class Game extends Phaser.Scene implements IHudGameSource
     public getEnemyManager(): EnemyManager | undefined
     {
         return this.enemyManager;
+    }
+
+    /** Getter channel spawn Grunt (1 sesi/wave). */
+    public getGruntSpawnChannel(): SpawnManager | undefined
+    {
+        return this.gruntSpawnChannel;
+    }
+
+    /** Getter channel spawn Tier 2 (1 sesi/wave). */
+    public getTier2SpawnChannel(): SpawnManager | undefined
+    {
+        return this.tier2SpawnChannel;
     }
 
     /** Apakah tombol Buang (Discard) sedang ditahan; dibaca HUD untuk indikator visual. */
@@ -686,6 +706,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.lastEnemyContactFrame = -1;
 
         this.player?.resetForPool(ScreenConfig.spawn.playerX, ScreenConfig.spawn.playerY);
+        this.gruntSpawnChannel?.stopSession();
+        this.tier2SpawnChannel?.stopSession();
         this.enemyManager?.reset();
         this.gruntTestRunner?.start();
     }
@@ -925,6 +947,10 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.nukeFeedback = undefined;
 
         this.gruntTestRunner = undefined;
+        this.gruntSpawnChannel?.stopSession();
+        this.tier2SpawnChannel?.stopSession();
+        this.gruntSpawnChannel = undefined;
+        this.tier2SpawnChannel = undefined;
         this.enemyManager?.destroy();
         this.enemyManager = undefined;
         this.enemies = undefined;
