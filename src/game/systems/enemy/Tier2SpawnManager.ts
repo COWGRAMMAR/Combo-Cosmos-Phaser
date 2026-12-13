@@ -308,7 +308,10 @@ export class Tier2SpawnManager
         for (let i = 0; i < pool.length; i++)
         {
             const unit = pool[i];
-            this.group.remove(unit, false, false);
+            if (this.group.children)
+            {
+                this.group.remove(unit, false, false);
+            }
             unit.destroy();
         }
     }

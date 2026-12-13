@@ -430,6 +430,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.gameOverPending = false;
         this.lastEnemyContactFrame = -1;
 
+        this.startWave1Test();
+
         this.events.once('shutdown', this.handleShutdown, this);
 
         // Reset accumulator saat scene pause/resume agar sisa delta tidak menjadi burst.
@@ -596,6 +598,41 @@ export class Game extends Phaser.Scene implements IHudGameSource
         return this.tier2SpawnChannel;
     }
 
+    /** Simulasi Wave 1 untuk uji manual (2 channel, durasi sama). */
+    private startWave1Test(): void
+    {
+        const durationSec = 60;
+
+        this.gruntSpawnChannel?.startSession({
+            durationSec,
+            minIntervalSec: 0.1,
+            maxIntervalSec: 5.0,
+            packages: [
+                { kind: 'grunt', weight: 4, params: { aimMode: 'down', moveSpeed: 90, formasi: 'single' } },
+                { kind: 'grunt', weight: 4, params: { aimMode: 'down', moveSpeed: 140, formasi: 'single' } },
+                { kind: 'grunt', weight: 4, params: { aimMode: 'down', moveSpeed: 220, formasi: 'single' } },
+                { kind: 'grunt', weight: 4, params: { aimMode: 'targeted', moveSpeed: 90, formasi: 'single' } },
+                { kind: 'grunt', weight: 4, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'single' } },
+                { kind: 'grunt', weight: 4, params: { aimMode: 'targeted', moveSpeed: 220, formasi: 'single' } },
+                { kind: 'grunt', weight: 1, params: { aimMode: 'down', moveSpeed: 140, formasi: 'wall', count: 3 } },
+                { kind: 'grunt', weight: 1, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'wall', count: 3 } },
+                { kind: 'grunt', weight: 1, params: { aimMode: 'down', moveSpeed: 140, formasi: 'stream', count: 3 } },
+                { kind: 'grunt', weight: 1, params: { aimMode: 'targeted', moveSpeed: 140, formasi: 'stream', count: 3 } }
+            ]
+        });
+
+        this.tier2SpawnChannel?.startSession({
+            durationSec,
+            minIntervalSec: 5.0,
+            maxIntervalSec: 10.0,
+            packages: [
+                { kind: 'machineGun', weight: 1, params: { bulletsPerWave: 1, burstDurationMs: 900 } },
+                { kind: 'sharpshooter', weight: 1, params: { bulletsPerVolley: 1 } },
+                { kind: 'missileCruiser', weight: 1, params: { missilesPerSalvo: 1, burstDurationMs: 250 } }
+            ]
+        });
+    }
+
     /** Apakah tombol Buang (Discard) sedang ditahan; dibaca HUD untuk indikator visual. */
     public isDiscardHeld(): boolean
     {
@@ -710,6 +747,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.tier2SpawnChannel?.stopSession();
         this.enemyManager?.reset();
         this.gruntTestRunner?.start();
+        this.startWave1Test();
     }
 
     /** Mengurangi satu nyawa, lalu memicu game over atau efek damage. */
