@@ -1,4 +1,5 @@
-import type { EnemyManager, GruntSpawnParams, MachineGunSpawnParams, MissileCruiserSpawnParams, SharpshooterSpawnParams } from './EnemyManager';
+import type { GruntSpawnPreset } from '../../config/enemy/EnemySpawnPresets';
+import type { EnemyManager, MachineGunSpawnParams, MissileCruiserSpawnParams, SharpshooterSpawnParams } from './EnemyManager';
 
 /** Jenis enemy yang bisa dipilih oleh paket spawn. */
 export type SpawnEnemyKind = 'grunt' | 'machineGun' | 'sharpshooter' | 'missileCruiser';
@@ -8,7 +9,7 @@ export type SpawnEnemyKind = 'grunt' | 'machineGun' | 'sharpshooter' | 'missileC
  * `weight` opsional untuk peluang terpilih (default 1).
  */
 export type EnemySpawnPackage =
-    | { kind: 'grunt'; params?: GruntSpawnParams; weight?: number }
+    | { kind: 'grunt'; params?: GruntSpawnPreset['params']; weight?: number }
     | { kind: 'machineGun'; params?: MachineGunSpawnParams; weight?: number }
     | { kind: 'sharpshooter'; params?: SharpshooterSpawnParams; weight?: number }
     | { kind: 'missileCruiser'; params?: MissileCruiserSpawnParams; weight?: number };

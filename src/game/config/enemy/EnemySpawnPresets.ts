@@ -1,7 +1,31 @@
-import type { EnemySpawnPackage } from '../../systems/enemy/SpawnManager';
+import type { GruntAimMode } from '../GruntConfig';
+
+/** Parameter preset spawn Grunt (data murni, tanpa import ke systems). */
+export interface GruntSpawnPresetParams
+{
+    maxHP?: number;
+    moveSpeed?: number;
+    aimMode?: GruntAimMode;
+    fireInterval?: number;
+    bulletSpeed?: number;
+    spawnX?: number;
+    formasi?: 'single' | 'wall' | 'stream';
+    count?: number;
+    spacing?: number;
+    streamDelayMs?: number;
+    moveAngleDeg?: number;
+}
+
+/** Paket spawn Grunt untuk dipakai SpawnManager/WaveManager. */
+export interface GruntSpawnPreset
+{
+    kind: 'grunt';
+    weight: number;
+    params: GruntSpawnPresetParams;
+}
 
 /** Preset spawn Grunt (fixed, semua wave). */
-export const GRUNT_SPAWN_PRESETS: EnemySpawnPackage[] = [
+export const GRUNT_SPAWN_PRESETS: GruntSpawnPreset[] = [
     // single (75%)
     { kind: 'grunt', weight: 18, params: { aimMode: 'down',     moveSpeed: 90,  formasi: 'single' } },
     { kind: 'grunt', weight: 18, params: { aimMode: 'down',     moveSpeed: 140, formasi: 'single' } },
