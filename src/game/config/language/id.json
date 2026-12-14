@@ -40,6 +40,7 @@
     "pause.button.settings": "Pengaturan",
     "pause.button.main_menu": "Menu Utama",
     "pause.confirm.title": "Kembali ke Menu Utama?",
+    "pause.confirm.has_run": "Checkpoint tersimpan. Kamu bisa lanjut dari wave terakhir yang sudah clear.",
     "pause.confirm.no_run": "Seluruh progres run ini akan hilang dan tidak bisa dilanjutkan.",
     "pause.confirm.cancel": "Batal",
     "pause.confirm.exit": "Keluar",
@@ -61,5 +62,7 @@
     "save.popup.import.current": "Saat ini: {name} (terbaik {score})",
     "save.import.invalid": "File backup tidak valid.",
     "save.import.failed": "Import gagal. Penulisan storage error.",
-    "save.button.cancel": "Batal"
+    "save.button.cancel": "Batal",
+    "game.wave.label": "Gelombang {wave}",
+    "game.wave.clear": "Gelombang Selesai"
 }

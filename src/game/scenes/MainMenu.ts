@@ -120,9 +120,15 @@ export class MainMenu extends Scene
                 {
                     labelKey: 'save.button.continue',
                     onClick: () => {
-                        saveApi.continueRun();
-                        // shortcut: snapshot dibuang, restore wave nunggu tahap 3b
-                        this.scene.start('Game');
+                        const snapshot = saveApi.continueRun();
+
+                        if (!snapshot)
+                        {
+                            this.scene.start('Game');
+                            return;
+                        }
+
+                        this.scene.start('Game', { continueSnapshot: snapshot });
                     }
                 },
                 {

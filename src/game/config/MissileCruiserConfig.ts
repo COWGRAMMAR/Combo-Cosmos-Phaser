@@ -35,6 +35,8 @@ export const MissileCruiserConfig = {
         spreadAngleDeg: 60,
         /** Kecepatan awal tiap misil dalam piksel/detik. */
         missileSpeed: 320,
+        /** Warna tint misil agar beda dari peluru musuh biasa. */
+        missileTint: 0xff3333,
         /** Jarak muzzle dari pusat badan, searah arah tembak. */
         muzzleOffset: 26
     },

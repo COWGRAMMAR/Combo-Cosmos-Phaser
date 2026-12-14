@@ -215,4 +215,48 @@ export class PowerUpSlotManager
             this.slots[i] = [];
         }
     }
+
+    /**
+     * Mengisi slot dari snapshot continue run.
+     * Hanya menerima item slotted yang valid; item tidak dikenal dilewati.
+     */
+    public restore(
+        items: ({ id: string; stack: number } | null)[],
+        buffRegistry: Map<PowerUpBuffType, IPowerUpBuff>
+    ): void
+    {
+        this.reset();
+
+        const limit = Math.min(this.slotCount, items.length);
+
+        for (let i = 0; i < limit; i++)
+        {
+            const item = items[i];
+
+            if (!item)
+            {
+                continue;
+            }
+
+            const type = item.id as PowerUpBuffType;
+            const buff = buffRegistry.get(type);
+
+            if (!buff)
+            {
+                continue;
+            }
+
+            const maxStack = this.maxStackPerSlot[type as keyof typeof this.maxStackPerSlot] ?? 1;
+            const count = Math.max(1, Math.min(Math.floor(item.stack), maxStack));
+
+            this.slotTypes[i] = type;
+            this.slotCounts[i] = count;
+            this.slots[i] = [];
+
+            for (let j = 0; j < count; j++)
+            {
+                this.slots[i].push(buff);
+            }
+        }
+    }
 }

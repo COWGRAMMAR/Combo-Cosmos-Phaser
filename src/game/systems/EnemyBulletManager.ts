@@ -316,7 +316,8 @@ export class EnemyBulletManager implements IHomingMissileSpawner
         velocityY: number,
         target: { readonly x: number; readonly y: number; readonly active: boolean },
         steerRadPerSec: number,
-        homingMs: number
+        homingMs: number,
+        tint?: number
     ): EnemyBullet | null
     {
         this.homingSpawnOptionsCache.moveStep = homingMoveStep;
@@ -325,7 +326,8 @@ export class EnemyBulletManager implements IHomingMissileSpawner
             ...this.homingSpawnOptionsCache,
             homingTarget: target as { readonly x: number; readonly y: number; readonly active: boolean },
             homingRemainingMs: homingMs,
-            steerRadPerSec: steerRadPerSec
+            steerRadPerSec: steerRadPerSec,
+            tint
         });
 
         if (bullet)
@@ -348,9 +350,10 @@ export class EnemyBulletManager implements IHomingMissileSpawner
         velocityY: number,
         target: ITargetPosition,
         steerRadPerSec: number,
-        homingMs: number
+        homingMs: number,
+        tint?: number
     ): EnemyBullet | null
     {
-        return this.spawnHoming(x, y, velocityX, velocityY, target, steerRadPerSec, homingMs);
+        return this.spawnHoming(x, y, velocityX, velocityY, target, steerRadPerSec, homingMs, tint);
     }
 }

@@ -13,6 +13,13 @@ export interface IAnchoringMovementTarget
     snapTo(x: number, y: number): void;
 }
 
+/** Setting runtime gerak Tier 2 yang dipakai AnchoringMovement. */
+export interface AnchoringMovementRuntimeSettings
+{
+    entrySpeed: number;
+    overflowSpeed: number;
+}
+
 const DEG_TO_RAD = Math.PI / 180;
 const MS_TO_SECONDS = 0.001;
 
@@ -26,9 +33,10 @@ const MS_TO_SECONDS = 0.001;
 export class AnchoringMovement
 {
     private readonly nodes: AnchoringNodeManager;
+    private readonly settings: AnchoringMovementRuntimeSettings;
 
-    private readonly overflowVelocityX: number;
-    private readonly overflowVelocityY: number;
+    private readonly overflowDirX: number;
+    private readonly overflowDirY: number;
 
     private owner: object | null = null;
     private _state: AnchoringMovementState = 'overflow';
@@ -36,16 +44,18 @@ export class AnchoringMovement
     private targetX: number = 0;
     private targetY: number = 0;
 
-    /** Menghitung velocity overflow sekali agar tidak ada alokasi di hot loop. */
-    constructor(nodes: AnchoringNodeManager)
+    /** Menyimpan referensi settings runtime agar kecepatan bisa dikonfigurasi. */
+    constructor(nodes: AnchoringNodeManager, settings?: AnchoringMovementRuntimeSettings)
     {
         this.nodes = nodes;
+        this.settings = settings ?? {
+            entrySpeed: Tier2MovementConfig.entrySpeed,
+            overflowSpeed: Tier2MovementConfig.overflowSpeed
+        };
 
         const angleRad = Tier2MovementConfig.overflowAngleDeg * DEG_TO_RAD;
-        const speed = Tier2MovementConfig.overflowSpeed;
-
-        this.overflowVelocityX = Math.sin(angleRad) * speed;
-        this.overflowVelocityY = Math.cos(angleRad) * speed;
+        this.overflowDirX = Math.sin(angleRad);
+        this.overflowDirY = Math.cos(angleRad);
     }
 
     /** Fase gerak saat ini. */
@@ -136,7 +146,8 @@ export class AnchoringMovement
         const deltaX = this.targetX - target.x;
         const deltaY = this.targetY - target.y;
         const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-        const step = Tier2MovementConfig.entrySpeed * deltaMs * MS_TO_SECONDS;
+        const entrySpeed = this.settings.entrySpeed;
+        const step = entrySpeed * deltaMs * MS_TO_SECONDS;
 
         // Satu langkah cukup untuk sampai: snap agar unit tidak melewati node.
         if (distance <= step)
@@ -148,7 +159,7 @@ export class AnchoringMovement
             return;
         }
 
-        const scale = Tier2MovementConfig.entrySpeed / distance;
+        const scale = entrySpeed / distance;
 
         target.setVelocity(deltaX * scale, deltaY * scale);
     }
@@ -156,6 +167,7 @@ export class AnchoringMovement
     /** Velocity overflow tetap; arah 0 derajat berarti lurus ke bawah. */
     private applyOverflow(target: IAnchoringMovementTarget): void
     {
-        target.setVelocity(this.overflowVelocityX, this.overflowVelocityY);
+        const speed = this.settings.overflowSpeed;
+        target.setVelocity(this.overflowDirX * speed, this.overflowDirY * speed);
     }
 }

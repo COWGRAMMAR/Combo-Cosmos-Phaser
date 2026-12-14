@@ -71,6 +71,7 @@ export function validateRunSnapshot(raw: unknown): RunValidationResult
     const wave = record.wave;
     const score = record.score;
     const lives = record.lives;
+    const lanes = record.lanes;
 
     if (!isIntegerBetween(wave, 1, Infinity))
     {
@@ -85,6 +86,11 @@ export function validateRunSnapshot(raw: unknown): RunValidationResult
     if (!isIntegerBetween(lives, 1, PlayerConfig.maxLives))
     {
         return { ok: false, reason: `Nyawa tidak valid: ${String(lives)}.` };
+    }
+
+    if (!isIntegerBetween(lanes, 1, PlayerConfig.weapon.maxLanes))
+    {
+        return { ok: false, reason: `Lane tidak valid: ${String(lanes)}.` };
     }
 
     if (!Array.isArray(record.inventory))
@@ -120,6 +126,7 @@ export function validateRunSnapshot(raw: unknown): RunValidationResult
             wave,
             score,
             lives,
+            lanes,
             inventory
         }
     };
