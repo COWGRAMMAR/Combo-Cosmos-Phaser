@@ -19,7 +19,6 @@
 **Non-tujuan**
 
 - Dokumen ini bukan panduan UI. Daftar popup, teks, dan tombol ada di `docs/save-ui-wiring.md`.
-- Bukan spesifikasi checkpoint wave. Checkpoint (Tahap 3b) belum ada.
 - Bukan sistem cloud/akun. Semua data lokal di satu browser.
 - Bukan migrasi data antar versi skema. Versi asing ditolak, bukan diubah.
 
@@ -135,6 +134,7 @@ interface RunSnapshot {
     wave: number;      // nomor wave BERIKUTNYA
     score: number;
     lives: number;     // NYAWA, bukan HP
+    lanes: number;     // jumlah jalur tembakan (1..maxLanes)
     inventory: (RunSlotItem | null)[];   // tepat 3 elemen
 }
 
@@ -149,10 +149,11 @@ Aturan validasi (src/game/services/run/RunSnapshotValidator.ts):
 | Field | Aturan |
 |---|---|
 | objek | harus objek biasa; array/null ditolak |
-| `version` | harus `1` |
+| `version` | harus `2` (`RUN_VERSION`) |
 | `wave` | integer `>= 1` |
 | `score` | integer `>= 0` |
 | `lives` | integer `1..5` (`PlayerConfig.maxLives`) — nyawa, bukan HP |
+| `lanes` | integer `1..5` (`PlayerConfig.weapon.maxLanes`) — jumlah jalur tembakan |
 | `inventory` | array dengan panjang tepat `PowerUpConfig.item.slotCount` = 3 |
 | slot | `null` (kosong) atau objek `{ id, stack }` |
 | `id` | whitelist `atk-speed`, `shield`, `laser`, `nuke`; `lane` dan `life` ditolak |
@@ -314,12 +315,11 @@ Karena flag disimpan di memori, refresh halaman mereset semuanya kecuali isi sto
 
 | Gap | Dampak |
 |---|---|
-| **Tahap 3b belum ada** | Tidak ada checkpoint saat wave clear, tidak ada restore wave. `Game.init(data)` belum dipakai; `Game` selalu mulai dari awal. |
-| `continueRun()` hasilnya diabaikan MainMenu | Snapshot dibaca dan dihapus, tetapi skor/nyawa/inventory tidak dipulihkan (menunggu 3b). |
+| Buff aktif berdurasi tidak disimpan | Efek yang sedang berjalan (AtkSpeed/Shield/Laser) tidak masuk snapshot; setelah continue buff itu tidak aktif. Lane (permanen) ikut disimpan. |
 | `commitHighScore` return `true` walau write gagal | Rekor tercapai = true. Kegagalan persistensi harus dibaca dari `storageProblem` (dipakai untuk saran backup). |
 | `createProfile` return `true` walau write gagal | Profil tetap hidup di memori (S02), tetapi hilang saat refresh. |
 | Profil hanya dibuat lewat popup nama di Boot | Tidak ada pembuatan/ganti profil dari MainMenu. |
-| UI popup: art final belum | Komponen popup resmi `Popup` (`src/game/ui/Popup.ts`) sudah dipakai semua scene; yang tersisa menunggu adalah art final dan Tahap 3b (checkpoint wave). |
+| UI popup: art final belum | Komponen popup resmi `Popup` (`src/game/ui/Popup.ts`) sudah dipakai semua scene; art final masih menunggu. |
 | `cosmos:profile:corrupt` tidak pernah dibersihkan | Key yang sama ditimpa tiap kejadian corrupt; hanya untuk diagnosis, tidak pernah dibaca balik |
 | Key bahasa lama `combo-cosmos.language` tidak dibaca | Sengaja: settings hanya dari profil. |
 

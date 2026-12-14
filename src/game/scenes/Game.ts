@@ -885,6 +885,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
             wave: payload.nextWave,
             score: this.scoreSystem?.score ?? 0,
             lives: this.player.lives,
+            lanes: this.weapon?.laneCount ?? PlayerConfig.weapon.lanes,
             inventory: this.buildRunInventory()
         };
 
@@ -896,6 +897,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     {
         this.scoreSystem?.restoreScore(snapshot.score);
         this.player?.restoreLives(snapshot.lives);
+        this.weapon?.setLanes(snapshot.lanes);
         this.slotManager?.restore(snapshot.inventory, this.powerUps?.getBuffRegistry() ?? new Map());
 
         // Mulai langsung di wave tersimpan (wave berikutnya dari checkpoint).

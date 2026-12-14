@@ -1,7 +1,7 @@
 import { PowerUpConfig } from '../../config/PowerUpConfig';
 
 /** Versi skema snapshot run; versi lain ditolak tanpa migrasi. */
-export const RUN_VERSION = 1;
+export const RUN_VERSION = 2;
 
 /** ID yang sah di slot, diturunkan dari kunci batas stack di config. */
 export type RunSlotId = keyof typeof PowerUpConfig.item.maxStackPerSlot;
@@ -27,6 +27,8 @@ export interface RunSnapshot {
     score: number;
     /** Nyawa pemain, bukan HP. */
     lives: number;
+    /** Jumlah jalur tembakan pemain (lane) saat checkpoint. */
+    lanes: number;
     /** Slot inventory berurutan, termasuk slot kosong. */
     inventory: RunInventory;
 }
