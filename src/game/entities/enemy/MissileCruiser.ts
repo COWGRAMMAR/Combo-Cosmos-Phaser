@@ -174,7 +174,8 @@ export class MissileCruiser extends Tier2Enemy
                 Math.cos(angle) * this.activeMissileSpeed,
                 this.target,
                 this.activeSteerRadPerSec,
-                this.activeHomingDurationMs
+                this.activeHomingDurationMs,
+                MissileCruiserConfig.weapon.missileTint
             );
         }
     }

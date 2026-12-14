@@ -280,12 +280,6 @@ export class EnemyManager
         return this.tier2.getNodeManager();
     }
 
-    /** Akses manager Tier2 untuk kebutuhan debug lanjutan. */
-    public getTier2Manager(): Tier2SpawnManager
-    {
-        return this.tier2;
-    }
-
     /** Akses pool Grunt untuk kebutuhan debug lanjutan. */
     public getGruntPool(): GruntPool
     {

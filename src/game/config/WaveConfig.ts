@@ -7,13 +7,13 @@ export const WaveConfig = {
     capWave: 30,
     durationSec: { start: 30, cap: 90 },
     gruntIntervalSec: {
-        startMin: 0.5,
+        startMin: 2.0,
         startMax: 4.0,
         capMin: 0.1,
         capMax: 1.0
     },
     tier2IntervalSec: {
-        startMin: 5.0,
+        startMin: 8.0,
         startMax: 10.0,
         capMin: 1.0,
         capMax: 3.0

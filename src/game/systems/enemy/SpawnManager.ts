@@ -154,12 +154,6 @@ export class SpawnManager
         return this.finished;
     }
 
-    /** Sisa durasi sesi (detik). */
-    public getRemainingSec(): number
-    {
-        return this.remainingSec > 0 ? this.remainingSec : 0;
-    }
-
     private stopInternal(): void
     {
         this.running = false;

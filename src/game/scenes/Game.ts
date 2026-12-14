@@ -778,40 +778,6 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.inputManager?.clearJustDown(InputAction.Pause);
     }
 
-    /** Mengosongkan seluruh pool dan mengembalikan state ke awal run. */
-    public resetRun (): void
-    {
-        this._accumulatorMs = 0;
-        this.player?.resetAccumulator();
-
-        this.powerUps?.cancelNuke();
-        this.nukeFeedback?.reset();
-        this.effects?.reset();
-        this.activeBuffManager?.reset();
-        this.slotManager?.reset();
-        this.spawnManager?.clearAll();
-        this.spawnManager?.stop();
-        this.weapon?.reset();
-        this.weapon?.clearAll();
-        this.enemyBullets?.reset();
-        this.shockwave?.stop();
-        this.shield?.stop();
-        this.laser?.reset();
-        this.explosions?.reset();
-
-        this.scoreSystem?.reset();
-
-        this.playerBulletMax = 0;
-        this.gameOverPending = false;
-        this.lastEnemyContactFrame = -1;
-
-        this.player?.resetForPool(ScreenConfig.spawn.playerX, ScreenConfig.spawn.playerY);
-        this.waveManager?.stop();
-        this.enemyManager?.reset();
-        this.gruntTestRunner?.start();
-        this.waveManager?.start();
-        this.syncWaveOverlay();
-    }
 
     /** Mengurangi satu nyawa, lalu memicu game over atau efek damage. */
     private damagePlayer (): void
