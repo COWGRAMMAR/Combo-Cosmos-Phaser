@@ -56,6 +56,8 @@ Combo-Cosmos-Phaser/
 │  ├─ asset-system.md             # arsitektur aset: manifest, resolve, animasi, peta migrasi atlas
 │  ├─ asset-system-alur-sederhana.md # alur aset sampai render + aturan main (bahasa sederhana, untuk manusia & AI)
 │  ├─ debug-toggles.md            # daftar tombol debug, efek, isi overlay, cara menambah
+│  ├─ panduan-uji-wave.md         # panduan uji konfigurasi wave runtime (WaveManager/interval/spread/checkpoint)
+│  ├─ panduan-uji-enemy-static.md # panduan uji musuh statis/debug (GruntTestRunner, spawn Tier 2)
 │  ├─ language.md                 # kontrak bahasa: pemakaian TranslatedText, konvensi key, aturan restart, larangan teks di gambar
 │  ├─ hud-system.md               # dokumentasi HUD untuk designer: arsitektur, HudConfig, language keys, TranslatedText, workflow modifikasi UI-only
 │  ├─ save-system.md              # arsitektur save: layer, key storage, bentuk data, validator, alur, API, known gaps
@@ -295,6 +297,8 @@ berada di `entities/bullet/` karena dipakai bersama player dan enemy.
 - Arsitektur aset & peta migrasi atlas: `docs/asset-system.md`
 - Alur aset sampai render (versi sederhana): `docs/asset-system-alur-sederhana.md`
 - Daftar tombol debug (F1 + [ ] \ ; + R T Y U F G H J) & isi overlay: `docs/debug-toggles.md`
+- Panduan uji konfigurasi wave runtime: `docs/panduan-uji-wave.md`
+- Panduan uji musuh statis/debug: `docs/panduan-uji-enemy-static.md`
 - Kontrak bahasa (pemakaian `TranslatedText`, konvensi key, aturan restart, larangan teks di gambar): `docs/language.md`
 - **Dokumentasi HUD untuk designer (UI-only workflow, HudConfig, language keys): `docs/hud-system.md`**
 - Arsitektur save system (layer, key storage, data, validator, API, known gaps): `docs/save-system.md`
