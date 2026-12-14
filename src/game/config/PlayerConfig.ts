@@ -1,4 +1,6 @@
-﻿/**
+﻿import { ScreenConfig } from './ScreenConfig';
+
+/**
  * Nilai yang bisa diubah untuk pemain dan senjata utamanya.
  * Angka di sini sengaja dipisah dari musuh supaya mudah di-tune sendiri.
  */
@@ -42,8 +44,8 @@ export const PlayerConfig = {
     /** Efek durasi: laser lurus ke depan. */
     laser: {
         durationMs: 7000,
-        /** Panjang dan lebar hitbox laser, dalam piksel. */
-        length: 800,
+        /** Panjang dan lebar hitbox laser, dalam piksel. Panjang menutupi seluruh tinggi play area agar ujungnya selalu mencapai y=0. */
+        length: ScreenConfig.playArea.height,
         width: 28,
         /** Jeda antar tick damage, dalam milidetik. */
         tickMs: 140,
