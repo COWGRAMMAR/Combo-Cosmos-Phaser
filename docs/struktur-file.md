@@ -55,7 +55,6 @@ Combo-Cosmos-Phaser/
 │  ├─ enemy-presets.md            # preset paket spawn Grunt/Tier 2 (fixed/adaptif) untuk SpawnManager/WaveManager
 │  ├─ asset-system.md             # arsitektur aset: manifest, resolve, animasi, peta migrasi atlas
 │  ├─ asset-system-alur-sederhana.md # alur aset sampai render + aturan main (bahasa sederhana, untuk manusia & AI)
-│  ├─ panduan-uji-grunt.md        # cara memunculkan Grunt, checklist verifikasi, tuning cepat
 │  ├─ debug-toggles.md            # daftar tombol debug, efek, isi overlay, cara menambah
 │  ├─ language.md                 # kontrak bahasa: pemakaian TranslatedText, konvensi key, aturan restart, larangan teks di gambar
 │  ├─ hud-system.md               # dokumentasi HUD untuk designer: arsitektur, HudConfig, language keys, TranslatedText, workflow modifikasi UI-only
@@ -293,7 +292,6 @@ berada di `entities/bullet/` karena dipakai bersama player dan enemy.
 
 - Kontrak bullet system & aturan performa: `docs/bullet-system.md`
 - Kontrak API enemy untuk skor/power-up (Cow): `docs/enemy-api.md`
-- Panduan uji enemy Grunt (skenario, checklist, tuning): `docs/panduan-uji-grunt.md`
 - Arsitektur aset & peta migrasi atlas: `docs/asset-system.md`
 - Alur aset sampai render (versi sederhana): `docs/asset-system-alur-sederhana.md`
 - Daftar tombol debug (F1 + [ ] \ ; + R T Y U F G H J) & isi overlay: `docs/debug-toggles.md`
