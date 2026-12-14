@@ -9,7 +9,7 @@ import type { IDamageable } from './IDamageable';
 /** Kelas dasar entitas bertim dengan HP, damage, dan body fisika Arcade. */
 export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements IDamageable
 {
-    protected readonly _maxHp?: number;
+    protected _maxHp?: number;
     private _hp: number = 0;
     public moveSpeed: number;
     public readonly team: Team;
@@ -99,9 +99,13 @@ export abstract class BaseEntity extends Phaser.Physics.Arcade.Sprite implements
 
 
     /** Mengaktifkan ulang entitas di posisi baru untuk dipakai dari object pool. */
-    public resetForPool(x: number, y: number): void
+    public resetForPool(x: number, y: number, maxHp?: number): void
     {
         this.setPosition(x, y);
+        if (maxHp !== undefined)
+        {
+            this._maxHp = maxHp;
+        }
         this._hp = this._maxHp ?? 0;
         this.invulnerableRemainingMs = 0;
         this.clearTint();

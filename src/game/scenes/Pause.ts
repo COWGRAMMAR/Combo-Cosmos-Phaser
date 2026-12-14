@@ -3,6 +3,7 @@ import { GameEvents } from '../config/GameEvents';
 import { DEFAULT_INPUT_BINDINGS } from '../config/InputBindings';
 import { PauseConfig } from '../config/PauseConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
+import { saveApi } from '../services/SaveApi';
 import { InputAction } from '../types/InputAction';
 import { Popup } from '../ui/Popup';
 import { TranslatedText } from '../ui/TranslatedText';
@@ -146,9 +147,10 @@ export class Pause extends Scene
         }
 
         this.setPauseMenuVisible(false);
+        const bodyKey = saveApi.hasValidRun() ? 'pause.confirm.has_run' : 'pause.confirm.no_run';
         this.confirmPopup = new Popup(this, {
             titleKey: 'pause.confirm.title',
-            bodyKey: 'pause.confirm.no_run',
+            bodyKey,
             actions: [
                 { labelKey: 'pause.confirm.cancel', onClick: () => this.closeConfirm(true) },
                 {

@@ -5,8 +5,19 @@ import { Team } from '../../types/Team';
 import type { AssetRef } from '../../types/AssetRef';
 import type { IEnemyBulletSpawner } from '../../types/IEnemyBulletSpawner';
 import type { ITargetPosition } from '../../types/ITargetPosition';
+import type { AnchoringMovementRuntimeSettings } from './movement/AnchoringMovement';
 import { Tier2Enemy } from './Tier2Enemy';
 import type { AnchoringNodeManager } from './movement/AnchoringNodeManager';
+
+/** Override opsional saat spawn Sharpshooter; field kosong memakai default config. */
+export interface SharpshooterSpawnParams
+{
+    maxHP?: number;
+    chargeDurationMs?: number;
+    bulletsPerVolley?: number;
+    spreadAngleDeg?: number;
+    bulletSpeed?: number;
+}
 
 /**
  * Musuh Tipe 2 (Sharpshooter) dengan gerak anchoring.
@@ -22,6 +33,11 @@ export class Sharpshooter extends Tier2Enemy
 
     private chargeRemainingMs: number = 0;
 
+    private activeChargeDurationMs: number = SharpshooterConfig.weapon.chargeDurationMs;
+    private activeBulletsPerVolley: number = SharpshooterConfig.weapon.bulletsPerVolley;
+    private activeSpreadAngleDeg: number = SharpshooterConfig.weapon.spreadAngleDeg;
+    private activeBulletSpeed: number = SharpshooterConfig.weapon.bulletSpeed;
+
     /** Menyiapkan sharpshooter dan turret child-nya; aktif dimulai lewat spawn(). */
     constructor(
         scene: Phaser.Scene,
@@ -31,7 +47,8 @@ export class Sharpshooter extends Tier2Enemy
         turretAsset: AssetRef,
         bulletSpawner: IEnemyBulletSpawner,
         target: ITargetPosition,
-        nodeManager: AnchoringNodeManager
+        nodeManager: AnchoringNodeManager,
+        movementSettings?: AnchoringMovementRuntimeSettings
     )
     {
         super(scene, x, y, bodyAsset, turretAsset, {
@@ -39,13 +56,24 @@ export class Sharpshooter extends Tier2Enemy
             maxHp: SharpshooterConfig.maxHp,
             moveSpeed: 0,
             bodyRadius: SharpshooterConfig.bodyRadius
-        }, SharpshooterConfig.tier, target, nodeManager, 'sharpshooter');
+        }, SharpshooterConfig.tier, target, nodeManager, 'sharpshooter', movementSettings);
 
         this.bulletSpawner = bulletSpawner;
 
         this.telegraph = scene.add.graphics();
         this.telegraph.setDepth(DepthConfig.enemy + 1);
         this.telegraph.setVisible(false);
+    }
+
+    /** Memunculkan unit dengan override opsional. */
+    public spawnUnit(params?: SharpshooterSpawnParams): void
+    {
+        const weapon = SharpshooterConfig.weapon;
+        this.activeChargeDurationMs = params?.chargeDurationMs ?? weapon.chargeDurationMs;
+        this.activeBulletsPerVolley = params?.bulletsPerVolley ?? weapon.bulletsPerVolley;
+        this.activeSpreadAngleDeg = params?.spreadAngleDeg ?? weapon.spreadAngleDeg;
+        this.activeBulletSpeed = params?.bulletSpeed ?? weapon.bulletSpeed;
+        this.spawn(params?.maxHP ?? SharpshooterConfig.maxHp);
     }
 
     /** Melepas entity, garis bidik, dan child turret saat scene dimatikan. */
@@ -66,14 +94,14 @@ export class Sharpshooter extends Tier2Enemy
     /** Memulai ulang fase charge dari awal tanpa garis bidik sisa. */
     protected resetAttackState(): void
     {
-        this.chargeRemainingMs = SharpshooterConfig.weapon.chargeDurationMs;
+        this.chargeRemainingMs = this.activeChargeDurationMs;
         this.clearTelegraph();
     }
 
     /** Menjalankan Charge/Voli; aim tetap mengikuti pemain. */
     protected updateAttack(delta: number): void
     {
-        const duration = SharpshooterConfig.weapon.chargeDurationMs;
+        const duration = this.activeChargeDurationMs;
         this.chargeRemainingMs -= delta;
 
         if (this.chargeRemainingMs > 0)
@@ -147,10 +175,10 @@ export class Sharpshooter extends Tier2Enemy
         }
 
         const weapon = SharpshooterConfig.weapon;
-        const count = weapon.bulletsPerVolley;
+        const count = this.activeBulletsPerVolley;
         const baseAngle = Math.atan2(this.aimDirX, this.aimDirY);
         const stepRad = count > 1
-            ? (weapon.spreadAngleDeg * Math.PI / 180) / (count - 1)
+            ? (this.activeSpreadAngleDeg * Math.PI / 180) / (count - 1)
             : 0;
 
         for (let i = 0; i < count; i++)
@@ -162,8 +190,8 @@ export class Sharpshooter extends Tier2Enemy
             this.bulletSpawner.spawn(
                 this.x + directionX * weapon.muzzleOffset,
                 this.y + directionY * weapon.muzzleOffset,
-                directionX * weapon.bulletSpeed,
-                directionY * weapon.bulletSpeed
+                directionX * this.activeBulletSpeed,
+                directionY * this.activeBulletSpeed
             );
         }
     }

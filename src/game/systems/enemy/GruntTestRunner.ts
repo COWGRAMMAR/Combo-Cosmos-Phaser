@@ -1,5 +1,6 @@
 import { EnemyTestConfig } from '../../debug/EnemyTestConfig';
 import { GruntConfig } from '../../config/GruntConfig';
+import { EnemyManager } from './EnemyManager';
 import { GruntPool } from './GruntPool';
 import type { IGruntFormation } from './IGruntFormation';
 import { RainFormation } from './RainFormation';
@@ -16,17 +17,30 @@ import { WallFormation } from './WallFormation';
 export class GruntTestRunner
 {
     private readonly pool: GruntPool;
+    private readonly manager?: EnemyManager;
     private formation?: IGruntFormation;
 
-    /** Menyimpan pool yang akan diisi sesuai skenario aktif. */
-    constructor(pool: GruntPool)
+    /** Menyimpan pool/manager yang akan diisi sesuai skenario aktif. */
+    constructor(poolOrManager: GruntPool | EnemyManager)
     {
-        this.pool = pool;
+        if (poolOrManager instanceof GruntPool)
+        {
+            this.pool = poolOrManager;
+        }
+        else
+        {
+            this.manager = poolOrManager;
+            this.pool = poolOrManager.getGruntPool();
+        }
     }
 
     /** Mengosongkan pool dan menghentikan formasi tanpa memulai skenario baru. */
     public reset(): void
     {
+        if (this.manager)
+        {
+            this.manager.clearGruntFormation();
+        }
         this.pool.reset();
         this.formation = undefined;
     }

@@ -30,7 +30,7 @@ export const SharpshooterConfig = {
         /** Total sudut sebaran voli, dalam derajat. */
         spreadAngleDeg: 30,
         /** Kecepatan tiap peluru dalam piksel/detik; lebih cepat dari Machine Gun. */
-        bulletSpeed: 2000,
+        bulletSpeed: 1200,
         /** Jarak muzzle dari pusat badan, searah arah tembak. */
         muzzleOffset: 26
     },

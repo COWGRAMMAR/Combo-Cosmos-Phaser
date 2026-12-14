@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GruntConfig } from '../../config/GruntConfig';
+import { GruntConfig, type GruntAimMode } from '../../config/GruntConfig';
 import type { AssetRef } from '../../types/AssetRef';
 import type { IEnemyBulletSpawner } from '../../types/IEnemyBulletSpawner';
 import type { ITargetPosition } from '../../types/ITargetPosition';
@@ -7,6 +7,16 @@ import { Team } from '../../types/Team';
 import { Enemy } from './Enemy';
 import { EnemyState } from './EnemyState';
 import type { IMovementPattern } from './patterns/IMovementPattern';
+
+/** Override opsional saat spawn Grunt; field kosong memakai default config. */
+export interface GruntSpawnOverrides
+{
+    maxHP?: number;
+    aimMode?: GruntAimMode;
+    fireIntervalMs?: number;
+    bulletSpeed?: number;
+    muzzleOffsetY?: number;
+}
 
 /**
  * Musuh Tipe 1.
@@ -21,6 +31,10 @@ export class Grunt extends Enemy
     private movement?: IMovementPattern;
 
     private fireRemainingMs: number = 0;
+    private activeAimMode: GruntAimMode = GruntConfig.weapon.aimMode;
+    private activeFireIntervalMs: number = GruntConfig.weapon.fireIntervalMs;
+    private activeBulletSpeed: number = GruntConfig.weapon.bulletSpeed;
+    private activeMuzzleOffsetY: number = GruntConfig.weapon.muzzleOffsetY;
 
     /** Membuat satu Grunt untuk diisi ke pool; perilaku aktif dimulai lewat spawn(). */
     constructor(
@@ -50,13 +64,18 @@ export class Grunt extends Enemy
     }
 
     /** Menyiapkan Grunt dari pool dengan pola gerak tertentu. */
-    public spawn(x: number, y: number, movement: IMovementPattern): void
+    public spawn(x: number, y: number, movement: IMovementPattern, overrides?: GruntSpawnOverrides): void
     {
         this.movement = movement;
         this.entityState = EnemyState.Active;
         this.fireRemainingMs = GruntConfig.weapon.initialFireDelayMs;
 
-        this.resetForPool(x, y);
+        this.activeAimMode = overrides?.aimMode ?? GruntConfig.weapon.aimMode;
+        this.activeFireIntervalMs = overrides?.fireIntervalMs ?? GruntConfig.weapon.fireIntervalMs;
+        this.activeBulletSpeed = overrides?.bulletSpeed ?? GruntConfig.weapon.bulletSpeed;
+        this.activeMuzzleOffsetY = overrides?.muzzleOffsetY ?? GruntConfig.weapon.muzzleOffsetY;
+
+        this.resetForPool(x, y, overrides?.maxHP ?? GruntConfig.maxHp);
 
         movement.reset();
         movement.update(this, 0);
@@ -94,7 +113,7 @@ export class Grunt extends Enemy
             return;
         }
 
-        this.fireRemainingMs = GruntConfig.weapon.fireIntervalMs;
+        this.fireRemainingMs = this.activeFireIntervalMs;
         this.fire();
     }
 
@@ -104,7 +123,7 @@ export class Grunt extends Enemy
         let directionX: number;
         let directionY: number;
 
-        if (GruntConfig.weapon.aimMode === 'targeted')
+        if (this.activeAimMode === 'targeted')
         {
             // Target yang sudah tidak aktif (player mati) tidak perlu ditembaki.
             if (!this.target.active)
@@ -133,8 +152,8 @@ export class Grunt extends Enemy
             directionY = Math.cos(angleRad);
         }
 
-        const speed = GruntConfig.weapon.bulletSpeed;
-        const offset = GruntConfig.weapon.muzzleOffsetY;
+        const speed = this.activeBulletSpeed;
+        const offset = this.activeMuzzleOffsetY;
 
         this.bulletSpawner.spawn(
             this.x + directionX * offset,

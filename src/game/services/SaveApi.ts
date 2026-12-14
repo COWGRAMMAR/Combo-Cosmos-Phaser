@@ -65,6 +65,12 @@ class SaveApi
         return runService.consumeRun();
     }
 
+    /** Menyimpan snapshot run (checkpoint wave clear). */
+    public saveRun(snapshot: RunSnapshot): boolean
+    {
+        return runService.saveRun(snapshot);
+    }
+
     /** Membuang run tersimpan tanpa membacanya. */
     public discardRun(): void
     {
