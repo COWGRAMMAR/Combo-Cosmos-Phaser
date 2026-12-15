@@ -26,6 +26,8 @@ export interface EnemyBulletSpawnOptions
     homingRemainingMs?: number;
     /** Kecepatan sudut belok homing dalam radian/detik. */
     steerRadPerSec?: number;
+    /** Tint warna peluru (opsional). */
+    tint?: number;
 }
 
 /** Gerak lurus default: posisi ditambah kecepatan dikali delta. */
@@ -127,6 +129,15 @@ export class EnemyBullet extends Bullet
         this.homingTarget = options?.homingTarget ?? null;
         this.homingRemainingMs = options?.homingRemainingMs ?? 0;
         this.steerRadPerSec = options?.steerRadPerSec ?? 0;
+
+        if (typeof options?.tint === 'number')
+        {
+            this.setTint(options.tint);
+        }
+        else
+        {
+            this.clearTint();
+        }
     }
 
     /** Mengembalikan perilaku ke default agar tidak terbawa ke spawn berikutnya. */
@@ -135,6 +146,7 @@ export class EnemyBullet extends Bullet
         this.moveStep = defaultMoveStep;
         this.homingTarget = null;
         this.setRotation(0);
+        this.clearTint();
 
         super.deactivate();
     }

@@ -97,9 +97,9 @@ export class Enemy extends BaseEntity
     }
 
     /** Mengaktifkan ulang musuh dari pool dengan warna dan timer yang bersih. */
-    public resetForPool(x: number, y: number): void
+    public resetForPool(x: number, y: number, maxHp?: number): void
     {
-        super.resetForPool(x, y);
+        super.resetForPool(x, y, maxHp);
 
         this.clearHitFlash();
     }

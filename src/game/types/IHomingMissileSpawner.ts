@@ -13,6 +13,7 @@ export interface IHomingMissileSpawner
         velocityY: number,
         target: ITargetPosition,
         steerRadPerSec: number,
-        homingMs: number
+        homingMs: number,
+        tint?: number
     ): unknown;
 }

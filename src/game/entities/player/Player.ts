@@ -143,6 +143,12 @@ export class Player extends BaseEntity
         this._lives = Math.min(this._lives + 1, PlayerConfig.maxLives);
     }
 
+    /** Mengembalikan nyawa dari snapshot continue run. */
+    public restoreLives(lives: number): void
+    {
+        this._lives = Phaser.Math.Clamp(Math.floor(lives), 1, PlayerConfig.maxLives);
+    }
+
     /** True selama durasi dash berjalan. */
     public isDashing(): boolean
     {

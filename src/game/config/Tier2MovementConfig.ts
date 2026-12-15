@@ -3,6 +3,15 @@ import { ScreenConfig } from './ScreenConfig';
 /** Strategi pemilihan node kosong untuk enemy Tier 2. */
 export type NodeSelectionStrategy = 'nearest' | 'random' | 'left-to-right';
 
+/** Pengaturan gerak Tier 2 yang bisa dioverride oleh EnemyManager. */
+export interface Tier2MovementSettings
+{
+    selection: NodeSelectionStrategy;
+    tier2PoolSizePerType: number;
+    entrySpeed: number;
+    overflowSpeed: number;
+}
+
 const playArea = ScreenConfig.playArea;
 const nodeColumnLeft = playArea.width * 0.25;
 const nodeColumnCenter = playArea.width * 0.5;

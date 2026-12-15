@@ -25,7 +25,7 @@ export class AnchoringNodeManager
 {
     private readonly slots: AnchoringNodeSlot[] = [];
     private readonly nodeCount: number;
-    private readonly selection: NodeSelectionStrategy;
+    private selection: NodeSelectionStrategy;
 
     constructor(selection: NodeSelectionStrategy = Tier2MovementConfig.selection)
     {
@@ -143,6 +143,12 @@ export class AnchoringNodeManager
             slot.owner = null;
             slot.bookedMs = 0;
         }
+    }
+
+    /** Mengganti strategi pemilihan node; dipakai saat konfigurasi sebelum run. */
+    public setSelection(selection: NodeSelectionStrategy): void
+    {
+        this.selection = selection;
     }
 
     /**

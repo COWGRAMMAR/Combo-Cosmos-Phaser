@@ -3,7 +3,7 @@
 **Status:** SELESAI (2026-11-29) — diimplementasi
 **Dependensi:** [1#-storage-layer.md](./1#-storage-layer.md), `PowerUpBuffType` + `PowerUpConfig.item`
 **Plan induk:** [save-system-plan.md](./save-system-plan.md)
-**Tahap berikutnya:** [4#-trigger-run.md](./4#-trigger-run.md) (masih NUNGGU sistem wave)
+**Tahap berikutnya:** [4#-trigger-run.md](./4#-trigger-run.md) (sudah diimplementasi)
 
 ## Ringkasan
 

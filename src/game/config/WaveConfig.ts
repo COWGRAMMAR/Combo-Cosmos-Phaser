@@ -1,0 +1,36 @@
+/** Konfigurasi wave runtime (data murni). */
+export const WaveConfig = {
+    startWave: 1,
+    intermissionMs: 5000,
+    clearMs: 3000,
+    tier2StartWave: 3,
+    capWave: 15,
+    durationSec: { start: 30, cap: 90 },
+    gruntIntervalSec: {
+        startMin: 2.0,
+        startMax: 4.0,
+        capMin: 0.1,
+        capMax: 1.0
+    },
+    tier2IntervalSec: {
+        startMin: 8.0,
+        startMax: 10.0,
+        capMin: 1.0,
+        capMax: 3.0
+    },
+    /** Bobot spread Tier 2 (persen) di wave awal Tier 2 (wave 3) dan cap (wave 15). */
+    tier2Spread: {
+        machineGun: {
+            start: { spread1: 80, spread3: 15, spread5: 5 },
+            cap: { spread1: 10, spread3: 40, spread5: 50 }
+        },
+        missileCruiser: {
+            start: { spread1: 80, spread3: 15, spread5: 5 },
+            cap: { spread1: 10, spread3: 40, spread5: 50 }
+        },
+        sharpshooter: {
+            start: { spread1: 85, spread3: 15 },
+            cap: { spread1: 10, spread3: 90 }
+        }
+    }
+} as const;
