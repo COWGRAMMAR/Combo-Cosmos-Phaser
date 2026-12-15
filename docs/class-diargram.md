@@ -2,6 +2,8 @@
 
 Dokumen ini menjawab soal UAS bagian 1a. Isinya diambil dari kode di `src/game/`, lalu diperiksa ulang dengan knowledge graph Graphify. Semua class yang disebut di sini benar-benar ada di repo dan tiap atribut serta method cocok dengan sumbernya.
 
+Pendekatan perancangan mengikuti Pertemuan 14 mata kuliah Pemrograman Berorientasi Objek: tentukan entitas, atribut, method, lalu relasi. Definisi tiga jenis relasi mengikuti Modul Praktikum 13: association untuk objek independen, aggregation untuk whole-part dengan kepemilikan lemah, dan composition untuk whole-part dengan kepemilikan kuat.
+
 Delapan class domain dipilih. Tiga interface disertakan karena menopang relasi polymorphism dan dependency inversion.
 
 ## 1. Daftar class domain
@@ -13,7 +15,7 @@ Sumber: `src/game/entities/BaseEntity.ts:10`.
 | Kategori | Isi |
 | --- | --- |
 | State | `_maxHp?: number`, `_hp: number`, `moveSpeed: number`, `team: Team`, `invulnerableRemainingMs: number`, `_accumulatorMs: number` |
-| Behavior | `takeDamage(amount, source)`, `isInvulnerable()`, `resetForPool(x, y)`, `captureFrameInput()`, `resetAccumulator()`, `preUpdate(time, delta)`, `updateEntity(time, delta)` abstrak, `onDamaged()`, `onDeath(source)`, `die()` abstrak |
+| Behavior | `takeDamage(amount, source)`, `isInvulnerable()`, `resetForPool(x, y, maxHp?)`, `captureFrameInput()`, `resetAccumulator()`, `preUpdate(time, delta)`, `updateEntity(time, delta)` abstrak, `onDamaged()`, `onDeath(source)`, `die()` abstrak |
 | Responsibility | Menyimpan HP, tim, dan kebal damage. Mengatur ulang entitas untuk object pool. Menjalankan loop fixed-step dan memanggil `updateEntity()` tiap langkah. Menjadi induk bersama `Player` dan `Enemy`. |
 
 Getter `hp`, `maxHp`, `hpRatio`, dan `isAlive` memberi akses baca tanpa mengizinkan perubahan langsung. `takeDamage()` menolak damage saat entitas mati, jumlah tidak positif, atau masih kebal.
@@ -25,7 +27,7 @@ Sumber: `src/game/entities/player/Player.ts:14`.
 | Kategori | Isi |
 | --- | --- |
 | State | `entityState: PlayerState`, `inputSource: IInputSource`, `_weapon?: PlayerWeapon`, `_lives: number`, `shieldActive: boolean`, `_dashRemainingMs`, `_dashCooldownRemainingMs`, `dashDirX`, `dashDirY`, `_inputAxisX`, `_inputAxisY`, `_inputDashJustDown`, `_inputFireDown` |
-| Behavior | `applyHit()`, `startInvulnerability(durationMs)`, `isDamageImmune()`, `setShield(active)`, `addLife()`, `isDashing()`, `isDashReady()`, `captureFrameInput()`, `updateEntity(time, delta)`, `resetForPool(x, y)`, `die()` |
+| Behavior | `applyHit()`, `startInvulnerability(durationMs)`, `isDamageImmune()`, `setShield(active)`, `addLife()`, `restoreLives(lives)`, `isDashing()`, `isDashReady()`, `captureFrameInput()`, `updateEntity(time, delta)`, `resetForPool(x, y)`, `die()` |
 | Responsibility | Mengelola nyawa, shield, dash, dan pergerakan. Menangkap input sekali per frame lalu meneruskannya ke senjata. Menentukan kematian berbasis sisa nyawa, bukan HP `BaseEntity`. |
 
 `isAlive()` dioverride agar berbasis `_lives > 0`. `applyHit()` mengurangi satu nyawa dan memulai kebal bila masih ada nyawa. `isDamageImmune()` menggabungkan kebal waktu dan shield.
@@ -49,7 +51,7 @@ Sumber: `src/game/entities/player/PlayerWeapon.ts:11`.
 | Kategori | Isi |
 | --- | --- |
 | State | `scene`, `bulletAsset`, `group: Phaser.Physics.Arcade.Group`, `bullets: PlayerBullet[]`, `_idle: PlayerBullet[]`, `cooldownRemainingMs`, `lanes`, `cooldownMultiplier`, `_overflowCount`, `_firingEnabled` |
-| Behavior | `update(delta, muzzleX, muzzleY, firing)`, `cycleLanes()`, `setLanes(count)`, `addLane()`, `setCooldownMultiplier(multiplier)`, `setFiringEnabled(enabled)`, `reset()`, `clearAll()`, `cullOffScreen()`, `fire(x, y)` |
+| Behavior | `update(delta, muzzleX, muzzleY, firing)`, `cycleLanes()`, `setLanes(count)`, `addLane()`, `setCooldownMultiplier(multiplier)`, `setFiringEnabled(enabled)`, `releaseBullet(bullet)`, `reset()`, `clearAll()`, `cullOffScreen()`, `fire(x, y)` |
 | Responsibility | Mengatur cooldown dan jumlah jalur tembak. Memiliki pool `PlayerBullet` dan free-list idle. Menembakkan satu peluru per jalur dengan offset simetris. Mengembalikan peluru yang keluar layar ke pool. |
 
 Kelas ini hanya menerima posisi muzzle dan status tombol tembak, sehingga tidak ada ketergantungan balik ke `Player`.
@@ -73,7 +75,7 @@ Sumber: `src/game/systems/ScoreSystem.ts:12`.
 | Kategori | Isi |
 | --- | --- |
 | State | `_combo`, `_timerMs`, `_multiplier`, `_score`, `_totalKills`, `_batchActive`, `_batchKills: EnemyTier[]`, `_hitThisWave` |
-| Behavior | `reset()`, `beginBatch()`, `endBatch()`, `registerKill(tier, source)`, `addGraze()`, `addFlat(amount)`, `onPlayerHit()`, `update(deltaMs)`, `onWaveStart()`, `_scoreFor(base, mult)`, `_updateMultiplier()` |
+| Behavior | `reset()`, `restoreScore(score)`, `beginBatch()`, `endBatch()`, `registerKill(tier, source)`, `addGraze()`, `addFlat(amount)`, `onPlayerHit()`, `update(deltaMs)`, `onWaveStart()`, `_scoreFor(base, mult)`, `_updateMultiplier()` |
 | Responsibility | Menghitung skor dan combo tanpa dependensi Phaser. Memakai delta fixed-step supaya timer beku saat pause. Menangani mode batch untuk nuke dan bonus flat untuk laser, ram, graze, dan pickup. |
 
 Combo menaik sebelum multiplier dihitung. Skor dihitung dengan integer math `floor((base * mult + 99) / 100)`.
@@ -85,7 +87,7 @@ Sumber: `src/game/systems/power-ups/PowerUpSlotManager.ts:11`.
 | Kategori | Isi |
 | --- | --- |
 | State | `slotCount`, `slots: IPowerUpBuff[][]`, `slotTypes: PowerUpBuffType[]`, `slotCounts: number[]`, `maxStackPerSlot` |
-| Behavior | `add(type, buff, player)`, `use(index)`, `discard(index)`, `findSlot(type)`, `canAccept(type)`, `isFull()`, `getSlotType(index)`, `getSlotCountAt(index)`, `getMaxStackAt(index)`, `reset()` |
+| Behavior | `add(type, buff, player)`, `use(index)`, `discard(index)`, `findSlot(type)`, `canAccept(type)`, `isFull()`, `getSlotType(index)`, `getSlotCountAt(index)`, `getMaxStackAt(index)`, `reset()`, `restore(items, buffRegistry)` |
 | Responsibility | Menyimpan inventory tiga slot untuk power-up berkategori `Slotted`. Menumpuk buff sejenis sampai batas config. Memilih slot kosong pertama untuk jenis baru. Menolak item saat semua slot penuh. |
 
 `add()` memanggil `buff.isValid(player)` sebelum menerima item. `use()` mengembalikan satu instance buff untuk diaktifkan oleh `ActiveBuffManager`.
@@ -152,7 +154,7 @@ classDiagram
         -_accumulatorMs: number
         +takeDamage(amount, source) void
         +isInvulnerable() boolean
-        +resetForPool(x, y) void
+        +resetForPool(x, y, maxHp) void
         +preUpdate(time, delta) void
         #updateEntity(time, delta)*
         #onDamaged() void
@@ -173,6 +175,7 @@ classDiagram
         +isDamageImmune() boolean
         +setShield(active) void
         +addLife() void
+        +restoreLives(lives) void
         +isDashReady() boolean
         +updateEntity(time, delta) void
         +die() void
@@ -213,6 +216,7 @@ classDiagram
         +update(delta, muzzleX, muzzleY, firing) void
         +cycleLanes() void
         +setLanes(count) void
+        +releaseBullet(bullet) void
         +reset() void
         +clearAll() void
     }
@@ -225,6 +229,7 @@ classDiagram
         -_totalKills: number
         -_batchActive: boolean
         -_batchKills: EnemyTier[]
+        +restoreScore(score) void
         +registerKill(tier, source) void
         +beginBatch() void
         +endBatch() void
@@ -243,6 +248,7 @@ classDiagram
         +discard(index) void
         +canAccept(type) boolean
         +reset() void
+        +restore(items, buffRegistry) void
     }
 
     class ActiveBuffManager {
