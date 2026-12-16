@@ -85,6 +85,7 @@ export class MissileCruiser extends Tier2Enemy
         this.activeMuzzleOffset = params?.muzzleOffset ?? weapon.muzzleOffset;
         this.activeHomingDurationMs = params?.homingDurationMs ?? homing.homingDurationMs;
         this.activeSteerRadPerSec = params?.steerRadPerSec ?? homing.steerRadPerSec;
+        this.setTurretFrame(this.activeMissilesPerSalvo >= 5 ? 2 : this.activeMissilesPerSalvo >= 3 ? 1 : 0);
         this.spawn(params?.maxHP ?? MissileCruiserConfig.maxHp);
     }
 

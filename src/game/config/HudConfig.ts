@@ -123,7 +123,7 @@ export const HudConfig = {
         buffRow: {
             x: 36,
             labelOffsetY: 61,
-            firstRowOffsetY: 16,
+            firstRowOffsetY: 28,
             height: 30,
             gap: 8,
             iconSize: 24,

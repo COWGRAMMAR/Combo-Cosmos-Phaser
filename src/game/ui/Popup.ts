@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
-import { PopupConfig } from '../config/PopupConfig';
+import { PopupConfig, type PopupStyle, type PopupStyleName } from '../config/PopupConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
+import { AssetManager } from '../systems/AssetManager';
 import type { TranslationParams } from '../types/Language';
 import { TranslatedText } from './TranslatedText';
 
@@ -32,6 +33,7 @@ export interface PopupOptions
     actions: readonly PopupAction[];
     /** Bila diisi, ESC memicu callback ini (mis. batal). */
     onEscape?: () => void;
+    style?: PopupStyleName;
 }
 
 /**
@@ -41,6 +43,8 @@ export interface PopupOptions
  */
 export class Popup extends Phaser.GameObjects.Container
 {
+    private readonly style: PopupStyle;
+
     private readonly actions: readonly PopupAction[];
 
     private readonly maxLength: number | undefined;
@@ -62,6 +66,7 @@ export class Popup extends Phaser.GameObjects.Container
     {
         super(scene, ScreenConfig.center.x, ScreenConfig.center.y);
 
+        this.style = PopupConfig.styles[options.style ?? 'default'];
         this.actions = options.actions;
         this.maxLength = options.inputMaxLength;
         this.sceneEvents = scene.events;
@@ -78,18 +83,25 @@ export class Popup extends Phaser.GameObjects.Container
         ).setOrigin(0.5).setInteractive();
         this.add(scrim);
 
-        const panel = new Phaser.GameObjects.Rectangle(
-            scene,
-            0,
-            0,
-            PopupConfig.panel.width,
-            PopupConfig.panel.height,
-            PopupConfig.panel.color,
-            PopupConfig.panel.alpha
-        ).setStrokeStyle(PopupConfig.panel.borderThickness, PopupConfig.panel.borderColor);
+        const assetKey = this.style.assetKey;
+        const panel = assetKey === undefined
+            ? new Phaser.GameObjects.Rectangle(
+                scene,
+                0,
+                0,
+                PopupConfig.panel.width,
+                PopupConfig.panel.height,
+                PopupConfig.panel.color,
+                PopupConfig.panel.alpha
+            ).setStrokeStyle(PopupConfig.panel.borderThickness, PopupConfig.panel.borderColor)
+            : scene.add.image(
+                this.style.imageOffsetX,
+                this.style.imageOffsetY,
+                AssetManager.resolve(assetKey).texture
+            ).setDisplaySize(this.style.imageWidth, this.style.imageHeight);
         this.add(panel);
 
-        const title = new TranslatedText(scene, 0, PopupConfig.title.offsetY, options.titleKey, options.titleParams, {
+        const title = new TranslatedText(scene, 0, this.style.titleOffsetY, options.titleKey, options.titleParams, {
             fontFamily: PopupConfig.title.fontFamily,
             fontSize: PopupConfig.title.fontSize,
             color: PopupConfig.title.color,
@@ -100,12 +112,12 @@ export class Popup extends Phaser.GameObjects.Container
 
         if (options.bodyKey !== undefined)
         {
-            const body = new TranslatedText(scene, 0, PopupConfig.body.offsetY, options.bodyKey, options.bodyParams, {
+            const body = new TranslatedText(scene, 0, this.style.bodyOffsetY, options.bodyKey, options.bodyParams, {
                 fontFamily: PopupConfig.body.fontFamily,
                 fontSize: PopupConfig.body.fontSize,
                 color: PopupConfig.body.color,
                 align: 'center',
-                wordWrap: { width: PopupConfig.panel.width - 60 },
+                wordWrap: { width: this.style.panelWidth - 60 },
                 resolution: 2
             }).setOrigin(0.5);
             this.add(body);
@@ -116,7 +128,7 @@ export class Popup extends Phaser.GameObjects.Container
             this.buildInput(scene);
         }
 
-        this.message = new TranslatedText(scene, 0, PopupConfig.message.offsetY, 'save.popup.name.invalid', undefined, {
+        this.message = new TranslatedText(scene, 0, this.style.messageOffsetY, 'save.popup.name.invalid', undefined, {
             fontFamily: PopupConfig.message.fontFamily,
             fontSize: PopupConfig.message.fontSize,
             color: PopupConfig.message.color,
@@ -167,7 +179,7 @@ export class Popup extends Phaser.GameObjects.Container
     /** Membangun baris nilai input dan hint tombol. */
     private buildInput(scene: Phaser.Scene): void
     {
-        this.valueText = new Phaser.GameObjects.Text(scene, 0, PopupConfig.input.offsetY, '_', {
+        this.valueText = new Phaser.GameObjects.Text(scene, 0, this.style.inputOffsetY, '_', {
             fontFamily: PopupConfig.input.fontFamily,
             fontSize: PopupConfig.input.fontSize,
             color: PopupConfig.input.color,
@@ -178,7 +190,7 @@ export class Popup extends Phaser.GameObjects.Container
         const hint = new TranslatedText(
             scene,
             0,
-            PopupConfig.input.offsetY + PopupConfig.input.hintOffsetY,
+            this.style.inputOffsetY + PopupConfig.input.hintOffsetY,
             'save.popup.name.hint',
             undefined,
             {
@@ -202,7 +214,7 @@ export class Popup extends Phaser.GameObjects.Container
             return new TranslatedText(
                 scene,
                 0,
-                PopupConfig.button.offsetY,
+                this.style.buttonOffsetY,
                 action.labelKey,
                 undefined,
                 {

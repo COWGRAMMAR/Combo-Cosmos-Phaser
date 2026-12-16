@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { AnimKeys } from '../../config/AssetManifest';
 import { DepthConfig } from '../../config/DepthConfig';
 import { Tier2MovementConfig } from '../../config/Tier2MovementConfig';
 import type { AssetRef } from '../../types/AssetRef';
@@ -61,6 +62,8 @@ export abstract class Tier2Enemy extends Enemy implements IAnchoringMovementTarg
             turretAsset.frame
         );
 
+        // Art turret 2x; tampil tetap ukuran 1x agar hitbox/feel tidak berubah.
+        this.turret.setScale(0.5);
         this.turret.setDepth(DepthConfig.enemy + 1);
         this.turret.setActive(false);
         this.turret.setVisible(false);
@@ -97,6 +100,7 @@ export abstract class Tier2Enemy extends Enemy implements IAnchoringMovementTarg
 
         this.movement.begin(this, nodeIndex, spawnX, spawnY);
 
+        this.play(AnimKeys.EnemyUfoIdle, true);
         this.syncTurret();
         this.turret.setRotation(0);
         this.turret.setActive(true);
@@ -118,6 +122,12 @@ export abstract class Tier2Enemy extends Enemy implements IAnchoringMovementTarg
         super.die();
         this.turret.setActive(false);
         this.turret.setVisible(false);
+    }
+
+    /** Mengganti frame turret sesuai varian jumlah tembakan. */
+    protected setTurretFrame(frame: string | number): void
+    {
+        this.turret.setFrame(frame);
     }
 
     /** Memindahkan badan dan body Arcade sekaligus saat tiba di node. */

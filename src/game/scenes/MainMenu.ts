@@ -10,12 +10,14 @@ import { Popup, type PopupOptions } from '../ui/Popup';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
 
-const LOGO_OFFSET_Y = -240;
-const TITLE_OFFSET_Y = -80;
-const START_OFFSET_Y = 40;
-const SETTINGS_OFFSET_Y = 100;
-const BACKUP_OFFSET_Y = 160;
-const WARNING_OFFSET_Y = 210;
+const LOGO_OFFSET_Y = -280;
+const LOGO_WIDTH = 700;
+const LOGO_HEIGHT = 387;
+const TITLE_OFFSET_Y = 40;
+const START_OFFSET_Y = 160;
+const SETTINGS_OFFSET_Y = 220;
+const BACKUP_OFFSET_Y = 280;
+const WARNING_OFFSET_Y = 340;
 const BACKUP_FILENAME = 'cosmos-profile-backup.json';
 
 /** Menu utama yang menunggu klik untuk memulai game. */
@@ -44,7 +46,7 @@ export class MainMenu extends Scene
             .setDisplaySize(ScreenConfig.width, ScreenConfig.height);
 
         this.logo = this.add.image(center.x, center.y + LOGO_OFFSET_Y, AssetKeys.Logo)
-            .setDisplaySize(500, 108);
+            .setDisplaySize(LOGO_WIDTH, LOGO_HEIGHT);
 
         this.title = new TranslatedText(this, center.x, center.y + TITLE_OFFSET_Y, 'main_menu.screen.title', undefined, {
             fontFamily: 'Arial Black', fontSize: 38, color: '#ffffff',
@@ -116,6 +118,7 @@ export class MainMenu extends Scene
     {
         this.openPopup({
             titleKey: 'save.popup.run.title',
+            style: 'continue',
             actions: [
                 {
                     labelKey: 'save.button.continue',
@@ -147,6 +150,7 @@ export class MainMenu extends Scene
     {
         this.openPopup({
             titleKey: 'save.popup.backup.title',
+            style: 'backup',
             actions: [
                 {
                     labelKey: 'save.button.export',
@@ -221,6 +225,7 @@ export class MainMenu extends Scene
         this.openPopup({
             titleKey: 'save.popup.import.title',
             titleParams: { name, score },
+            style: 'backup',
             bodyKey: 'save.popup.import.current',
             bodyParams: {
                 name: current?.name ?? '',

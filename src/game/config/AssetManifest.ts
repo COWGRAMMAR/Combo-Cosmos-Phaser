@@ -74,6 +74,12 @@ const explosionFrames = (): AssetAnimationFrame[] =>
 const effectFrames = (texture: AssetKey, frameCount: number): AssetAnimationFrame[] =>
     Array.from({ length: frameCount }, (_, i) => ({ texture, frame: i }));
 
+const ufoFrames = (): AssetAnimationFrame[] =>
+    Array.from({ length: 2 }, (_, i) => ({ texture: AssetKeys.EnemyUfo, frame: i }));
+
+const missileFrames = (): AssetAnimationFrame[] =>
+    Array.from({ length: 2 }, (_, i) => ({ texture: AssetKeys.EnemyBulletMissile, frame: i }));
+
 /**
  * Satu-satunya sumber kebenaran aset ber-key.
  * Saat migrasi ke atlas spritesheet, cukup ubah `source`/`path`/`frame`/`frames`
@@ -92,6 +98,11 @@ export const AssetManifest = {
         { key: AssetKeys.Player, source: 'file', path: 'assets/spaceship-player.png', frameWidth: playerFrameWidth, frameHeight: playerFrameHeight },
         { key: AssetKeys.Enemy, source: 'file', path: 'assets/enemy-spaceship.png' },
         { key: AssetKeys.EnemyExplosion, source: 'file', path: 'assets/enemy-explode.png', frameWidth: explosionFrameWidth, frameHeight: explosionFrameHeight },
+        { key: AssetKeys.EnemyUfo, source: 'file', path: 'assets/enemy-ufo.png', frameWidth: 64, frameHeight: 64 },
+        { key: AssetKeys.WeaponMachineGun, source: 'file', path: 'assets/enemy-weapon-machinegun.png', frameWidth: 68, frameHeight: 94 },
+        { key: AssetKeys.WeaponSharpshooter, source: 'file', path: 'assets/enemy-weapon-sharpshooter.png', frameWidth: 68, frameHeight: 120 },
+        { key: AssetKeys.WeaponMissileCruiser, source: 'file', path: 'assets/enemy-weapon-missilecruiser.png', frameWidth: 68, frameHeight: 72 },
+        { key: AssetKeys.EnemyBulletMissile, source: 'file', path: 'assets/enemy-bullet-missile.png', frameWidth: 10, frameHeight: 15 },
         { key: AssetKeys.UiIngameLeft, source: 'file', path: 'assets/ui-ingame-left.png' },
         { key: AssetKeys.UiIngameRight, source: 'file', path: 'assets/ui-ingame-right.png' },
         { key: AssetKeys.DashFrame, source: 'file', path: 'assets/dash-frame.png' },
@@ -99,6 +110,12 @@ export const AssetManifest = {
         { key: AssetKeys.LifeSlot, source: 'file', path: 'assets/life-slot.png' },
         { key: AssetKeys.LifeBar, source: 'file', path: 'assets/life-bar.png' },
         { key: AssetKeys.ItemSlot, source: 'file', path: 'assets/item-slot.png' },
+        { key: AssetKeys.UiSettings, source: 'file', path: 'assets/ui-settings.png' },
+        { key: AssetKeys.UiContinue, source: 'file', path: 'assets/ui-continue.png' },
+        { key: AssetKeys.UiExportImport, source: 'file', path: 'assets/ui-export-import.png' },
+        { key: AssetKeys.UiGameOver, source: 'file', path: 'assets/ui-gameover.png' },
+        { key: AssetKeys.UiPause, source: 'file', path: 'assets/ui-pause.png' },
+        { key: AssetKeys.UiReturn, source: 'file', path: 'assets/ui-return.png' },
         { key: AssetKeys.PowerUpIconAtkSpeed, source: 'file', path: 'assets/powerup-icon-atk-speed.png' },
         { key: AssetKeys.PowerUpIconShield, source: 'file', path: 'assets/powerup-icon-shield.png' },
         { key: AssetKeys.PowerUpIconLane, source: 'file', path: 'assets/powerup-icon-lane.png' },
@@ -112,13 +129,6 @@ export const AssetManifest = {
     ],
     /** Digenerate saat Preloader.create() sebagai placeholder sementara. */
     placeholders: [
-        { key: AssetKeys.MachineGunBody, source: 'generated', frameCount: 1 },
-        { key: AssetKeys.MachineGunTurret, source: 'generated', frameCount: 1 },
-        { key: AssetKeys.SharpshooterBody, source: 'generated', frameCount: 1 },
-        { key: AssetKeys.SharpshooterTurret, source: 'generated', frameCount: 1 },
-        { key: AssetKeys.MissileCruiserBody, source: 'generated', frameCount: 1 },
-        { key: AssetKeys.MissileCruiserTurret, source: 'generated', frameCount: 1 },
-        { key: AssetKeys.Missile, source: 'generated', frameCount: 1 },
         { key: AssetKeys.PlayerBullet, source: 'generated', frameCount: 1 },
         { key: AssetKeys.EnemyBullet, source: 'generated', frameCount: 1 }
     ],
@@ -166,6 +176,18 @@ export const AssetManifest = {
             frameRate: Math.max(1, Math.round((explosionFrameCount * 1000) / EnemyConfig.explosion.durationMs)),
             repeat: 0
         },
+        enemyUfoIdle: {
+            key: 'enemy-ufo-idle',
+            frames: ufoFrames(),
+            frameRate: 2,
+            repeat: -1
+        },
+        enemyMissile: {
+            key: 'enemy-missile',
+            frames: missileFrames(),
+            frameRate: 8,
+            repeat: -1
+        },
         powerupEffectAtkSpeed: {
             key: 'powerup-effect-atk-speed',
             frames: effectFrames(AssetKeys.PowerUpEffectAtkSpeed, PlayerConfig.visual.effectFrames.atkSpeed),
@@ -202,6 +224,8 @@ export const AnimKeys = {
     PlayerLane4: AssetManifest.animations.playerLane4.key,
     PlayerLane5: AssetManifest.animations.playerLane5.key,
     EnemyExplode: AssetManifest.animations.enemyExplode.key,
+    EnemyUfoIdle: AssetManifest.animations.enemyUfoIdle.key,
+    EnemyMissile: AssetManifest.animations.enemyMissile.key,
     PowerUpEffectAtkSpeed: AssetManifest.animations.powerupEffectAtkSpeed.key,
     PowerUpEffectLane: AssetManifest.animations.powerupEffectLane.key,
     PowerUpEffectLife: AssetManifest.animations.powerupEffectLife.key,

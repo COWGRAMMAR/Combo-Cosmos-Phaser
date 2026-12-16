@@ -12,20 +12,16 @@ export const AssetKeys = {
     PlayerIdleAlt: 'player-idle-alt',
     /** Ledakan musuh (spritesheet). */
     EnemyExplosion: 'enemy-explosion',
-    /** Placeholder badan lingkaran machine gun (enemy Tipe 2), lebih besar dari Enemy. */
-    MachineGunBody: 'machine-gun-body',
-    /** Placeholder turret kotak machine gun (enemy Tipe 2). */
-    MachineGunTurret: 'machine-gun-turret',
-    /** Placeholder badan lingkaran sharpshooter (enemy Tipe 2), dibedakan oleh warna biru. */
-    SharpshooterBody: 'sharpshooter-body',
-    /** Placeholder turret kotak sharpshooter; lebih terang agar indikator charge terlihat. */
-    SharpshooterTurret: 'sharpshooter-turret',
-    /** Placeholder badan lingkaran missile cruiser (enemy Tipe 2), berwarna hijau. */
-    MissileCruiserBody: 'missile-cruiser-body',
-    /** Placeholder turret kotak missile cruiser; lebih terang, berwarna hijau. */
-    MissileCruiserTurret: 'missile-cruiser-turret',
-    /** Placeholder misil penjejak berbentuk segitiga menghadap kanan. */
-    Missile: 'missile',
+    /** Badan UFO Tier 2 (2 frame, dipakai semua tipe). */
+    EnemyUfo: 'enemy-ufo',
+    /** Turret machine gun Tier 2 (3 frame: 1/3/5 tembakan). */
+    WeaponMachineGun: 'weapon-machinegun',
+    /** Turret sharpshooter Tier 2 (2 frame: 1/3 tembakan). */
+    WeaponSharpshooter: 'weapon-sharpshooter',
+    /** Turret missile cruiser Tier 2 (3 frame: 1/3/5 misil). */
+    WeaponMissileCruiser: 'weapon-missilecruiser',
+    /** Peluru misil khusus missile cruiser. */
+    EnemyBulletMissile: 'enemy-bullet-missile',
 
     /** Ikon power-up. */
     PowerUpIconAtkSpeed: 'powerup-icon-atk-speed',
@@ -52,6 +48,13 @@ export const AssetKeys = {
     PowerUpEffectLane: 'powerup-effect-lane',
     PowerUpEffectLife: 'powerup-effect-life',
     PowerUpEffectShield: 'powerup-effect-shield',
+
+    UiSettings: 'ui-settings',
+    UiContinue: 'ui-continue',
+    UiExportImport: 'ui-export-import',
+    UiGameOver: 'ui-gameover',
+    UiPause: 'ui-pause',
+    UiReturn: 'ui-return',
 } as const;
 
 /** Gabungan seluruh nilai kunci aset yang sah. */

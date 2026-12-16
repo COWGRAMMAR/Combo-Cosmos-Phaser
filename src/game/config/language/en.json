@@ -3,6 +3,7 @@
     "game_over.screen.title": "Game Over",
     "game_over.screen.score": "Score: {score}",
     "game_over.screen.best": "Best: {score}",
+    "game_over.screen.continue_hint": "Click to continue",
     "pause.overlay.title": "PAUSED",
     "pause.overlay.hint": "Click or press ESC to resume",
     "hud.left.score_label": "SCORE",

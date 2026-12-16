@@ -2,10 +2,10 @@ import * as Phaser from 'phaser';
 
 /**
  * Kelas dasar semua peluru.
- * Sengaja hanya mewarisi GameObjects.Image (tanpa body fisika) supaya peluru
- * musuh tetap ringan, sementara peluru pemain bisa menambahkan body sendiri.
+ * Dipakai sebagai sprite agar peluru yang butuh animasi (mis. misil) bisa play().
+ * Peluru musuh tetap tanpa body fisika; peluru pemain menambah body sendiri.
  */
-export abstract class Bullet extends Phaser.GameObjects.Image
+export abstract class Bullet extends Phaser.GameObjects.Sprite
 {
     /** Radius tabrakan peluru, disimpan terpisah dari ukuran tekstur. */
     public radius: number;
