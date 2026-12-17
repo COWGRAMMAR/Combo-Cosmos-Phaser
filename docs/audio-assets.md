@@ -1,6 +1,6 @@
 ﻿# Audio Assets
 
-Lokasi: public/assets/audio/ (format .mp3).
+Lokasi: public/audio/ (format .mp3).
 
 > Catatan: saat ini codebase baru memuat aset image/spritesheet (src/game/config/AssetManifest.ts, src/game/systems/AssetManager.ts). Audio belum di-wire ke loader/runtime; dokumen ini jadi acuan penempatan file dan trigger pemakaian.
 
@@ -27,8 +27,8 @@ Lokasi: public/assets/audio/ (format .mp3).
 | File | Pemakaian |
 |---|---|
 | enemy2-machinegun-shoot.mp3 | Machine gun menembak |
-| enemy2-missile-shoot.mp3 | Missile cruiser menembak |
-| enemy2-sharpshooter.mp3 | Sharpshooter menembak |
+| enemy2-missilecruiser-shoot.mp3 | Missile cruiser menembak |
+| enemy2-sharpshooter-shoot.mp3 | Sharpshooter menembak |
 
 ## Power-up
 | File | Pemakaian | Catatan |
@@ -44,8 +44,8 @@ Lokasi: public/assets/audio/ (format .mp3).
 ## UI
 | File | Pemakaian |
 |---|---|
-| ui-hover.mp3 | Hover tombol |
-| ui-click.mp3 | Klik tombol |
+| utton-hover.mp3 | Hover tombol |
+| utton-click.mp3 | Klik tombol |
 
 ## Misc / BGM
 | File | Pemakaian | Catatan |
