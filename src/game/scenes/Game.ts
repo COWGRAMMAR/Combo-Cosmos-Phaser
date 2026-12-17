@@ -36,6 +36,7 @@ import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
 import { WaveManager } from '../systems/enemy/WaveManager';
 import type { GruntPool } from '../systems/enemy/GruntPool';
 import { EnemyExplosionPool } from '../systems/effects/EnemyExplosionPool';
+import { PlayerPowerUpEffects } from '../systems/effects/PlayerPowerUpEffects';
 import { PowerUpSlotManager } from '../systems/power-ups/PowerUpSlotManager';
 import { ActiveBuffManager } from '../systems/power-ups/ActiveBuffManager';
 import { PowerUpSpawnManager } from '../systems/power-ups/PowerUpSpawnManager';
@@ -89,6 +90,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private shield?: Shield;
     private laser?: PlayerLaser;
     private explosions?: EnemyExplosionPool;
+    private playerPowerUpEffects?: PlayerPowerUpEffects;
     private overlay?: DebugOverlay;
     private debugTools?: DebugTools;
     private scoreSystem?: ScoreSystem;
@@ -266,6 +268,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.applyCameraLayout();
         this.scale.on('resize', this.applyCameraLayout, this);
 
+        this.add.image(
+            playArea.width / 2,
+            playArea.height / 2,
+            AssetManager.resolve(AssetKeys.IngameBackground).texture
+        ).setDepth(DepthConfig.background);
+
         // TEMP: garis bantu batas play area; hapus setelah verifikasi fase ini.
         this.add.rectangle(0, 0, playArea.width, playArea.height)
             .setOrigin(0)
@@ -351,6 +359,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.shockwave = new Shockwave(this, this.enemyBullets);
         this.shield = new Shield(this);
+        this.playerPowerUpEffects = new PlayerPowerUpEffects(this);
 
         this.physics.add.overlap(
             this.weapon.bulletGroup,
@@ -564,6 +573,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.shield?.update(this.player?.x ?? 0, this.player?.y ?? 0);
         this.laser?.setPosition(this.player?.x ?? 0, this.player?.y ?? 0);
+        this.playerPowerUpEffects?.updatePosition(this.player?.x ?? 0, this.player?.y ?? 0);
 
         // Tembakan biasa diizinkan hanya jika tidak ada buff aktif yang memblokir (misalnya Laser).
         this.weapon?.setFiringEnabled(this.activeBuffManager?.canFireNormal() ?? true);
@@ -833,6 +843,16 @@ export class Game extends Phaser.Scene implements IHudGameSource
     private handlePowerUpCollected (type: PowerUpBuffType, _category: PowerUpCategory): void
     {
         this.powerUps?.applyBuffType(type);
+        const px = this.player?.x ?? 0;
+        const py = this.player?.y ?? 0;
+        if (type === PowerUpBuffType.Lane)
+        {
+            this.playerPowerUpEffects?.show('lane', px, py, PlayerConfig.visual.pickupEffectDurationMs);
+        }
+        if (type === PowerUpBuffType.Life)
+        {
+            this.playerPowerUpEffects?.show('life', px, py, PlayerConfig.visual.pickupEffectDurationMs);
+        }
     }
 
     /** Power-up dari slot diaktifkan pemain: aktifkan buff lewat ActiveBuffManager. */
@@ -951,10 +971,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
         {
             case EffectType.FireRate:
                 this.weapon?.setCooldownMultiplier(PlayerConfig.atkSpeed.cooldownMultiplier);
+                this.playerPowerUpEffects?.showPersistent('atk-speed', this.player?.x ?? 0, this.player?.y ?? 0);
                 break;
             case EffectType.Shield:
                 this.player?.setShield(true);
                 this.shield?.start(this.player?.x ?? 0, this.player?.y ?? 0);
+                this.playerPowerUpEffects?.showPersistent('shield', this.player?.x ?? 0, this.player?.y ?? 0);
                 break;
             case EffectType.Laser:
                 // Blokir tembakan biasa diatur oleh ActiveBuffManager.canFireNormal() di update(),
@@ -971,10 +993,12 @@ export class Game extends Phaser.Scene implements IHudGameSource
         {
             case EffectType.FireRate:
                 this.weapon?.setCooldownMultiplier(1);
+                this.playerPowerUpEffects?.hide('atk-speed');
                 break;
             case EffectType.Shield:
                 this.player?.setShield(false);
                 this.shield?.stop();
+                this.playerPowerUpEffects?.hide('shield');
                 break;
             case EffectType.Laser:
                 this.laser?.deactivate();
@@ -1082,6 +1106,9 @@ export class Game extends Phaser.Scene implements IHudGameSource
 
         this.explosions?.destroy();
         this.explosions = undefined;
+
+        this.playerPowerUpEffects?.destroy();
+        this.playerPowerUpEffects = undefined;
 
         this.powerUps?.cancelNuke();
         this.nukeFeedback?.destroy();

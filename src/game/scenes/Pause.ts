@@ -1,8 +1,11 @@
 import { Scene } from 'phaser';
+import { AssetKeys } from '../config/AssetKeys';
 import { GameEvents } from '../config/GameEvents';
 import { DEFAULT_INPUT_BINDINGS } from '../config/InputBindings';
 import { PauseConfig } from '../config/PauseConfig';
+import { PopupConfig } from '../config/PopupConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
+import { AssetManager } from '../systems/AssetManager';
 import { saveApi } from '../services/SaveApi';
 import { InputAction } from '../types/InputAction';
 import { Popup } from '../ui/Popup';
@@ -13,6 +16,7 @@ import { bindDesignCamera } from '../utils/designCamera';
 export class Pause extends Scene
 {
     /** Elemen UI menu pause utama (untuk disembunyikan saat popup buka). */
+    private pausePanel?: Phaser.GameObjects.Image;
     private pauseTitle?: TranslatedText;
     private pauseHint?: TranslatedText;
     private btnSettings?: TranslatedText;
@@ -43,6 +47,13 @@ export class Pause extends Scene
             PauseConfig.overlay.color,
             PauseConfig.overlay.alpha
         );
+
+        const panelStyle = PopupConfig.styles.pause;
+        this.pausePanel = this.add.image(
+            center.x + panelStyle.imageOffsetX,
+            center.y + panelStyle.imageOffsetY,
+            AssetManager.resolve(AssetKeys.UiPause).texture
+        ).setDisplaySize(panelStyle.imageWidth, panelStyle.imageHeight);
 
         // Judul PAUSED.
         this.pauseTitle = new TranslatedText(
@@ -150,6 +161,7 @@ export class Pause extends Scene
         const bodyKey = saveApi.hasValidRun() ? 'pause.confirm.has_run' : 'pause.confirm.no_run';
         this.confirmPopup = new Popup(this, {
             titleKey: 'pause.confirm.title',
+            style: 'return',
             bodyKey,
             actions: [
                 { labelKey: 'pause.confirm.cancel', onClick: () => this.closeConfirm(true) },
@@ -182,6 +194,7 @@ export class Pause extends Scene
     /** Menampilkan/menyembunyikan elemen menu pause sekaligus mengatur interaktivitasnya. */
     private setPauseMenuVisible(visible: boolean): void
     {
+        this.pausePanel?.setVisible(visible);
         this.pauseTitle?.setVisible(visible);
         this.pauseHint?.setVisible(visible);
 

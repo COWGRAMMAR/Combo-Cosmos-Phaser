@@ -78,6 +78,7 @@ export class MachineGun extends Tier2Enemy
         this.activeSpreadAngleDeg = params?.spreadAngleDeg ?? weapon.spreadAngleDeg;
         this.activeBulletSpeed = params?.bulletSpeed ?? weapon.bulletSpeed;
         this.activeMuzzleOffset = params?.muzzleOffset ?? weapon.muzzleOffset;
+        this.setTurretFrame(this.activeBulletsPerWave >= 5 ? 2 : this.activeBulletsPerWave >= 3 ? 1 : 0);
         this.spawn(params?.maxHP ?? MachineGunConfig.maxHp);
     }
 

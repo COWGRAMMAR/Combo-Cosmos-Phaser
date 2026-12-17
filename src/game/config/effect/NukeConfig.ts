@@ -7,12 +7,13 @@
 export const NukeConfig = {
     fireball: {
         durationMs: 250,
-        radius: 24,
-        color: 0xff7a18,
+        displaySize: 48,
         startScale: 0.4,
         endScale: 3.2,
         startAlpha: 0.9,
-        endAlpha: 0
+        endAlpha: 0,
+        startAngle: 0,
+        endAngle: 180
     },
     flash: {
         startMs: 250,

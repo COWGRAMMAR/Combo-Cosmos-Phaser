@@ -10,21 +10,21 @@ export const PauseConfig = {
     },
     title: {
         fontFamily: 'Arial Black',
-        fontSize: 72,
+        fontSize: 55,
         color: '#ffffff',
         stroke: '#000000',
         strokeThickness: 8,
-        offsetY: -40
+        offsetY: -110
     },
     hint: {
         fontFamily: 'Arial',
         fontSize: 28,
         color: '#cbd5e1',
-        offsetY: 50
+        offsetY: -30
     },
     button: {
-        settingsOffsetY: 110,
-        mainMenuOffsetY: 160,
+        settingsOffsetY: 60,
+        mainMenuOffsetY: 110,
         fontFamily: 'Arial Black',
         fontSize: 28,
         color: '#ffffff',
