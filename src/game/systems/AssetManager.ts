@@ -59,6 +59,11 @@ export class AssetManager
     public static preloadMain(scene: Phaser.Scene): void
     {
         AssetManager.loadEntries(scene, AssetManifest.main);
+
+        for (const entry of AssetManifest.audio)
+        {
+            scene.load.audio(entry.key, entry.path);
+        }
     }
 
     public static ensurePlaceholders(scene: Phaser.Scene): void

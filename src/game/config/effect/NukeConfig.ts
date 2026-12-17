@@ -1,3 +1,5 @@
+import { AudioKeys } from '../AssetKeys';
+
 /**
  * Data murni untuk feedback nuke: bola api, flash, shake, audio, dan imun.
  * Folder `effect/` sengaja disiapkan supaya efek power-up lain bisa
@@ -31,7 +33,7 @@ export const NukeConfig = {
     sfx: {
         whoosh: {
             startMs: 0,
-            key: null
+            key: AudioKeys.DeployNuke
         },
         impact: {
             startMs: 250,

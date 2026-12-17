@@ -1,11 +1,13 @@
 import { Scene } from 'phaser';
-import { AssetKeys } from '../config/AssetKeys';
+import { AssetKeys, AudioKeys } from '../config/AssetKeys';
 import { PopupConfig } from '../config/PopupConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
 import { AssetManager } from '../systems/AssetManager';
+import { SoundManager } from '../systems/SoundManager';
 import { backupService } from '../services/backup/BackupService';
 import { profileService } from '../services/profile/ProfileService';
 import { saveApi } from '../services/SaveApi';
+import { bindButtonAudio } from '../ui/bindButtonAudio';
 import { downloadTextFile } from '../ui/downloadTextFile';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
@@ -30,6 +32,13 @@ export class GameOver extends Scene
     /** Menampilkan skor akhir, rekor, dan menunggu klik untuk kembali ke menu. */
     create (data?: { score?: number })
     {
+        const sound = SoundManager.getInstance();
+        sound.stopMusic();
+        sound.stopAllLoopSfx();
+        sound.setPauseDuck(1);
+        sound.setNukeDuck(1);
+        sound.playSfx(AudioKeys.GameOver);
+
         this.camera = this.cameras.main
         this.camera.setBackgroundColor(0xff0000);
 
@@ -96,6 +105,7 @@ export class GameOver extends Scene
                 }
             ).setOrigin(0.5);
             btnBackup.setInteractive({ useHandCursor: true });
+            bindButtonAudio(btnBackup);
             btnBackup.on('pointerdown', (
                 _pointer: Phaser.Input.Pointer,
                 _localX: number,

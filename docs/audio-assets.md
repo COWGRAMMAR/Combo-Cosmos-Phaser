@@ -2,7 +2,7 @@
 
 Lokasi: public/audio/ (format .mp3).
 
-> Catatan: saat ini codebase baru memuat aset image/spritesheet (src/game/config/AssetManifest.ts, src/game/systems/AssetManager.ts). Audio belum di-wire ke loader/runtime; dokumen ini jadi acuan penempatan file dan trigger pemakaian.
+> Catatan: seluruh aset audio di `public/audio/` sudah di-wire ke `AssetKeys.AudioKeys`, `AssetManifest.audio`, `AssetManager.preloadMain`, dan `SoundManager` (termasuk pemisahan volume Master/Music/SFX, throttling SFX, loop laser, ducking pause/nuke, serta UI hover/klik).
 
 ## Player
 | File | Pemakaian |
@@ -33,7 +33,7 @@ Lokasi: public/audio/ (format .mp3).
 ## Power-up
 | File | Pemakaian | Catatan |
 |---|---|---|
-| powerup-pickup.mp3 | Saat power-up diambil player | SFX pickup (umum) |
+| powerup-pickup.mp3 | Saat power-up diambil player | SFX pickup (slotted) |
 | deploy-atkspeed.mp3 | Setelah power-up ATK Speed dipakai | |
 | deploy-heal.mp3 | Setelah heal diambil player | |
 | deploy-lane.mp3 | Setelah add lane diambil player | |
@@ -44,8 +44,8 @@ Lokasi: public/audio/ (format .mp3).
 ## UI
 | File | Pemakaian |
 |---|---|
-| utton-hover.mp3 | Hover tombol |
-| utton-click.mp3 | Klik tombol |
+| button-hover.mp3 | Hover tombol |
+| button-click.mp3 | Klik tombol |
 
 ## Misc / BGM
 | File | Pemakaian | Catatan |

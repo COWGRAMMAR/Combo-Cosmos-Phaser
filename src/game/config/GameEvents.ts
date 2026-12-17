@@ -39,4 +39,12 @@ export const GameEvents = {
     VOLUME_CHANGED: 'volume-changed',
     /** Permintaan keluar ke Main Menu (dari Pause/GameOver). Game scene yang handle transisi. */
     EXIT_TO_MAIN_MENU: 'exit-to-main-menu',
+    /** Dipancarkan PlayerWeapon saat tembakan pemain dilepaskan. */
+    PLAYER_SHOT: 'player-shot',
+    /** Dipancarkan Player saat dash berhasil dimulai. */
+    PLAYER_DASHED: 'player-dashed',
+    /** Dipancarkan Enemy saat menerima damage. */
+    ENEMY_DAMAGED: 'enemy-damaged',
+    /** Dipancarkan musuh saat menembak, membawa jenis penembak primitif. */
+    ENEMY_FIRED: 'enemy-fired',
 } as const;

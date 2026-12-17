@@ -1,9 +1,11 @@
 import * as Phaser from 'phaser';
+import type { AudioKey } from '../config/AssetKeys';
 import { AssetKeys } from '../config/AssetKeys';
 import { NukeConfig } from '../config/effect/NukeConfig';
 import { DepthConfig } from '../config/DepthConfig';
 import { GameEvents } from '../config/GameEvents';
 import { ScreenConfig } from '../config/ScreenConfig';
+import { SoundManager } from './SoundManager';
 
 /**
  * Feedback visual/audio untuk nuke.
@@ -27,13 +29,11 @@ export class NukeFeedback
     /** Sisa shake yang dihitung manual supaya selaras dengan jam simulasi. */
     private shakeRemainingMs: number = 0;
 
-    /** Sisa ducking; nol berarti volume sudah dikembalikan. */
+    /** Sisa ducking dalam milidetik. */
     private duckingRemainingMs: number = 0;
 
-    private duckedPreviousVolume: number = 1;
-
-    /** Hook BGM; null saat ini karena repo belum punya aset audio. */
-    private musicSound: { volume: number } | null = null;
+    /** Status apakah ducking nuke sedang aktif agar restore berjalan sekali saja. */
+    private isDucking: boolean = false;
 
     /** Handler event disimpan supaya bisa dilepas saat destroy. */
     private readonly onNukeStarted = (): void => this.playStarted();
@@ -82,10 +82,10 @@ export class NukeFeedback
         scene.events.on(GameEvents.NUKE_IMPACT, this.onNukeImpact);
     }
 
-    /** Memasang sound BGM untuk ducking; null berarti tidak ada audio. */
-    public setMusicSound (sound: { volume: number } | null): void
+    /** Memasang pengali ducking melalui SoundManager (dipertahankan bila pemanggil masih memakai null). */
+    public setMusicSound (_sound: { volume: number } | null): void
     {
-        this.musicSound = sound;
+        // Ducking kini dikelola SoundManager.setNukeDuck agar sinkron dengan slider Music Volume.
     }
 
     /** Memajukan sisa shake dan ducking memakai delta fixed-step. */
@@ -204,46 +204,41 @@ export class NukeFeedback
         this.playSfx(NukeConfig.sfx.impact.key);
     }
 
-    /** Memainkan SFX hanya bila asetnya ada; tanpa aset tidak terjadi apa-apa. */
-    private playSfx (key: string | null): void
+    /** Memainkan SFX lewat SoundManager agar mengikuti volume SFX dan throttle. */
+    private playSfx (key: AudioKey | null): void
     {
-        if (!key || !this.scene.cache.audio.exists(key))
+        if (!key)
         {
             return;
         }
 
-        this.scene.sound.play(key);
+        SoundManager.getInstance().playSfx(key);
     }
 
-    /** Menurunkan volume BGM bila hook sound sudah dipasang. */
+    /** Menurunkan volume BGM sementara lewat SoundManager saat nuke berjalan. */
     private startDucking (): void
     {
-        const sound = this.musicSound;
-
-        if (!sound || NukeConfig.ducking.durationMs <= 0)
+        if (NukeConfig.ducking.durationMs <= 0)
         {
             return;
         }
 
-        this.duckedPreviousVolume = sound.volume;
-        sound.volume = this.duckedPreviousVolume * NukeConfig.ducking.toRatio;
+        this.isDucking = true;
         this.duckingRemainingMs = NukeConfig.ducking.startMs + NukeConfig.ducking.durationMs;
+        SoundManager.getInstance().setNukeDuck(NukeConfig.ducking.toRatio);
     }
 
-    /** Mengembalikan volume BGM ke nilai sebelum ducking, sekali saja. */
+    /** Mengembalikan volume BGM ke rasio normal setelah ducking nuke selesai. */
     private restoreDucking (): void
     {
-        if (this.duckingRemainingMs <= 0)
+        if (!this.isDucking)
         {
             return;
         }
 
+        this.isDucking = false;
         this.duckingRemainingMs = 0;
-
-        if (this.musicSound)
-        {
-            this.musicSound.volume = this.duckedPreviousVolume;
-        }
+        SoundManager.getInstance().setNukeDuck(1);
     }
 
     /** Menghentikan tween visual yang masih berjalan. */

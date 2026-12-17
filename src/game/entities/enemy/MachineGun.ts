@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { GameEvents } from '../../config/GameEvents';
 import { MachineGunConfig } from '../../config/MachineGunConfig';
 import { Team } from '../../types/Team';
 import type { AssetRef } from '../../types/AssetRef';
@@ -167,6 +168,11 @@ export class MachineGun extends Tier2Enemy
                 directionX * this.activeBulletSpeed,
                 directionY * this.activeBulletSpeed
             );
+        }
+
+        if (count > 0)
+        {
+            this.scene.events.emit(GameEvents.ENEMY_FIRED, 'machineGun');
         }
     }
 }

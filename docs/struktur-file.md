@@ -28,7 +28,8 @@ Combo-Cosmos-Phaser/
 │  ├─ config.dev.mjs
 │  └─ config.prod.mjs
 ├─ public/
-│  └─ assets/                     # sprite, audio, tilemap
+│  ├─ assets/                     # sprite, tilemap
+│  └─ audio/                      # aset audio .mp3 (22 file)
 ├─ scripts/
 │  └─ check-language-keys.mjs     # pembanding key en vs id (`node scripts\check-language-keys.mjs`; `npm run lang:check` bisa ENOENT di UNC)
 ├─ plans/
@@ -86,8 +87,9 @@ Combo-Cosmos-Phaser/
       │  ├─ HudConfig.ts          # HUD nested domain: label (shared) → left (score/combo/multiplier/dash dgn x,y,bar) → right (hp/slot/buffRow dgn x,y); single source untuk semua visual HUD
       │  ├─ PauseConfig.ts        # overlay/title/hint + offset & gaya tombol pause (tanpa config dialog)
       │  ├─ PopupConfig.ts        # data murni komponen popup: scrim, panel, warna aksi (normal/hover/danger), offset, font, maxLength nama
-      │  ├─ AssetKeys.ts          # key logis aset (texture) — sumber nama key untuk manifest
-      │  ├─ AssetManifest.ts      # data murni: entri file/placeholder, frame, dan tabel animasi
+      │  ├─ AssetKeys.ts          # key logis aset (texture) & audio (AudioKeys) — sumber nama key untuk manifest
+      │  ├─ AssetManifest.ts      # data murni: entri file/placeholder/audio, frame, dan tabel animasi
+      │  ├─ AudioConfig.ts        # data murni audio: channel (music/sfx), baseVolume, throttle anti-clipping, pauseDuckRatio
       │  ├─ GameEvents.ts         # konstanta nama event
       │  ├─ InputBindings.ts      # default binding action → key, daftar tombol sah, action yang bisa di-rebind
       │  ├─ SettingsConfig.ts     # nilai default volume + daftar action rebindable (tanpa kunci storage)
@@ -150,7 +152,7 @@ Combo-Cosmos-Phaser/
       │  ├─ PauseManager.ts       # pause/resume Game+Hud, auto-pause BLUR/HIDDEN
       │  ├─ LanguageManager.ts    # bahasa aktif: init(language), t(), setLanguage(), toggleLanguage(); memori + emit, persistensi dititip ke profileService
       │  ├─ SettingsManager.ts    # adapter tanpa state: baca/tulis lewat profileService, emit KEYBINDS_CHANGED & VOLUME_CHANGED, resetAll
-      │  ├─ SoundManager.ts        # terapkan volume tersimpan ke sound manager Phaser; subscribe VOLUME_CHANGED
+      │  ├─ SoundManager.ts        # pusat kendali audio: volume master/music/sfx, BGM, loop SFX, throttling, ducking, unlock autoplay
       │  ├─ ScoreSystem.ts        # mesin combo & skor murni (tanpa Phaser): combo, timer fixed-step, tier multiplier, scoring integer math, batch nuke, API: registerKill/addGraze/addFlat/onPlayerHit/beginBatch/endBatch/update/reset + getters read-only
       │  ├─ IHudGameSource.ts    # kontrak 4 getter sumber data HUD (Game scene wajib implementasikan)
 │  ├─ HudDataProvider.ts    # pintu baca HUD read-only: bungkus IHudGameSource, ekspos skor/combo/multiplier/timer, nyawa/dash, slot/buff aktif; tanpa mutasi, tanpa Phaser, tanpa alokasi per frame
@@ -199,6 +201,7 @@ Combo-Cosmos-Phaser/
       │  ├─ ActiveBuffRow.ts      # komponen satu baris durasi buff aktif
       │  ├─ Popup.ts               # komponen popup resmi: panel + scrim + body + input + aksi variant + message + onEscape
       │  ├─ downloadTextFile.ts   # unduh teks sebagai file lewat Blob + anchor (untuk backup)
+      │  ├─ bindButtonAudio.ts    # helper pasang SFX hover/klik tombol UI ke SoundManager
       │  └─ TranslatedText.ts     # Text yang menyimpan key + params dan refresh saat bahasa berubah
       ├─ services/
       │  ├─ SaveApi.ts           # facade tipis save untuk UI: boot state, run, highscore, warning, saran backup

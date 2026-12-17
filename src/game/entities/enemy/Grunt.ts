@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { GameEvents } from '../../config/GameEvents';
 import { GruntConfig, type GruntAimMode } from '../../config/GruntConfig';
 import type { AssetRef } from '../../types/AssetRef';
 import type { IEnemyBulletSpawner } from '../../types/IEnemyBulletSpawner';
@@ -161,5 +162,6 @@ export class Grunt extends Enemy
             directionX * speed,
             directionY * speed
         );
+        this.scene.events.emit(GameEvents.ENEMY_FIRED, 'grunt');
     }
 }

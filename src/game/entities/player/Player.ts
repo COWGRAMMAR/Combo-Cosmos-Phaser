@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { DepthConfig } from '../../config/DepthConfig';
+import { GameEvents } from '../../config/GameEvents';
 import { AnimKeys } from '../../config/AssetManifest';
 import { PlayerConfig } from '../../config/PlayerConfig';
 import type { AssetRef } from '../../types/AssetRef';
@@ -307,6 +308,7 @@ export class Player extends BaseEntity
         this._dashCooldownRemainingMs = PlayerConfig.dash.cooldownMs;
 
         this.startInvulnerability(PlayerConfig.dash.invulnMs);
+        this.scene.events.emit(GameEvents.PLAYER_DASHED);
     }
 
     /** Mengedipkan alpha selama kebal tanpa membuat tween baru. */

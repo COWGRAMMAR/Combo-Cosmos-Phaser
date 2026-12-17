@@ -8,6 +8,7 @@ import { ScreenConfig } from '../config/ScreenConfig';
 import { AssetManager } from '../systems/AssetManager';
 import { saveApi } from '../services/SaveApi';
 import { InputAction } from '../types/InputAction';
+import { bindButtonAudio } from '../ui/bindButtonAudio';
 import { Popup } from '../ui/Popup';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
@@ -93,6 +94,7 @@ export class Pause extends Scene
             stroke: PauseConfig.button.stroke, strokeThickness: PauseConfig.button.strokeThickness
         }).setOrigin(0.5);
         this.btnSettings.setInteractive({ useHandCursor: true });
+        bindButtonAudio(this.btnSettings);
         this.btnSettings.on('pointerdown', (
             _pointer: Phaser.Input.Pointer,
             _localX: number,
@@ -113,6 +115,7 @@ export class Pause extends Scene
             stroke: PauseConfig.button.stroke, strokeThickness: PauseConfig.button.strokeThickness
         }).setOrigin(0.5);
         this.btnMainMenu.setInteractive({ useHandCursor: true });
+        bindButtonAudio(this.btnMainMenu);
         this.btnMainMenu.on('pointerdown', (
             _pointer: Phaser.Input.Pointer,
             _localX: number,
