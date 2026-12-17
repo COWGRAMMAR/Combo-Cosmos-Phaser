@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { GameEvents } from '../../config/GameEvents';
 import { MissileCruiserConfig } from '../../config/MissileCruiserConfig';
 import { Team } from '../../types/Team';
 import type { AssetRef } from '../../types/AssetRef';
@@ -178,6 +179,11 @@ export class MissileCruiser extends Tier2Enemy
                 this.activeHomingDurationMs,
                 MissileCruiserConfig.weapon.missileTint
             );
+        }
+
+        if (count > 0)
+        {
+            this.scene.events.emit(GameEvents.ENEMY_FIRED, 'missileCruiser');
         }
     }
 }

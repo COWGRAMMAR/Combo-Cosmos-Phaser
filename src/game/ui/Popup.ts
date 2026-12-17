@@ -3,6 +3,7 @@ import { PopupConfig, type PopupStyle, type PopupStyleName } from '../config/Pop
 import { ScreenConfig } from '../config/ScreenConfig';
 import { AssetManager } from '../systems/AssetManager';
 import type { TranslationParams } from '../types/Language';
+import { bindButtonAudio } from './bindButtonAudio';
 import { TranslatedText } from './TranslatedText';
 
 /** Satu tombol popup: label terjemahan + aksi dengan nilai input saat ini. */
@@ -243,6 +244,7 @@ export class Popup extends Phaser.GameObjects.Container
                 : PopupConfig.button.hoverColor;
 
             button.setInteractive({ useHandCursor: true });
+            bindButtonAudio(button);
             button.on('pointerover', () => button.setColor(hoverColor));
             button.on('pointerout', () => button.setColor(initialColor));
             button.on('pointerdown', (

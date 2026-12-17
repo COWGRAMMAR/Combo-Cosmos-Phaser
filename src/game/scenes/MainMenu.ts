@@ -1,10 +1,12 @@
 import { Scene, GameObjects } from 'phaser';
-import { AssetKeys } from '../config/AssetKeys';
+import { AssetKeys, AudioKeys } from '../config/AssetKeys';
 import { ScreenConfig } from '../config/ScreenConfig';
+import { SoundManager } from '../systems/SoundManager';
 import { backupService } from '../services/backup/BackupService';
 import type { Profile } from '../services/profile/ProfileTypes';
 import { profileService } from '../services/profile/ProfileService';
 import { saveApi } from '../services/SaveApi';
+import { bindButtonAudio } from '../ui/bindButtonAudio';
 import { downloadTextFile } from '../ui/downloadTextFile';
 import { Popup, type PopupOptions } from '../ui/Popup';
 import { TranslatedText } from '../ui/TranslatedText';
@@ -39,6 +41,12 @@ export class MainMenu extends Scene
     create ()
     {
         const center = ScreenConfig.center;
+        const sound = SoundManager.getInstance();
+
+        sound.stopSfx(AudioKeys.GameOver);
+        sound.setPauseDuck(1);
+        sound.setNukeDuck(1);
+        sound.playMusic(AudioKeys.MainMenuTheme);
 
         this.popup = undefined;
 
@@ -60,6 +68,7 @@ export class MainMenu extends Scene
             stroke: '#000000', strokeThickness: 4
         }).setOrigin(0.5);
         btnStart.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btnStart);
         btnStart.on('pointerdown', () => {
 
             // Ada checkpoint: tanya lanjut atau mulai baru. Tanpa checkpoint langsung mulai.
@@ -79,6 +88,7 @@ export class MainMenu extends Scene
             stroke: '#000000', strokeThickness: 4
         }).setOrigin(0.5);
         btnSettings.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btnSettings);
         btnSettings.on('pointerdown', () => {
 
             // Buka scene pengaturan, beri tahu caller.
@@ -92,6 +102,7 @@ export class MainMenu extends Scene
             stroke: '#000000', strokeThickness: 4
         }).setOrigin(0.5);
         btnBackup.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btnBackup);
         btnBackup.on('pointerdown', () => this.showBackupPopup());
 
         // Warning storage hanya sekali per sesi.

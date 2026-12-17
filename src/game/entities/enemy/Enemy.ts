@@ -74,6 +74,7 @@ export class Enemy extends BaseEntity
         this.setTintMode(Phaser.TintModes.FILL);
         this.setTint(EnemyConfig.hitFlash.color);
         this.hitFlashRemainingMs = EnemyConfig.hitFlash.durationMs;
+        this.scene.events.emit(GameEvents.ENEMY_DAMAGED);
     }
 
     /** Mematikan siluet merah saat durasinya habis. */
