@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Nilai yang bisa diubah untuk musuh dan peluru musuh.
  * File ini adalah titik utama yang akan diubah saat menambah jenis musuh.
  */
@@ -26,7 +26,10 @@ export const EnemyConfig = {
         /** Skala akhir saat ledakan hampir hilang. */
         scaleTo: 2.2,
         /** Jumlah sprite yang disiapkan; pool penuh membuat ledakan dilewati. */
-        poolSize: 32
+        poolSize: 32,
+        frameWidth: 48,
+        frameHeight: 48,
+        frameCount: 5
     },
     bullet: {
         /** Kecepatan default peluru musuh, dalam piksel per detik. */

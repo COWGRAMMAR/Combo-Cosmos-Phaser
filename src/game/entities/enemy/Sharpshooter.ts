@@ -73,6 +73,7 @@ export class Sharpshooter extends Tier2Enemy
         this.activeBulletsPerVolley = params?.bulletsPerVolley ?? weapon.bulletsPerVolley;
         this.activeSpreadAngleDeg = params?.spreadAngleDeg ?? weapon.spreadAngleDeg;
         this.activeBulletSpeed = params?.bulletSpeed ?? weapon.bulletSpeed;
+        this.setTurretFrame(this.activeBulletsPerVolley >= 3 ? 1 : 0);
         this.spawn(params?.maxHP ?? SharpshooterConfig.maxHp);
     }
 

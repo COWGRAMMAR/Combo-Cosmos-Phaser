@@ -202,14 +202,16 @@ export class Tier2SpawnManager
 
     private buildPools(poolSize: number): void
     {
+        const bodyAsset = AssetManager.resolve(AssetKeys.EnemyUfo);
+
         for (let i = 0; i < poolSize; i++)
         {
             const machineGun = new MachineGun(
                 this.scene,
                 0,
                 0,
-                AssetManager.resolve(AssetKeys.MachineGunBody),
-                AssetManager.resolve(AssetKeys.MachineGunTurret),
+                bodyAsset,
+                AssetManager.resolve(AssetKeys.WeaponMachineGun),
                 this.spawner,
                 this.target,
                 this.nodes,
@@ -222,8 +224,8 @@ export class Tier2SpawnManager
                 this.scene,
                 0,
                 0,
-                AssetManager.resolve(AssetKeys.SharpshooterBody),
-                AssetManager.resolve(AssetKeys.SharpshooterTurret),
+                bodyAsset,
+                AssetManager.resolve(AssetKeys.WeaponSharpshooter),
                 this.spawner,
                 this.target,
                 this.nodes,
@@ -236,8 +238,8 @@ export class Tier2SpawnManager
                 this.scene,
                 0,
                 0,
-                AssetManager.resolve(AssetKeys.MissileCruiserBody),
-                AssetManager.resolve(AssetKeys.MissileCruiserTurret),
+                bodyAsset,
+                AssetManager.resolve(AssetKeys.WeaponMissileCruiser),
                 this.spawner,
                 this.target,
                 this.nodes,

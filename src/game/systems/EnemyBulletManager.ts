@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { AssetKeys } from '../config/AssetKeys';
+import { AnimKeys } from '../config/AssetManifest';
 import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { EnemyConfig } from '../config/EnemyConfig';
 import { EnemyBullet, homingMoveStep } from '../entities/bullet/EnemyBullet';
@@ -44,6 +45,7 @@ export class EnemyBulletManager implements IHomingMissileSpawner
 
     /** Cached options untuk spawnHoming, tidak dialokasikan tiap frame. */
     private readonly homingSpawnOptionsCache: EnemyBulletSpawnOptions = {};
+    private readonly missileAsset: AssetRef;
 
     /**
      * Membuat pool peluru musuh dan mengisinya di awal.
@@ -57,6 +59,7 @@ export class EnemyBulletManager implements IHomingMissileSpawner
         this.onPlayerHit = onPlayerHit;
         this.onGraze = onGraze;
         this.bulletAsset = AssetManager.resolve(AssetKeys.EnemyBullet);
+        this.missileAsset = AssetManager.resolve(AssetKeys.EnemyBulletMissile);
 
         this.group = scene.add.group({
             classType: EnemyBullet,
@@ -301,6 +304,8 @@ export class EnemyBulletManager implements IHomingMissileSpawner
         }
 
         bullet.deactivate();
+        bullet.stop();
+        bullet.setTexture(this.bulletAsset.texture, this.bulletAsset.frame);
         this._activeCount--;
         this._idle.push(bullet);
     }
@@ -332,7 +337,8 @@ export class EnemyBulletManager implements IHomingMissileSpawner
 
         if (bullet)
         {
-            bullet.setRotation(Math.atan2(velocityY, velocityX));
+            // Sprite misil menghadap atas saat rotasi 0.
+            bullet.setRotation(Math.atan2(velocityX, -velocityY));
         }
 
         return bullet;
@@ -340,8 +346,7 @@ export class EnemyBulletManager implements IHomingMissileSpawner
 
     /**
      * Implementasi IHomingMissileSpawner.spawnMissile.
-     * Mengabaikan tekstur placeholder karena misil pakai enemyBullet texture
-     * yang sudah ditentukan di AssetManifest.
+     * Misil cruiser memakai tekstur khusus, tint tetap diteruskan dari config.
      */
     public spawnMissile(
         x: number,
@@ -354,6 +359,25 @@ export class EnemyBulletManager implements IHomingMissileSpawner
         tint?: number
     ): EnemyBullet | null
     {
-        return this.spawnHoming(x, y, velocityX, velocityY, target, steerRadPerSec, homingMs, tint);
+        this.homingSpawnOptionsCache.moveStep = homingMoveStep;
+
+        const bullet = this.spawn(x, y, velocityX, velocityY, {
+            ...this.homingSpawnOptionsCache,
+            homingTarget: target as { readonly x: number; readonly y: number; readonly active: boolean },
+            homingRemainingMs: homingMs,
+            steerRadPerSec: steerRadPerSec,
+            tint,
+            texture: this.missileAsset.texture,
+            frame: this.missileAsset.frame
+        });
+
+        if (bullet)
+        {
+            // Sprite misil menghadap atas saat rotasi 0.
+            bullet.setRotation(Math.atan2(velocityX, -velocityY));
+            bullet.play(AnimKeys.EnemyMissile, true);
+        }
+
+        return bullet;
     }
 }

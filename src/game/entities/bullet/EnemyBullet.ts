@@ -28,6 +28,10 @@ export interface EnemyBulletSpawnOptions
     steerRadPerSec?: number;
     /** Tint warna peluru (opsional). */
     tint?: number;
+    /** Tekstur opsional (mis. misil cruiser). */
+    texture?: string;
+    /** Frame opsional untuk tekstur. */
+    frame?: string | number;
 }
 
 /** Gerak lurus default: posisi ditambah kecepatan dikali delta. */
@@ -61,7 +65,8 @@ export const homingMoveStep: EnemyBulletMoveStep = (bullet, delta) =>
 
         bullet.velocityX = Math.cos(newAngle) * speed;
         bullet.velocityY = Math.sin(newAngle) * speed;
-        bullet.setRotation(newAngle);
+        // Sprite misil menghadap atas saat rotasi 0.
+        bullet.setRotation(Math.atan2(bullet.velocityX, -bullet.velocityY));
 
         bullet.homingRemainingMs -= delta;
     }
@@ -116,6 +121,11 @@ export class EnemyBullet extends Bullet
     ): void
     {
         this.activate(x, y);
+
+        if (options?.texture)
+        {
+            this.setTexture(options.texture, options.frame);
+        }
 
         this.velocityX = velocityX;
         this.velocityY = velocityY;
