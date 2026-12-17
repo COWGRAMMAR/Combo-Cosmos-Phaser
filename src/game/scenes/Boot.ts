@@ -1,8 +1,8 @@
 import { Scene } from 'phaser';
+import { AssetKeys } from '../config/AssetKeys';
 import { LanguageConfig } from '../config/language/LanguageConfig';
 import { PopupConfig } from '../config/PopupConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
-import { WorldConfig } from '../config/WorldConfig';
 import { saveApi } from '../services/SaveApi';
 import { profileService } from '../services/profile/ProfileService';
 import { storageLayer } from '../services/storage/StorageLayer';
@@ -50,9 +50,10 @@ export class Boot extends Scene
 
         bindDesignCamera(this);
 
-        // Background supaya popup nama punya latar yang terlihat.
+        // Background sama seperti menu utama supaya popup nama punya latar yang terlihat.
         const center = ScreenConfig.center;
-        this.add.rectangle(center.x, center.y, ScreenConfig.width, ScreenConfig.height, WorldConfig.background.color);
+        this.add.image(center.x, center.y, AssetKeys.Background)
+            .setDisplaySize(ScreenConfig.width, ScreenConfig.height);
 
         const boot = saveApi.getBootState();
 
