@@ -26,8 +26,8 @@ Sumber: `src/game/entities/player/Player.ts:14`.
 
 | Kategori | Isi |
 | --- | --- |
-| State | `entityState: PlayerState`, `inputSource: IInputSource`, `_weapon?: PlayerWeapon`, `_lives: number`, `shieldActive: boolean`, `_dashRemainingMs`, `_dashCooldownRemainingMs`, `dashDirX`, `dashDirY`, `_inputAxisX`, `_inputAxisY`, `_inputDashJustDown`, `_inputFireDown` |
-| Behavior | `applyHit()`, `startInvulnerability(durationMs)`, `isDamageImmune()`, `setShield(active)`, `addLife()`, `restoreLives(lives)`, `isDashing()`, `isDashReady()`, `captureFrameInput()`, `updateEntity(time, delta)`, `resetForPool(x, y)`, `die()` |
+| State | `entityState: PlayerState`, `inputSource: IInputSource`, `_weapon?: PlayerWeapon`, `_lives: number`, `shieldActive: boolean`, `_dashRemainingMs`, `_dashCooldownRemainingMs`, `dashDirX`, `dashDirY`, `_inputAxisX`, `_inputAxisY`, `_inputDashJustDown`, `_inputFireDown`, `_laneAnimIndex`, `LANE_ANIMS` |
+| Behavior | `applyHit()`, `startInvulnerability(durationMs)`, `isDamageImmune()`, `setShield(active)`, `addLife()`, `restoreLives(lives)`, `isDashing()`, `isDashReady()`, `captureFrameInput()`, `updateEntity(time, delta)`, `syncLaneAnimation()`, `resetForPool(x, y)`, `die()` |
 | Responsibility | Mengelola nyawa, shield, dash, dan pergerakan. Menangkap input sekali per frame lalu meneruskannya ke senjata. Menentukan kematian berbasis sisa nyawa, bukan HP `BaseEntity`. |
 
 `isAlive()` dioverride agar berbasis `_lives > 0`. `applyHit()` mengurangi satu nyawa dan memulai kebal bila masih ada nyawa. `isDamageImmune()` menggabungkan kebal waktu dan shield.
@@ -54,7 +54,7 @@ Sumber: `src/game/entities/player/PlayerWeapon.ts:11`.
 | Behavior | `update(delta, muzzleX, muzzleY, firing)`, `cycleLanes()`, `setLanes(count)`, `addLane()`, `setCooldownMultiplier(multiplier)`, `setFiringEnabled(enabled)`, `releaseBullet(bullet)`, `reset()`, `clearAll()`, `cullOffScreen()`, `fire(x, y)` |
 | Responsibility | Mengatur cooldown dan jumlah jalur tembak. Memiliki pool `PlayerBullet` dan free-list idle. Menembakkan satu peluru per jalur dengan offset simetris. Mengembalikan peluru yang keluar layar ke pool. |
 
-Kelas ini hanya menerima posisi muzzle dan status tombol tembak, sehingga tidak ada ketergantungan balik ke `Player`.
+Kelas ini hanya menerima posisi muzzle dan status tombol tembak, sehingga tidak ada ketergantungan balik ke `Player`. `Player` membaca `laneCount` dari weapon lewat getter untuk memilih animasi pesawat yang sesuai.
 
 ### 1.5 `PlayerBullet`
 
@@ -66,7 +66,7 @@ Sumber: `src/game/entities/bullet/PlayerBullet.ts:11`, induk abstrak di `src/gam
 | Behavior | `activate(x, y)`, `deactivate()`, `fire(x, y, velocityX, velocityY)` |
 | Responsibility | Menjadi peluru pemain dengan body fisika Arcade. Mengaktifkan dan menghentikan body saat dipakai atau dikembalikan ke pool. Tidak memakai `collideWorldBounds` karena peluru akan menumpuk di tepi layar. |
 
-`Bullet` sengaja hanya mewarisi `Phaser.GameObjects.Image` tanpa body supaya peluru musuh tetap ringan.
+`Bullet` mewarisi `Phaser.GameObjects.Sprite` supaya peluru yang butuh animasi, misalnya misil, bisa memanggil `play()`. Peluru musuh tetap tanpa body fisika. Peluru pemain menambah body sendiri di `PlayerBullet`.
 
 ### 1.6 `ScoreSystem`
 
@@ -170,6 +170,7 @@ classDiagram
         -_dashCooldownRemainingMs: number
         -_weapon: PlayerWeapon
         -inputSource: IInputSource
+        -_laneAnimIndex: number
         +applyHit() boolean
         +startInvulnerability(durationMs) void
         +isDamageImmune() boolean
@@ -178,6 +179,7 @@ classDiagram
         +restoreLives(lives) void
         +isDashReady() boolean
         +updateEntity(time, delta) void
+        +syncLaneAnimation() void
         +die() void
     }
 
