@@ -3,6 +3,7 @@
     "game_over.screen.title": "Game Over",
     "game_over.screen.score": "Score: {score}",
     "game_over.screen.best": "Best: {score}",
+    "game_over.screen.continue_hint": "Click to continue",
     "pause.overlay.title": "PAUSED",
     "pause.overlay.hint": "Click or press ESC to resume",
     "hud.left.score_label": "SCORE",
@@ -40,6 +41,7 @@
     "pause.button.settings": "Settings",
     "pause.button.main_menu": "Main Menu",
     "pause.confirm.title": "Return to Main Menu?",
+    "pause.confirm.has_run": "A checkpoint is saved. You can continue from the last cleared wave.",
     "pause.confirm.no_run": "All progress in this run will be lost and cannot be continued.",
     "pause.confirm.cancel": "Cancel",
     "pause.confirm.exit": "Exit",
@@ -61,5 +63,7 @@
     "save.popup.import.current": "Current: {name} (best {score})",
     "save.import.invalid": "Backup file is not valid.",
     "save.import.failed": "Import failed. Storage write error.",
-    "save.button.cancel": "Cancel"
+    "save.button.cancel": "Cancel",
+    "game.wave.label": "Wave {wave}",
+    "game.wave.clear": "Wave Clear"
 }

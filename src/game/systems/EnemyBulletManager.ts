@@ -1,9 +1,12 @@
 import * as Phaser from 'phaser';
 import { AssetKeys } from '../config/AssetKeys';
+import { AnimKeys } from '../config/AssetManifest';
 import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { EnemyConfig } from '../config/EnemyConfig';
-import { EnemyBullet } from '../entities/bullet/EnemyBullet';
+import { EnemyBullet, homingMoveStep } from '../entities/bullet/EnemyBullet';
 import type { EnemyBulletSpawnOptions } from '../entities/bullet/EnemyBullet';
+import type { IHomingMissileSpawner } from '../types/IHomingMissileSpawner';
+import type { ITargetPosition } from '../types/ITargetPosition';
 import type { Player } from '../entities/player/Player';
 import type { AssetRef } from '../types/AssetRef';
 import { AssetManager } from './AssetManager';
@@ -13,7 +16,7 @@ import { AssetManager } from './AssetManager';
  * Peluru tidak memakai body fisika: pergerakan, pengecekan keluar layar, dan
  * tabrakan dengan pemain dihitung manual dalam satu pass per frame.
  */
-export class EnemyBulletManager
+export class EnemyBulletManager implements IHomingMissileSpawner
 {
     private readonly group: Phaser.GameObjects.Group;
     /** Cache semua peluru agar loop tidak membuat array baru setiap frame. */
@@ -40,6 +43,10 @@ export class EnemyBulletManager
     /** Total waktu yang dihabiskan di spawn() selama frame ini, dalam milidetik. */
     private _spawnMsThisFrame: number = 0;
 
+    /** Cached options untuk spawnHoming, tidak dialokasikan tiap frame. */
+    private readonly homingSpawnOptionsCache: EnemyBulletSpawnOptions = {};
+    private readonly missileAsset: AssetRef;
+
     /**
      * Membuat pool peluru musuh dan mengisinya di awal.
      * Callback onPlayerHit dipakai tahap berikutnya untuk event 'player-hit';
@@ -52,6 +59,7 @@ export class EnemyBulletManager
         this.onPlayerHit = onPlayerHit;
         this.onGraze = onGraze;
         this.bulletAsset = AssetManager.resolve(AssetKeys.EnemyBullet);
+        this.missileAsset = AssetManager.resolve(AssetKeys.EnemyBulletMissile);
 
         this.group = scene.add.group({
             classType: EnemyBullet,
@@ -296,7 +304,80 @@ export class EnemyBulletManager
         }
 
         bullet.deactivate();
+        bullet.stop();
+        bullet.setTexture(this.bulletAsset.texture, this.bulletAsset.frame);
         this._activeCount--;
         this._idle.push(bullet);
+    }
+
+    /**
+     * Memunculkan satu misil penjejak (homing) ke target.
+     * Menggunakan cached options untuk menghindari alokasi.
+     */
+    public spawnHoming(
+        x: number,
+        y: number,
+        velocityX: number,
+        velocityY: number,
+        target: { readonly x: number; readonly y: number; readonly active: boolean },
+        steerRadPerSec: number,
+        homingMs: number,
+        tint?: number
+    ): EnemyBullet | null
+    {
+        this.homingSpawnOptionsCache.moveStep = homingMoveStep;
+
+        const bullet = this.spawn(x, y, velocityX, velocityY, {
+            ...this.homingSpawnOptionsCache,
+            homingTarget: target as { readonly x: number; readonly y: number; readonly active: boolean },
+            homingRemainingMs: homingMs,
+            steerRadPerSec: steerRadPerSec,
+            tint
+        });
+
+        if (bullet)
+        {
+            // Sprite misil menghadap atas saat rotasi 0.
+            bullet.setRotation(Math.atan2(velocityX, -velocityY));
+        }
+
+        return bullet;
+    }
+
+    /**
+     * Implementasi IHomingMissileSpawner.spawnMissile.
+     * Misil cruiser memakai tekstur khusus, tint tetap diteruskan dari config.
+     */
+    public spawnMissile(
+        x: number,
+        y: number,
+        velocityX: number,
+        velocityY: number,
+        target: ITargetPosition,
+        steerRadPerSec: number,
+        homingMs: number,
+        tint?: number
+    ): EnemyBullet | null
+    {
+        this.homingSpawnOptionsCache.moveStep = homingMoveStep;
+
+        const bullet = this.spawn(x, y, velocityX, velocityY, {
+            ...this.homingSpawnOptionsCache,
+            homingTarget: target as { readonly x: number; readonly y: number; readonly active: boolean },
+            homingRemainingMs: homingMs,
+            steerRadPerSec: steerRadPerSec,
+            tint,
+            texture: this.missileAsset.texture,
+            frame: this.missileAsset.frame
+        });
+
+        if (bullet)
+        {
+            // Sprite misil menghadap atas saat rotasi 0.
+            bullet.setRotation(Math.atan2(velocityX, -velocityY));
+            bullet.play(AnimKeys.EnemyMissile, true);
+        }
+
+        return bullet;
     }
 }

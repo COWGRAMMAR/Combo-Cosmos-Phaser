@@ -137,6 +137,7 @@ Tambahkan entri di `AssetManifest.animations`, ekspos key-nya lewat `AnimKeys`, 
 | `Game.ts` → `EnemyExplosionPool` | `AssetKeys.EnemyExplosion` | `resolve()` → constructor `AssetRef` → sprite pool |
 | `Game.ts` → `PlayerWeapon` | `AssetKeys.PlayerBullet` | `resolve()` → constructor `AssetRef` → `group.create(x, y, texture, frame)` |
 | `EnemyBulletManager` | `AssetKeys.EnemyBullet` | `resolve()` internal di constructor |
+| `Boot` | `AssetKeys.Background` | `add.image(...)` (latar popup nama) |
 | `Preloader` | `AssetKeys.Background` | `add.image(...)` |
 | `MainMenu` | `AssetKeys.Background`, `AssetKeys.Logo` | `add.image(...)` |
 | `GameOver` | `AssetKeys.Background` | `add.image(...)` |

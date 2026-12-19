@@ -1,5 +1,6 @@
 import { EnemyTestConfig } from '../../debug/EnemyTestConfig';
 import { GruntConfig } from '../../config/GruntConfig';
+import { EnemyManager } from './EnemyManager';
 import { GruntPool } from './GruntPool';
 import type { IGruntFormation } from './IGruntFormation';
 import { RainFormation } from './RainFormation';
@@ -9,30 +10,45 @@ import { WallFormation } from './WallFormation';
 
 /**
  * Menjalankan satu skenario tes Grunt tanpa WaveManager.
- * Skenario dimulai sekali per start(); tombol reset memanggil restart().
+ * `EnemyTestConfig` dari debug yang memutuskan apakah Grunt boleh aktif;
+ * class ini hanya membaca skenario dan menggerakkan formasi.
  * Skenario single/wall/stream memunculkan pola sekali, rain mengulanginya.
  */
 export class GruntTestRunner
 {
     private readonly pool: GruntPool;
+    private readonly manager?: EnemyManager;
     private formation?: IGruntFormation;
 
-    /** Menyimpan pool yang akan diisi sesuai skenario aktif. */
-    constructor(pool: GruntPool)
+    /** Menyimpan pool/manager yang akan diisi sesuai skenario aktif. */
+    constructor(poolOrManager: GruntPool | EnemyManager)
     {
-        this.pool = pool;
+        if (poolOrManager instanceof GruntPool)
+        {
+            this.pool = poolOrManager;
+        }
+        else
+        {
+            this.manager = poolOrManager;
+            this.pool = poolOrManager.getGruntPool();
+        }
     }
 
-    /** Mereset pool lalu memulai skenario yang sedang dipilih. */
-    public start(): void
+    /** Mengosongkan pool dan menghentikan formasi tanpa memulai skenario baru. */
+    public reset(): void
     {
+        if (this.manager)
+        {
+            this.manager.clearGruntFormation();
+        }
         this.pool.reset();
         this.formation = undefined;
+    }
 
-        if (!EnemyTestConfig.enabled)
-        {
-            return;
-        }
+    /** Mereset pool lalu memulai skenario Grunt yang sedang dipilih. */
+    public start(): void
+    {
+        this.reset();
 
         switch (EnemyTestConfig.scenario)
         {

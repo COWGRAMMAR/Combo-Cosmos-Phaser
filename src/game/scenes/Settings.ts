@@ -5,6 +5,7 @@ import { LanguageManager } from '../systems/LanguageManager';
 import { SettingsManager, type KeybindsChangedPayload } from '../systems/SettingsManager';
 import { SoundManager } from '../systems/SoundManager';
 import { InputAction } from '../types/InputAction';
+import { bindButtonAudio } from '../ui/bindButtonAudio';
 import { TranslatedText } from '../ui/TranslatedText';
 import { GameEvents } from '../config/GameEvents';
 import { REBINDABLE_ACTIONS } from '../config/InputBindings';
@@ -13,6 +14,7 @@ import { ScreenConfig } from '../config/ScreenConfig';
 import { computeFit } from '../utils/computeFit';
 import { normalizeKeyName } from '../utils/normalizeKeyName';
 import type { VolumeType } from '../config/SettingsConfig';
+import { AssetKeys } from '../config/AssetKeys';
 
 /**
  * Scene pengaturan game dengan tiga kolom: Keybinds, Audio, dan Language.
@@ -135,6 +137,8 @@ export class Settings extends Scene
             ScreenConfig.width, ScreenConfig.height,
             0x0f172a, 1
         ).setOrigin(0);
+
+        this.add.image(this.centerX, this.centerY, AssetKeys.UiSettings).setOrigin(0.5);
     }
 
     /** Membuat judul scene. */
@@ -164,7 +168,7 @@ export class Settings extends Scene
             startY,
             'settings.section.keybinds',
             undefined,
-            { fontFamily: 'Arial', fontSize: 30, color: '#94a3b8' }
+            { fontFamily: 'Arial', fontSize: 30, color: '#ffffff' }
         ).setOrigin(0.5);
 
         REBINDABLE_ACTIONS.forEach((action, index) => {
@@ -196,6 +200,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial', fontSize: 22, color: '#ffffff', stroke: '#000000', strokeThickness: 3 }
         ).setOrigin(0, 0.5);
         keyButton.setInteractive({ useHandCursor: true });
+        bindButtonAudio(keyButton);
         this.keybindButtons.set(action, keyButton);
 
         // Klik tombol kunci untuk memulai listening mode.
@@ -297,7 +302,7 @@ export class Settings extends Scene
             startY,
             'settings.section.audio',
             undefined,
-            { fontFamily: 'Arial', fontSize: 30, color: '#94a3b8' }
+            { fontFamily: 'Arial', fontSize: 30, color: '#ffffff' }
         ).setOrigin(0.5);
 
         const sliders = [
@@ -333,7 +338,7 @@ export class Settings extends Scene
         // Nilai persen.
         const valueText = this.add.text(
             colX + 150, y + 40, `${initialPct}%`,
-            { fontFamily: 'Arial', fontSize: 20, color: '#94a3b8' }
+            { fontFamily: 'Arial', fontSize: 20, color: '#ffffff' }
         ).setOrigin(0, 0.5);
 
         // Background slider (posisi x di tepi kiri, origin 0). Klik di track memindahkan slider.
@@ -393,7 +398,7 @@ export class Settings extends Scene
     /** Membuat kolom Language (kanan) dengan tombol EN dan IND. */
     private createLanguageColumn(): void
     {
-        const startY = this.centerY - 180;
+        const startY = this.centerY - 60;
 
         new TranslatedText(
             this,
@@ -401,7 +406,7 @@ export class Settings extends Scene
             startY,
             'settings.section.language',
             undefined,
-            { fontFamily: 'Arial', fontSize: 30, color: '#94a3b8' }
+            { fontFamily: 'Arial', fontSize: 30, color: '#ffffff' }
         ).setOrigin(0.5);
 
         // Tombol EN.
@@ -411,6 +416,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial Black', fontSize: 36, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btnEn.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btnEn);
         btnEn.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('en');
         });
@@ -423,6 +429,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial Black', fontSize: 36, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btnId.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btnId);
         btnId.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('id');
         });
@@ -440,8 +447,8 @@ export class Settings extends Scene
         }
 
         const active = LanguageManager.getInstance().getLanguage();
-        this.btnEn.setColor(active === 'en' ? '#22c55e' : '#94a3b8');
-        this.btnId.setColor(active === 'id' ? '#22c55e' : '#94a3b8');
+        this.btnEn.setColor(active === 'en' ? '#22c55e' : '#ffffff');
+        this.btnId.setColor(active === 'id' ? '#22c55e' : '#ffffff');
     }
 
     /** Membuat tombol Reset di atas tombol Back. */
@@ -455,6 +462,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial Black', fontSize: 28, color: '#f8fafc', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btn.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btn);
 
         btn.on('pointerdown', () => {
             SettingsManager.getInstance().resetAll();
@@ -474,6 +482,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btn.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btn);
 
         btn.on('pointerdown', () => {
 

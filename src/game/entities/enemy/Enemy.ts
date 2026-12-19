@@ -74,6 +74,7 @@ export class Enemy extends BaseEntity
         this.setTintMode(Phaser.TintModes.FILL);
         this.setTint(EnemyConfig.hitFlash.color);
         this.hitFlashRemainingMs = EnemyConfig.hitFlash.durationMs;
+        this.scene.events.emit(GameEvents.ENEMY_DAMAGED);
     }
 
     /** Mematikan siluet merah saat durasinya habis. */
@@ -97,9 +98,9 @@ export class Enemy extends BaseEntity
     }
 
     /** Mengaktifkan ulang musuh dari pool dengan warna dan timer yang bersih. */
-    public resetForPool(x: number, y: number): void
+    public resetForPool(x: number, y: number, maxHp?: number): void
     {
-        super.resetForPool(x, y);
+        super.resetForPool(x, y, maxHp);
 
         this.clearHitFlash();
     }

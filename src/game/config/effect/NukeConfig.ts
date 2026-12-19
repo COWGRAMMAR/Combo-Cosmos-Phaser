@@ -1,3 +1,5 @@
+import { AudioKeys } from '../AssetKeys';
+
 /**
  * Data murni untuk feedback nuke: bola api, flash, shake, audio, dan imun.
  * Folder `effect/` sengaja disiapkan supaya efek power-up lain bisa
@@ -7,12 +9,13 @@
 export const NukeConfig = {
     fireball: {
         durationMs: 250,
-        radius: 24,
-        color: 0xff7a18,
+        displaySize: 48,
         startScale: 0.4,
         endScale: 3.2,
         startAlpha: 0.9,
-        endAlpha: 0
+        endAlpha: 0,
+        startAngle: 0,
+        endAngle: 180
     },
     flash: {
         startMs: 250,
@@ -30,7 +33,7 @@ export const NukeConfig = {
     sfx: {
         whoosh: {
             startMs: 0,
-            key: null
+            key: AudioKeys.DeployNuke
         },
         impact: {
             startMs: 250,

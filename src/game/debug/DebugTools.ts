@@ -1,9 +1,13 @@
 import * as Phaser from 'phaser';
 import { DebugConfig } from './DebugConfig';
+import { DepthConfig } from '../config/DepthConfig';
 import { PowerUpConfig } from '../config/PowerUpConfig';
 import { PlayerConfig } from '../config/PlayerConfig';
 import type { DebugMode } from './DebugMode';
 import { PowerUpType } from '../types/PowerUpType';
+import type { AnchoringNodeManager } from '../entities/enemy/movement/AnchoringNodeManager';
+import type { Tier2Enemy } from '../entities/enemy/Tier2Enemy';
+import type { Tier2EnemyType } from '../types/Tier2EnemyType';
 import type { PowerUpItem } from '../systems/power-ups/PowerUpItem';
 
 /** Aksi gameplay yang dipanggil oleh delapan slot unit test debug. */
@@ -21,6 +25,8 @@ export interface DebugActions
     scoreAction: (index: number) => void;
     /** Memaksa pemain mati untuk uji alur game over. */
     killPlayer: () => void;
+    /** Memunculkan satu unit Tier 2 dari pool saat debug aktif. */
+    spawnTier2: (kind: Tier2EnemyType) => void;
 }
 
 /**
@@ -41,6 +47,8 @@ export class DebugTools
         panel: Phaser.Input.Keyboard.Key;
     };
     private readonly unitTestKeys: Phaser.Input.Keyboard.Key[];
+    /** Tombol unik I/O/M untuk spawn Tier 2; tidak terikat mode. */
+    private readonly spawnTier2Keys: Phaser.Input.Keyboard.Key[];
 
     /** Status debug global; F1 membalik nilai ini dan menggating semua aksi lain. */
     private debugActive: boolean = DebugConfig.enabled;
@@ -53,6 +61,12 @@ export class DebugTools
 
     /** Layer gambar hitbox pemain; terpisah dari pathGraphics supaya bisa dikelola independen. */
     private readonly hitboxGraphics: Phaser.GameObjects.Graphics;
+
+    /** Layer khusus garis aim semua unit Tier 2 aktif. */
+    private readonly enemyGraphics: Phaser.GameObjects.Graphics;
+
+    /** Layer status node anchoring Tier 2; terpisah dari garis aim. */
+    private readonly nodeGraphics: Phaser.GameObjects.Graphics;
 
     /** Apakah debug sedang aktif; dibaca scene untuk menggating panel. */
     public get isActive(): boolean
@@ -98,6 +112,7 @@ export class DebugTools
         };
         // Urutan slot mengikuti DebugConfig.keys.unitTest agar legend dan aksi tetap sinkron.
         this.unitTestKeys = DebugConfig.keys.unitTest.map((key) => keyboard.addKey(key));
+        this.spawnTier2Keys = DebugConfig.keys.spawnTier2.map((entry) => keyboard.addKey(entry.key));
 
         this.pathGraphics = scene.add.graphics();
         this.pathGraphics.setDepth(PowerUpConfig.render.itemDepth + DebugConfig.graphics.depthOffset);
@@ -105,6 +120,12 @@ export class DebugTools
         // Hitbox debug layer: di atas player (400) supaya terlihat, di bawah effect (500).
         this.hitboxGraphics = scene.add.graphics();
         this.hitboxGraphics.setDepth(450);
+
+        this.enemyGraphics = scene.add.graphics();
+        this.enemyGraphics.setDepth(DepthConfig.enemyBullet + DebugConfig.graphics.depthOffset);
+
+        this.nodeGraphics = scene.add.graphics();
+        this.nodeGraphics.setDepth(DepthConfig.enemyBullet + DebugConfig.graphics.depthOffset + 1);
     }
 
     /** Memeriksa tombol debug sekali per frame dengan urutan F1 → mode → slot. */
@@ -126,6 +147,15 @@ export class DebugTools
         if (!this.debugActive)
         {
             return;
+        }
+
+        // I/O/M: spawn Tier 2 langsung, tidak mengubah mode debug yang aktif.
+        for (let i = 0; i < this.spawnTier2Keys.length; i++)
+        {
+            if (Phaser.Input.Keyboard.JustDown(this.spawnTier2Keys[i]))
+            {
+                this.actions.spawnTier2(DebugConfig.keys.spawnTier2[i].type);
+            }
         }
 
         // Bacaan JustDown terjadi untuk keempat tombol agar flag tidak tertinggal di frame berikutnya.
@@ -218,6 +248,90 @@ export class DebugTools
         this.renderSpawnZone(zone);
         this.renderPlayerSpawnRing(playerPos);
         this.renderItemPaths(items);
+    }
+
+    /**
+     * Menggambar garis aim semua unit Tier 2 aktif dari badan ke posisi player.
+     * Warna mengikuti jenis unit; layer dibersihkan saat debug mati.
+     */
+    public renderEnemyAim (
+        units: readonly Tier2Enemy[] | undefined,
+        playerX: number,
+        playerY: number,
+        enabled: boolean
+    ): void
+    {
+        this.enemyGraphics.clear();
+
+        if (!enabled || !units)
+        {
+            return;
+        }
+
+        for (let i = 0; i < units.length; i++)
+        {
+            const unit = units[i];
+
+            if (!unit.active)
+            {
+                continue;
+            }
+
+            const style = this.getAimStyle(unit.kind);
+
+            this.enemyGraphics.lineStyle(style.lineWidth, style.color, style.alpha);
+            this.enemyGraphics.lineBetween(unit.x, unit.y, playerX, playerY);
+        }
+    }
+
+    /**
+     * Menggambar enam node anchoring beserta statusnya: abu-abu kosong,
+     * kuning dipesan, hijau terisi.
+     */
+    public renderAnchoringNodes (
+        nodes: AnchoringNodeManager | undefined,
+        enabled: boolean
+    ): void
+    {
+        this.nodeGraphics.clear();
+
+        if (!enabled || !nodes)
+        {
+            return;
+        }
+
+        const style = DebugConfig.graphics.anchoringNodes;
+        const count = nodes.getActiveCount();
+
+        for (let i = 0; i < count; i++)
+        {
+            const node = nodes.getNode(i);
+            const state = nodes.getState(i);
+            const color = state === 'free'
+                ? style.freeColor
+                : state === 'booked'
+                    ? style.bookedColor
+                    : style.occupiedColor;
+
+            this.nodeGraphics.lineStyle(style.lineWidth, color, style.alpha);
+            this.nodeGraphics.strokeCircle(node.x, node.y, style.radius);
+        }
+    }
+
+    /** Style garis aim sesuai jenis Tier 2, diambil dari DebugConfig tanpa alokasi. */
+    private getAimStyle (kind: Tier2EnemyType): { color: number; alpha: number; lineWidth: number }
+    {
+        if (kind === 'sharpshooter')
+        {
+            return DebugConfig.graphics.sharpshooterAim;
+        }
+
+        if (kind === 'missileCruiser')
+        {
+            return DebugConfig.graphics.missileCruiserAim;
+        }
+
+        return DebugConfig.graphics.enemyAim;
     }
 
     /** Menjalankan aksi unit test ke-N sesuai mode aktif. */
@@ -364,6 +478,8 @@ export class DebugTools
     {
         this.pathGraphics.destroy();
         this.hitboxGraphics.destroy();
+        this.enemyGraphics.destroy();
+        this.nodeGraphics.destroy();
 
         const keyboard = this.scene.input.keyboard;
 
@@ -381,6 +497,11 @@ export class DebugTools
         for (let i = 0; i < this.unitTestKeys.length; i++)
         {
             keyboard.removeKey(this.unitTestKeys[i]);
+        }
+
+        for (let i = 0; i < this.spawnTier2Keys.length; i++)
+        {
+            keyboard.removeKey(this.spawnTier2Keys[i]);
         }
     }
 }

@@ -1,9 +1,13 @@
 import { Scene } from 'phaser';
-import { AssetKeys } from '../config/AssetKeys';
+import { AssetKeys, AudioKeys } from '../config/AssetKeys';
+import { PopupConfig } from '../config/PopupConfig';
 import { ScreenConfig } from '../config/ScreenConfig';
+import { AssetManager } from '../systems/AssetManager';
+import { SoundManager } from '../systems/SoundManager';
 import { backupService } from '../services/backup/BackupService';
 import { profileService } from '../services/profile/ProfileService';
 import { saveApi } from '../services/SaveApi';
+import { bindButtonAudio } from '../ui/bindButtonAudio';
 import { downloadTextFile } from '../ui/downloadTextFile';
 import { TranslatedText } from '../ui/TranslatedText';
 import { bindDesignCamera } from '../utils/designCamera';
@@ -28,6 +32,13 @@ export class GameOver extends Scene
     /** Menampilkan skor akhir, rekor, dan menunggu klik untuk kembali ke menu. */
     create (data?: { score?: number })
     {
+        const sound = SoundManager.getInstance();
+        sound.stopMusic();
+        sound.stopAllLoopSfx();
+        sound.setPauseDuck(1);
+        sound.setNukeDuck(1);
+        sound.playSfx(AudioKeys.GameOver);
+
         this.camera = this.cameras.main
         this.camera.setBackgroundColor(0xff0000);
 
@@ -43,22 +54,34 @@ export class GameOver extends Scene
             .setDisplaySize(ScreenConfig.width, ScreenConfig.height);
         this.background.setAlpha(0.5);
 
-        this.gameover_text = new TranslatedText(this, center.x, center.y, 'game_over.screen.title', undefined, {
+        const panelStyle = PopupConfig.styles.gameover;
+        this.add.image(
+            center.x + panelStyle.imageOffsetX,
+            center.y + panelStyle.imageOffsetY,
+            AssetManager.resolve(AssetKeys.UiGameOver).texture
+        ).setDisplaySize(panelStyle.imageWidth, panelStyle.imageHeight);
+
+        this.gameover_text = new TranslatedText(this, center.x, center.y + panelStyle.titleOffsetY, 'game_over.screen.title', undefined, {
             fontFamily: 'Arial Black', fontSize: 64, color: '#ffffff',
             stroke: '#000000', strokeThickness: 8,
             align: 'center', resolution: 2
         });
         this.gameover_text.setOrigin(0.5);
 
-        new TranslatedText(this, center.x, center.y + 80, 'game_over.screen.score', { score }, {
+        new TranslatedText(this, center.x, center.y + panelStyle.bodyOffsetY, 'game_over.screen.score', { score }, {
             fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff',
             stroke: '#000000', strokeThickness: 8,
             align: 'center', resolution: 2
         }).setOrigin(0.5);
 
-        new TranslatedText(this, center.x, center.y + 140, 'game_over.screen.best', { score: best }, {
+        new TranslatedText(this, center.x, center.y + panelStyle.bodyOffsetY + 40, 'game_over.screen.best', { score: best }, {
             fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff',
             stroke: '#000000', strokeThickness: 8,
+            align: 'center', resolution: 2
+        }).setOrigin(0.5);
+
+        new TranslatedText(this, center.x, center.y + panelStyle.bodyOffsetY + 85, 'game_over.screen.continue_hint', undefined, {
+            fontFamily: 'Arial', fontSize: 20, color: '#cbd5e1',
             align: 'center', resolution: 2
         }).setOrigin(0.5);
 
@@ -82,6 +105,7 @@ export class GameOver extends Scene
                 }
             ).setOrigin(0.5);
             btnBackup.setInteractive({ useHandCursor: true });
+            bindButtonAudio(btnBackup);
             btnBackup.on('pointerdown', (
                 _pointer: Phaser.Input.Pointer,
                 _localX: number,

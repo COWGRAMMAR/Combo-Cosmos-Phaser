@@ -27,6 +27,9 @@ F1 (master) → [ / ] / \ / ; (pilih SATU mode) → panel langsung tampil → R 
 | `]` (`CLOSED_BRACKET`) | Masuk/keluar mode **power-up** | Debug aktif |
 | `\` (`BACK_SLASH`) | Masuk/keluar mode **score** | Debug aktif |
 | `;` (`SEMICOLON`) | Masuk/keluar mode **panel** ke-4 (stat umum) | Debug aktif |
+| `I` | Spawn 1 Machine Gun Tier 2 | Debug aktif |
+| `O` | Spawn 1 Sharpshooter Tier 2 | Debug aktif |
+| `M` | Spawn 1 Missile Cruiser Tier 2 | Debug aktif |
 
 Tombol `1`/`2`/`3` sengaja tidak dipakai debug karena merupakan slot gameplay (`InputAction.Slot1/2/3`). Tombol lama `8` (bahasa) dan `L` (overlay skor) sudah dihapus; bahasa tetap diganti lewat scene Settings.
 
@@ -51,6 +54,17 @@ Slot `F` mode stress mengabaikan shield/i-frame dan tetap menjalankan urutan hig
 
 Aksi lama `hit` (`P`) dan `reset skor` (`K`) tidak mendapat slot; reset skor bisa lewat restart scene. Skenario enemy **tidak auto-start** saat scene dibuat — tekan `R` pada mode stress. Jika `EnemyTestConfig.enabled = false`, slot `R` tidak melakukan apa pun.
 
+### Spawn Tier 2 di luar slot mode
+
+`I`/`O`/`M` adalah tombol unik yang **tidak termasuk delapan slot** dan tidak mengubah mode aktif. Syaratnya hanya debug menyala (F1). Mereka memanggil `Tier2SpawnManager.spawn(kind)` untuk mengambil satu unit idle dari pool (8 unit per jenis).
+
+- Unit lahir di `y = -48`, X acak `80..980`, memesan node kosong terdekat dari 6 node yang dipakai bersama ketiga jenis.
+- Terbang ke node dengan `entrySpeed` 50 px/detik, lalu diam sampai mati. Timer serangan berjalan sejak spawn, tetapi peluru pertama baru muncul saat fase Aim/Charge selesai.
+- Kalau 6 node penuh, unit masuk `overflow` dan turun dengan `overflowSpeed` 50 px/detik sampai `despawnY = 1128`.
+- Booking node dilepas otomatis setelah `bookingTimeoutMs` 10000 ms (akumulasi delta game, jadi beku saat pause).
+- Node dilepas saat unit mati, despawn, atau `R` ditekan di mode stress.
+- Posisi node dan parameter gerak ada di `src/game/config/Tier2MovementConfig.ts`.
+
 ---
 
 ## 3. Panel mengikuti mode
@@ -66,7 +80,7 @@ Panel langsung tampil begitu mode aktif; tidak ada toggle panel terpisah. `Debug
 
 Header selalu memuat `DEBUG ON/OFF | MODE: NONE/STRESS/POWERUP/SCORE/PANEL | PANEL: <mode aktif>`. Legend diambil dari `DebugConfig.unitTestLabels`, sehingga urutan tombol dan label tidak bisa beda; `unitTestLabels.panel` sengaja `[]`. Header dan legend hanya digambar oleh `DebugOverlay`; panel mode (`ScoreDebug` / `PowerUpDebugPanel`) hanya menampilkan konten uniknya.
 
-Saat debug aktif, ring hitbox pemain (hijau, outline) digambar oleh `DebugTools` terlepas mode (depth di atas player). Visual dunia power-up (zona spawn, ring jarak player, prediksi jalur item, garis arah) hanya digambar saat **mode power-up aktif**; layer selalu di-`clear()` tiap frame.
+Saat debug aktif, ring hitbox pemain (hijau, outline) digambar oleh `DebugTools` terlepas mode (depth di atas player), begitu juga garis aim dari **semua** unit Tier 2 aktif (warna per jenis) dan 6 lingkaran node anchoring: abu-abu `0x64748b` = kosong, kuning `0xfacc15` = dipesan, hijau `0x22c55e` = terisi. Keduanya memakai layer `enemyGraphics`/`nodeGraphics` terpisah dan ikut di-`clear()` saat debug mati. Visual dunia power-up (zona spawn, ring jarak player, prediksi jalur item, garis arah) hanya digambar saat **mode power-up aktif**; layer selalu di-`clear()` tiap frame.
 
 ---
 
@@ -74,14 +88,16 @@ Saat debug aktif, ring hitbox pemain (hijau, outline) digambar oleh `DebugTools`
 
 | File | Peran |
 | ---- | ----- |
-| `src/game/debug/DebugConfig.ts` | Status awal, tombol 4 mode, label (termasuk `panel`), jumlah stress, styling |
+| `src/game/debug/DebugConfig.ts` | Status awal, tombol 4 mode, `I/O/M`, label (termasuk `panel`), jumlah stress, styling aim/node |
 | `src/game/debug/DebugMode.ts` | Union tipe mode: `none \| stress \| powerup \| score \| panel` |
-| `src/game/debug/DebugTools.ts` | F1, empat mode eksklusif, delapan slot, visual jalur + hitbox pemain; tanpa toggle panel terpisah |
+| `src/game/debug/DebugTools.ts` | F1, empat mode eksklusif, delapan slot, `I/O/M`, visual jalur + hitbox + aim/node; tanpa toggle panel terpisah |
 | `src/game/debug/DebugOverlay.ts` | Panel stat + header + legend (termasuk mode `panel`) |
 | `src/game/debug/ScoreDebug.ts` | Panel skor (tanpa tombol sendiri) |
 | `src/game/debug/PowerUpDebugPanel.ts` | Panel power-up (tanpa tombol sendiri) |
 | `src/game/debug/EnemyTestConfig.ts` | Skenario enemy & tombol mulai/ulang |
-| `src/game/scenes/Game.ts` | Wiring aksi gameplay & state panel tiap frame |
+| `src/game/config/Tier2MovementConfig.ts` | Node, kecepatan, timeout, dan ukuran pool Tier 2 |
+| `src/game/systems/enemy/Tier2SpawnManager.ts` | Pool per jenis + spawn/reset/update |
+| `src/game/scenes/Game.ts` | Wiring aksi gameplay, manager Tier 2 & state panel tiap frame |
 
 ---
 
@@ -96,3 +112,7 @@ Saat debug aktif, ring hitbox pemain (hijau, outline) digambar oleh `DebugTools`
 7. Matikan `]` lalu tekan `\`: mode `SCORE` langsung tampil; `R..J` memberi kill common/elite/boss/laser/ram, graze, nuke x10, nuke x60.
 8. Tekan `F1`: debug mati, mode `none`, panel && visual jalur hilang; `8`/`L` tidak mengubah apa pun.
 9. Saat pause, semua tombol debug tidak merespons.
+10. F1 ON → tekan `I`/`O`/`M`: unit Tier 2 muncul dari atas; node berubah kuning lalu hijau saat unit tiba.
+11. Tekan berulang sampai 6 node penuh → spawn berikutnya overflow ke bawah; tidak ada dua unit di satu node.
+12. Bunuh unit di node → node kembali abu-abu; `[` + `R` mengosongkan semua Tier 2 dan node.
+13. F1 OFF → garis aim dan lingkaran node ikut hilang.

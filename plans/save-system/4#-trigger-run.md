@@ -1,7 +1,7 @@
 # Tahap 3b — Trigger Run
 
-**Status:** NUNGGU — belum ada `WaveManager`/nomor wave
-**Dependensi:** definisi final "wave clear" (sistem musuh teman), [3#-run-service.md](./3#-run-service.md)
+**Status:** SELESAI (2026-12) — diimplementasi
+**Dependensi:** `WaveManager`/nomor wave (sudah ada), [3#-run-service.md](./3#-run-service.md)
 **Plan induk:** [save-system-plan.md](./save-system-plan.md)
 **Tahap berikutnya:** [5#-api-flow-menu.md](./5#-api-flow-menu.md)
 
@@ -9,31 +9,33 @@
 
 Menghubungkan run service ke alur game: kapan checkpoint ditulis, bagaimana "Lanjut" masuk ulang ke wave tersimpan, dan urutan saat kalah.
 
-## Kontrak rinci
+## Kontrak / implementasi
 
-- Checkpoint hanya ditulis saat wave clear, SETELAH bonus clear dihitung dan nomor wave dinaikkan. Isi snapshot: wave berikutnya, score, `lives` (dari `Player.lives`), inventory saat itu.
-- Guard anti-trigger ganda: satu wave clear tidak boleh menulis berkali-kali.
-- Tidak ada penulisan di tengah wave, saat pause, atau saat `visibilitychange`.
-- Pilih "Lanjut": `consumeRun()` lalu mulai dari AWAL wave tersimpan lewat jalur spawn yang sama dengan wave biasa. Combo mulai dari awal, efek bertimer tidak ada, posisi pemain pakai posisi spawn standar awal wave. Tidak ada logika posisi di sistem save.
-- Pilih "Mulai baru": `discardRun()` lalu run baru dari wave 1.
-- Kalah: kalau score > highScore, `commitHighScore` dulu, BARU `discardRun` (urutan wajib, dua write terpisah).
+- Checkpoint ditulis saat `WAVE_CLEARED` (spawn selesai + arena bersih), lewat `Game.handleWaveCleared()`.
+- Isi snapshot: `version`, `wave` (wave berikutnya), `score` (sudah termasuk bonus clear), `lives`, `lanes` (jalur senjata), `inventory` slot.
+- Guard anti-trigger ganda ada di `WaveManager` (emit `WAVE_CLEARED` sekali per transisi clear).
+- Tidak ada penulisan di tengah wave/pause/visibilitychange (hanya event wave clear).
+- Pilih "Lanjut": `SaveApi.continueRun()` (consume/hapus snapshot) lalu `scene.start('Game', { continueSnapshot })`; `Game.applyContinueSnapshot()` restore score/lives/lanes/inventory dan mulai dari wave tersimpan via `WaveManager.startAt()`.
+- Pilih "Mulai baru": `SaveApi.startNewRun()` (discard run) lalu start Game biasa.
+- Game Over: `commitHighScore(score)` dulu, baru `discardRun()` (urutan wajib).
+- ESC exit ke main menu: tidak commit high score, tidak simpan checkpoint baru, tidak hapus run.
 - Belum ada checkpoint sebelum wave pertama di-clear.
 
-## Perkiraan file yang dibuat/disentuh
+## File terkait
 
-- `src/game/scenes/Game.ts` — hook wave clear → checkpoint, dan alur kalah (commitHighScore lalu discardRun).
-- `src/game/systems/wave/WaveManager.ts` (atau padanan dari pemilik sistem musuh) — sumber nomor wave dan event wave clear. Belum ada di repo.
-- `src/game/services/run/RunService.ts` — dipakai, tidak diubah kontraknya.
-- `docs/struktur-file.md` — perbarui bila file wave baru dibuat.
+- `src/game/scenes/Game.ts` — hook `WAVE_CLEARED`, build/save snapshot, restore continue, guard `gameOverPending`.
+- `src/game/systems/enemy/WaveManager.ts` — nomor wave, state clear, `startAt()`, emit `WAVE_CLEARED`.
+- `src/game/services/SaveApi.ts` — facade `saveRun/continueRun/discardRun/commitHighScore`.
+- `src/game/services/run/RunService.ts` — dipakai, kontrak tidak diubah.
 
 ## Checklist verifikasi
 
-- [ ] Urutan kalah terbukti: highscore tertulis sebelum run dihapus.
-- [ ] Keluar di tengah wave, lalu Start memunculkan opsi Lanjut dari checkpoint terakhir.
-- [ ] Lanjut lalu refresh sebelum clear wave berikutnya → tidak ada run lagi (sekali pakai).
-- [ ] Wave clear beruntun tidak menulis checkpoint ganda untuk wave yang sama.
+- [x] Urutan kalah: high score di-commit sebelum run dihapus.
+- [x] Wave clear menulis checkpoint sekali (guard WaveManager).
+- [x] Lanjut memakai snapshot lalu snapshot dikonsumsi (sekali pakai).
+- [x] ESC exit tidak menyentuh run.
+- [ ] Verifikasi manual end-to-end di browser tetap disarankan setelah perubahan besar.
 
 ## Catatan
 
-- Tahap ini benar-benar terblokir sampai sistem musuh punya nomor wave dan definisi wave clear. Jangan membuat `WaveManager` di luar lingkup di sini.
-- Asumsi nilai yang dipakai tetap dari config, bukan dari session log.
+- `lanes` ditambahkan ke snapshot run (v2) agar jumlah jalur senjata ikut bertahan saat continue; buff aktif berdurasi tetap tidak disimpan.

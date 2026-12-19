@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { GameEvents } from '../../config/GameEvents';
 import { PlayerConfig } from '../../config/PlayerConfig';
 import type { AssetRef } from '../../types/AssetRef';
 import { PlayerBullet } from '../bullet/PlayerBullet';
@@ -136,16 +137,33 @@ export class PlayerWeapon
         this._firingEnabled = true;
     }
 
-    /** Menonaktifkan semua peluru pemain yang masih aktif. */
+    /** Mengembalikan peluru aktif ke pool idle agar bisa dipakai lagi. */
+    public releaseBullet(bullet: PlayerBullet): void
+    {
+        if (!bullet.active)
+        {
+            return;
+        }
+
+        bullet.deactivate();
+        this._idle.push(bullet);
+    }
+
+    /** Menonaktifkan semua peluru pemain dan membangun ulang free-list. */
     public clearAll(): void
     {
+        this._idle.length = 0;
+
         for (let i = 0; i < this.bullets.length; i++)
         {
-            if (this.bullets[i].active)
+            const bullet = this.bullets[i];
+
+            if (bullet.active)
             {
-                this.bullets[i].deactivate();
-                this._idle.push(this.bullets[i]);
+                bullet.deactivate();
             }
+
+            this._idle.push(bullet);
         }
     }
 
@@ -173,8 +191,7 @@ export class PlayerWeapon
                 bullet.x + bullet.radius < bounds.x ||
                 bullet.x - bullet.radius > bounds.right
             ) {
-                bullet.deactivate();
-                this._idle.push(bullet);
+                this.releaseBullet(bullet);
             }
         }
     }
@@ -186,6 +203,7 @@ export class PlayerWeapon
         const laneCenter = (laneCount - 1) / 2;
         const spacing = PlayerConfig.weapon.laneSpacing;
         const speed = PlayerConfig.weapon.bulletSpeed;
+        let fired = false;
 
         for (let i = 0; i < laneCount; i++)
         {
@@ -199,6 +217,12 @@ export class PlayerWeapon
             }
 
             bullet.fire(laneX, y, 0, -speed);
+            fired = true;
+        }
+
+        if (fired)
+        {
+            this.scene.events.emit(GameEvents.PLAYER_SHOT);
         }
     }
 }

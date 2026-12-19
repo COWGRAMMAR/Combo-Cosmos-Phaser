@@ -51,6 +51,12 @@ export class ScoreSystem
         this._hitThisWave = false;
     }
 
+    /** Mengembalikan skor ke nilai snapshot (untuk continue run). */
+    public restoreScore(score: number): void
+    {
+        this._score = Math.max(0, Math.floor(score));
+    }
+
     /** Mulai mode batch (nuke). Tidak boleh dipanggil dua kali berturut-turut. */
     public beginBatch(): void
     {
