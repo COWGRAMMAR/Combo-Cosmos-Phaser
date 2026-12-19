@@ -33,6 +33,7 @@ dist-ssr
 desktop/**/bin/
 desktop/**/obj/
 desktop/publish/
+ComboCosmos-win-x64.zip
 
 # Hasil coverage tes
 coverage/
