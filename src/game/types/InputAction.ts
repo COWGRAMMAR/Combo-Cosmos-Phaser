@@ -15,5 +15,6 @@ export enum InputAction
     Slot3 = 'slot-3',
     Discard = 'discard',
     DiscardModifier = 'discard-modifier',
-    Pause = 'pause'
+    Pause = 'pause',
+    Fullscreen = 'fullscreen'
 }

@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { GameEvents } from '../../config/GameEvents';
 import { PlayerConfig } from '../../config/PlayerConfig';
 import type { AssetRef } from '../../types/AssetRef';
 import { PlayerBullet } from '../bullet/PlayerBullet';
@@ -202,6 +203,7 @@ export class PlayerWeapon
         const laneCenter = (laneCount - 1) / 2;
         const spacing = PlayerConfig.weapon.laneSpacing;
         const speed = PlayerConfig.weapon.bulletSpeed;
+        let fired = false;
 
         for (let i = 0; i < laneCount; i++)
         {
@@ -215,6 +217,12 @@ export class PlayerWeapon
             }
 
             bullet.fire(laneX, y, 0, -speed);
+            fired = true;
+        }
+
+        if (fired)
+        {
+            this.scene.events.emit(GameEvents.PLAYER_SHOT);
         }
     }
 }

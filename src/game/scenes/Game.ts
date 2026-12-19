@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
-import { AssetKeys } from '../config/AssetKeys';
+import { AssetKeys, AudioKeys } from '../config/AssetKeys';
+import { AudioConfig } from '../config/AudioConfig';
 import { DepthConfig } from '../config/DepthConfig';
 import { EnemyConfig } from '../config/EnemyConfig';
 import { EnemyTestConfig } from '../debug/EnemyTestConfig';
@@ -27,10 +28,12 @@ import { NukeFeedback } from '../systems/NukeFeedback';
 import { PowerUpManager } from '../systems/PowerUpManager';
 import { ScoreSystem } from '../systems/ScoreSystem';
 import { SettingsManager } from '../systems/SettingsManager';
+import { SoundManager } from '../systems/SoundManager';
 import { ComboScoreConfig } from '../config/ComboScoreConfig';
 import { IHudGameSource } from '../systems/IHudGameSource';
 import type { EnemyKilledPayload } from '../types/Combat';
-import type { PowerUpType } from '../types/PowerUpType';
+import { PowerUpType } from '../types/PowerUpType';
+import type { Tier2EnemyType } from '../types/Tier2EnemyType';
 import { EnemyManager } from '../systems/enemy/EnemyManager';
 import { GruntTestRunner } from '../systems/enemy/GruntTestRunner';
 import { WaveManager } from '../systems/enemy/WaveManager';
@@ -41,7 +44,7 @@ import { PowerUpSlotManager } from '../systems/power-ups/PowerUpSlotManager';
 import { ActiveBuffManager } from '../systems/power-ups/ActiveBuffManager';
 import { PowerUpSpawnManager } from '../systems/power-ups/PowerUpSpawnManager';
 import { PowerUpBuffType } from '../systems/power-ups/PowerUpBuffType';
-import type { PowerUpCategory } from '../systems/power-ups/PowerUpCategory';
+import { PowerUpCategory } from '../systems/power-ups/PowerUpCategory';
 import { EffectType } from '../types/EffectType';
 import { InputAction } from '../types/InputAction';
 import { Team } from '../types/Team';
@@ -216,12 +219,69 @@ export class Game extends Phaser.Scene implements IHudGameSource
     {
         this.explosions?.spawn(payload.x, payload.y);
         this.scoreSystem?.registerKill(payload.tier, payload.source);
+        SoundManager.getInstance().playSfx(AudioKeys.EnemyExplode);
     };
 
     /** Memunculkan ledakan untuk musuh yang hilang karena kontak badan (tanpa skor). */
     private readonly handleEnemyDestroyed = (x: number, y: number): void =>
     {
         this.explosions?.spawn(x, y);
+        SoundManager.getInstance().playSfx(AudioKeys.EnemyExplode);
+    };
+
+    /** Memutar SFX tembakan pemain. */
+    private readonly handlePlayerShot = (): void =>
+    {
+        SoundManager.getInstance().playSfx(AudioKeys.PlayerShoot);
+    };
+
+    /** Memutar SFX dash pemain. */
+    private readonly handlePlayerDashed = (): void =>
+    {
+        SoundManager.getInstance().playSfx(AudioKeys.PlayerDash);
+    };
+
+    /** Memutar SFX saat pemain terkena damage non-fatal. */
+    private readonly handlePlayerDamaged = (): void =>
+    {
+        SoundManager.getInstance().playSfx(AudioKeys.PlayerHit);
+    };
+
+    /** Memutar SFX kematian pemain serta menghentikan BGM dan loop laser. */
+    private readonly handlePlayerDied = (): void =>
+    {
+        const sound = SoundManager.getInstance();
+        sound.stopMusic();
+        sound.stopLoopSfx(AudioKeys.DeployLaser);
+        sound.playSfx(AudioKeys.PlayerDeath);
+    };
+
+    /** Memutar SFX saat musuh menerima damage. */
+    private readonly handleEnemyDamaged = (): void =>
+    {
+        SoundManager.getInstance().playSfx(AudioKeys.EnemyHit);
+    };
+
+    /** Memutar SFX tembakan musuh sesuai jenisnya. */
+    private readonly handleEnemyFired = (shooter: 'grunt' | Tier2EnemyType): void =>
+    {
+        const sound = SoundManager.getInstance();
+
+        switch (shooter)
+        {
+            case 'machineGun':
+                sound.playSfx(AudioKeys.Enemy2MachineGunShoot);
+                break;
+            case 'missileCruiser':
+                sound.playSfx(AudioKeys.Enemy2MissileCruiserShoot);
+                break;
+            case 'sharpshooter':
+                sound.playSfx(AudioKeys.Enemy2SharpshooterShoot);
+                break;
+            default:
+                sound.playSfx(AudioKeys.EnemyShoot);
+                break;
+        }
     };
 
     /** Menandai awal batch nuke agar semua kill memakai multiplier akhir. */
@@ -386,6 +446,24 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
         this.events.on(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
 
+        this.events.off(GameEvents.PLAYER_SHOT, this.handlePlayerShot);
+        this.events.on(GameEvents.PLAYER_SHOT, this.handlePlayerShot);
+
+        this.events.off(GameEvents.PLAYER_DASHED, this.handlePlayerDashed);
+        this.events.on(GameEvents.PLAYER_DASHED, this.handlePlayerDashed);
+
+        this.events.off(GameEvents.PLAYER_DAMAGED, this.handlePlayerDamaged);
+        this.events.on(GameEvents.PLAYER_DAMAGED, this.handlePlayerDamaged);
+
+        this.events.off(GameEvents.PLAYER_DIED, this.handlePlayerDied);
+        this.events.on(GameEvents.PLAYER_DIED, this.handlePlayerDied);
+
+        this.events.off(GameEvents.ENEMY_DAMAGED, this.handleEnemyDamaged);
+        this.events.on(GameEvents.ENEMY_DAMAGED, this.handleEnemyDamaged);
+
+        this.events.off(GameEvents.ENEMY_FIRED, this.handleEnemyFired);
+        this.events.on(GameEvents.ENEMY_FIRED, this.handleEnemyFired);
+
         this.events.off(GameEvents.NUKE_BATCH_STARTED, this.handleNukeBatchStarted);
         this.events.on(GameEvents.NUKE_BATCH_STARTED, this.handleNukeBatchStarted);
 
@@ -432,6 +510,8 @@ export class Game extends Phaser.Scene implements IHudGameSource
             {
                 this.powerUps?.apply(kind);
                 this.powerUpDebug?.setLastApplied(kind);
+                if (kind === PowerUpType.Lane) SoundManager.getInstance().playSfx(AudioKeys.DeployLane);
+                else if (kind === PowerUpType.Life) SoundManager.getInstance().playSfx(AudioKeys.DeployHeal);
             },
             scoreAction: (index: number) => this.scoreDebug?.runAction(index)
         });
@@ -501,6 +581,11 @@ export class Game extends Phaser.Scene implements IHudGameSource
             this.waveManager?.start();
         }
         this.syncWaveOverlay();
+
+        const sound = SoundManager.getInstance();
+        sound.setPauseDuck(1);
+        sound.setNukeDuck(1);
+        sound.playMusic(AudioKeys.InGameTheme);
 
         this.events.once('shutdown', this.handleShutdown, this);
 
@@ -772,6 +857,10 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.spawnManager?.stop();
         this.waveManager?.pause();
         this.nukeFeedback?.onPause();
+
+        const sound = SoundManager.getInstance();
+        sound.pauseLoopSfx(AudioKeys.DeployLaser);
+        sound.setPauseDuck(AudioConfig.pauseDuckRatio);
     }
 
     /** Set ulang accumulator saat scene dilanjutkan, mencegah burst dari delta waktu jeda. */
@@ -783,6 +872,10 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.spawnManager?.start();
         this.waveManager?.resume();
         this.nukeFeedback?.onResume();
+
+        const sound = SoundManager.getInstance();
+        sound.resumeLoopSfx(AudioKeys.DeployLaser);
+        sound.setPauseDuck(1);
 
         // ESC bisa masih tertahan saat resume; reset agar tidak langsung memicu pause lagi.
         this.inputManager?.clearJustDown(InputAction.Pause);
@@ -840,18 +933,26 @@ export class Game extends Phaser.Scene implements IHudGameSource
     }
 
     /** Item power-up disentuh pemain: delegate ke PowerUpManager untuk diterapkan atau masuk slot. */
-    private handlePowerUpCollected (type: PowerUpBuffType, _category: PowerUpCategory): void
+    private handlePowerUpCollected (type: PowerUpBuffType, category: PowerUpCategory): void
     {
         this.powerUps?.applyBuffType(type);
         const px = this.player?.x ?? 0;
         const py = this.player?.y ?? 0;
+        const sound = SoundManager.getInstance();
+
         if (type === PowerUpBuffType.Lane)
         {
             this.playerPowerUpEffects?.show('lane', px, py, PlayerConfig.visual.pickupEffectDurationMs);
+            sound.playSfx(AudioKeys.DeployLane);
         }
-        if (type === PowerUpBuffType.Life)
+        else if (type === PowerUpBuffType.Life)
         {
             this.playerPowerUpEffects?.show('life', px, py, PlayerConfig.visual.pickupEffectDurationMs);
+            sound.playSfx(AudioKeys.DeployHeal);
+        }
+        else if (category === PowerUpCategory.Slotted)
+        {
+            sound.playSfx(AudioKeys.PowerUpPickup);
         }
     }
 
@@ -967,21 +1068,26 @@ export class Game extends Phaser.Scene implements IHudGameSource
     /** Menerapkan efek samping saat sebuah efek durasi mulai. */
     private handleEffectStart (type: EffectType): void
     {
+        const sound = SoundManager.getInstance();
+
         switch (type)
         {
             case EffectType.FireRate:
                 this.weapon?.setCooldownMultiplier(PlayerConfig.atkSpeed.cooldownMultiplier);
                 this.playerPowerUpEffects?.showPersistent('atk-speed', this.player?.x ?? 0, this.player?.y ?? 0);
+                sound.playSfx(AudioKeys.DeployAtkSpeed);
                 break;
             case EffectType.Shield:
                 this.player?.setShield(true);
                 this.shield?.start(this.player?.x ?? 0, this.player?.y ?? 0);
                 this.playerPowerUpEffects?.showPersistent('shield', this.player?.x ?? 0, this.player?.y ?? 0);
+                sound.playSfx(AudioKeys.DeployShield);
                 break;
             case EffectType.Laser:
                 // Blokir tembakan biasa diatur oleh ActiveBuffManager.canFireNormal() di update(),
                 // bukan di sini. Laser visual tetap diaktifkan/dimatikan lewat efek durasi.
                 this.laser?.activate();
+                sound.startLoopSfx(AudioKeys.DeployLaser);
                 break;
         }
     }
@@ -1002,6 +1108,7 @@ export class Game extends Phaser.Scene implements IHudGameSource
                 break;
             case EffectType.Laser:
                 this.laser?.deactivate();
+                SoundManager.getInstance().stopLoopSfx(AudioKeys.DeployLaser);
                 // Blokir tembakan biasa dilepaskan oleh ActiveBuffManager di update().
                 break;
         }
@@ -1134,6 +1241,18 @@ export class Game extends Phaser.Scene implements IHudGameSource
         this.events.off(GameEvents.PLAYER_HIT, this.handlePlayerHit);
         this.events.off(GameEvents.ENEMY_KILLED, this.handleEnemyKilled);
         this.events.off(GameEvents.ENEMY_DESTROYED, this.handleEnemyDestroyed);
+        this.events.off(GameEvents.PLAYER_SHOT, this.handlePlayerShot);
+        this.events.off(GameEvents.PLAYER_DASHED, this.handlePlayerDashed);
+        this.events.off(GameEvents.PLAYER_DAMAGED, this.handlePlayerDamaged);
+        this.events.off(GameEvents.PLAYER_DIED, this.handlePlayerDied);
+        this.events.off(GameEvents.ENEMY_DAMAGED, this.handleEnemyDamaged);
+        this.events.off(GameEvents.ENEMY_FIRED, this.handleEnemyFired);
+
+        const sound = SoundManager.getInstance();
+        sound.stopAllLoopSfx();
+        sound.setPauseDuck(1);
+        sound.setNukeDuck(1);
+        sound.stopMusic();
         this.events.off(GameEvents.NUKE_BATCH_STARTED, this.handleNukeBatchStarted);
         this.events.off(GameEvents.NUKE_BATCH_ENDED, this.handleNukeBatchEnded);
         this.events.off(GameEvents.POWER_UP_COLLECTED, this.handlePowerUpCollected, this);

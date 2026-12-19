@@ -109,7 +109,7 @@ Semua script ada di `package.json`. Jalankan semuanya dengan npm supaya hasilnya
 
 Wrapper desktop memakai WPF dan WebView2. Game tetap dibangun dengan Vite, lalu wrapper menampilkan `dist/index.html` di dalam WebView2.
 
-Cara paling singkat: double-click `run-desktop.bat`. Script itu memanggil `run-desktop.ps1`, yang membangun game bila `dist/index.html` belum ada, membangun wrapper, lalu menjalankan executable.
+Cara paling singkat: jalankan `.\run-desktop.ps1` dari PowerShell. Script itu selalu membangun game, membangun wrapper, lalu menjalankan executable.
 
 Prasyarat tambahan:
 
@@ -125,7 +125,19 @@ dotnet build desktop/ComboCosmos.slnx
 .\desktop\ComboCosmos\bin\Debug\net11.0-windows\ComboCosmos.exe
 ```
 
-`npm run build` bisa dilewati kalau `dist/index.html` sudah ada. Perintah `dotnet run --project desktop/ComboCosmos/ComboCosmos.csproj` juga bisa dipakai, tapi membangun ulang wrapper setiap kali.
+Script `run-desktop.ps1` selalu menjalankan `npm run build` dan `dotnet build`. Alasannya, `index.html` bisa tetap ada walaupun aset di `public/` berubah.
+
+Bila hasil build sudah ada dan tidak ada perubahan kode, tambahkan flag `-NoBuild` supaya kedua langkah build dilewati:
+
+```powershell
+.\run-desktop.ps1 -NoBuild
+```
+
+Bentuk `--no-build` juga diterima supaya tidak membingungkan kalau Anda terbiasa dengan flag CLI lain.
+
+Script tetap memeriksa `ComboCosmos.exe` dan `dist/index.html`. Bila salah satu tidak ada, script berhenti dengan pesan yang menyarankan menjalankan perintah tanpa flag.
+
+Perintah `dotnet run --project desktop/ComboCosmos/ComboCosmos.csproj` juga bisa dipakai, tapi tetap membangun ulang wrapper setiap kali.
 
 WebView2 memuat game lewat virtual host `https://combo.local`, bukan `file://`. ES module hasil Vite tidak jalan dari `file://` karena CORS Chromium, jadi halaman akan hitam kalau dibuka langsung sebagai file.
 
@@ -133,6 +145,25 @@ Lokasi data:
 
 - `localStorage` game tersimpan di `%LOCALAPPDATA%\ComboCosmos\WebView2`. Folder ini sengaja tetap agar save tidak hilang saat aplikasi di-update.
 - Log wrapper dan console game ada di `%TEMP%\ComboCosmos\desktop.log`.
+
+### 2g. Publish untuk Distribusi
+
+Jalankan `.\publish-desktop.ps1` dari PowerShell di root repo. Script melakukan empat langkah:
+
+1. `npm run build` menghasilkan folder `dist/`.
+2. `dotnet publish -c Release -r win-x64 --self-contained false` menghasilkan executable di `desktop/publish/`.
+3. Folder `dist/` disalin ke `desktop/publish/dist/`.
+4. Isi folder publish dikompres menjadi `ComboCosmos-win-x64.zip`.
+
+Flag `--self-contained false` berarti runtime .NET tidak dibundel. Zip lebih kecil, tetapi penerima harus memasang .NET 11 Desktop Runtime:
+
+```powershell
+winget install Microsoft.DotNet.DesktopRuntime.11 --accept-package-agreements --accept-source-agreements --source winget
+```
+
+WebView2 Runtime juga tetap dibutuhkan. Cara pasangnya ada di bagian 2f.
+
+Penerima tinggal mengekstrak zip lalu menjalankan `ComboCosmos.exe`. `StoragePath.cs` mencari `dist/` di sebelah executable saat mode publish, jadi struktur zip sudah sesuai.
 
 ---
 

@@ -59,3 +59,32 @@ export const AssetKeys = {
 
 /** Gabungan seluruh nilai kunci aset yang sah. */
 export type AssetKey = (typeof AssetKeys)[keyof typeof AssetKeys];
+
+/** Kunci audio yang dipakai di seluruh game. */
+export const AudioKeys = {
+    PlayerShoot: 'player-shoot',
+    PlayerHit: 'player-hit',
+    PlayerDeath: 'player-death',
+    PlayerDash: 'player-dash',
+    EnemyHit: 'enemy-hit',
+    EnemyExplode: 'enemy-explode',
+    EnemyShoot: 'enemy-shoot',
+    Enemy2MachineGunShoot: 'enemy2-machinegun-shoot',
+    Enemy2MissileCruiserShoot: 'enemy2-missilecruiser-shoot',
+    Enemy2SharpshooterShoot: 'enemy2-sharpshooter-shoot',
+    PowerUpPickup: 'powerup-pickup',
+    DeployAtkSpeed: 'deploy-atkspeed',
+    DeployHeal: 'deploy-heal',
+    DeployLane: 'deploy-lane',
+    DeployLaser: 'deploy-laser',
+    DeployNuke: 'deploy-nuke',
+    DeployShield: 'deploy-shield',
+    ButtonHover: 'button-hover',
+    ButtonClick: 'button-click',
+    GameOver: 'game-over',
+    InGameTheme: 'in-game-theme',
+    MainMenuTheme: 'main-menu-theme'
+} as const;
+
+/** Gabungan seluruh nilai kunci audio yang sah. */
+export type AudioKey = (typeof AudioKeys)[keyof typeof AudioKeys];

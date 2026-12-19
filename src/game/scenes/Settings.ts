@@ -5,6 +5,7 @@ import { LanguageManager } from '../systems/LanguageManager';
 import { SettingsManager, type KeybindsChangedPayload } from '../systems/SettingsManager';
 import { SoundManager } from '../systems/SoundManager';
 import { InputAction } from '../types/InputAction';
+import { bindButtonAudio } from '../ui/bindButtonAudio';
 import { TranslatedText } from '../ui/TranslatedText';
 import { GameEvents } from '../config/GameEvents';
 import { REBINDABLE_ACTIONS } from '../config/InputBindings';
@@ -199,6 +200,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial', fontSize: 22, color: '#ffffff', stroke: '#000000', strokeThickness: 3 }
         ).setOrigin(0, 0.5);
         keyButton.setInteractive({ useHandCursor: true });
+        bindButtonAudio(keyButton);
         this.keybindButtons.set(action, keyButton);
 
         // Klik tombol kunci untuk memulai listening mode.
@@ -414,6 +416,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial Black', fontSize: 36, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btnEn.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btnEn);
         btnEn.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('en');
         });
@@ -426,6 +429,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial Black', fontSize: 36, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btnId.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btnId);
         btnId.on('pointerdown', () => {
             LanguageManager.getInstance().setLanguage('id');
         });
@@ -458,6 +462,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial Black', fontSize: 28, color: '#f8fafc', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btn.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btn);
 
         btn.on('pointerdown', () => {
             SettingsManager.getInstance().resetAll();
@@ -477,6 +482,7 @@ export class Settings extends Scene
             { fontFamily: 'Arial Black', fontSize: 32, color: '#ffffff', stroke: '#000000', strokeThickness: 4 }
         ).setOrigin(0.5);
         btn.setInteractive({ useHandCursor: true });
+        bindButtonAudio(btn);
 
         btn.on('pointerdown', () => {
 

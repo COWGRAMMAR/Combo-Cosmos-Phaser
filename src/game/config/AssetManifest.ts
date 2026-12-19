@@ -1,5 +1,5 @@
-import { AssetKeys } from './AssetKeys';
-import type { AssetKey } from './AssetKeys';
+import { AssetKeys, AudioKeys } from './AssetKeys';
+import type { AssetKey, AudioKey } from './AssetKeys';
 import { PlayerConfig } from './PlayerConfig';
 import { EnemyConfig } from './EnemyConfig';
 
@@ -46,11 +46,20 @@ export interface AssetAnimation
     readonly repeat: number;
 }
 
+/** Entri aset audio yang dimuat dari file statis. */
+export interface AudioFileEntry
+{
+    readonly key: AudioKey;
+    readonly source: 'file';
+    readonly path: string;
+}
+
 /** Bentuk keseluruhan manifest aset. */
 export interface AssetManifestShape
 {
     readonly boot: readonly AssetFileEntry[];
     readonly main: readonly AssetFileEntry[];
+    readonly audio: readonly AudioFileEntry[];
     readonly placeholders: readonly AssetGeneratedEntry[];
     readonly animations: Readonly<Record<string, AssetAnimation>>;
 }
@@ -126,6 +135,31 @@ export const AssetManifest = {
         { key: AssetKeys.PowerUpEffectLane, source: 'file', path: 'assets/powerup-effect-lane.png', frameWidth: PlayerConfig.visual.effectFrameWidth, frameHeight: PlayerConfig.visual.effectFrameHeight },
         { key: AssetKeys.PowerUpEffectLife, source: 'file', path: 'assets/powerup-effect-life.png', frameWidth: PlayerConfig.visual.effectFrameWidth, frameHeight: PlayerConfig.visual.effectFrameHeight },
         { key: AssetKeys.PowerUpEffectShield, source: 'file', path: 'assets/powerup-effect-shield.png', frameWidth: PlayerConfig.visual.effectFrameWidth, frameHeight: PlayerConfig.visual.effectFrameHeight }
+    ],
+    /** Aset audio yang dimuat di scene Preloader. */
+    audio: [
+        { key: AudioKeys.PlayerShoot, source: 'file', path: 'audio/player-shoot.mp3' },
+        { key: AudioKeys.PlayerHit, source: 'file', path: 'audio/player-hit.mp3' },
+        { key: AudioKeys.PlayerDeath, source: 'file', path: 'audio/player-death.mp3' },
+        { key: AudioKeys.PlayerDash, source: 'file', path: 'audio/player-dash.mp3' },
+        { key: AudioKeys.EnemyHit, source: 'file', path: 'audio/enemy-hit.mp3' },
+        { key: AudioKeys.EnemyExplode, source: 'file', path: 'audio/enemy-explode.mp3' },
+        { key: AudioKeys.EnemyShoot, source: 'file', path: 'audio/enemy-shoot.mp3' },
+        { key: AudioKeys.Enemy2MachineGunShoot, source: 'file', path: 'audio/enemy2-machinegun-shoot.mp3' },
+        { key: AudioKeys.Enemy2MissileCruiserShoot, source: 'file', path: 'audio/enemy2-missilecruiser-shoot.mp3' },
+        { key: AudioKeys.Enemy2SharpshooterShoot, source: 'file', path: 'audio/enemy2-sharpshooter-shoot.mp3' },
+        { key: AudioKeys.PowerUpPickup, source: 'file', path: 'audio/powerup-pickup.mp3' },
+        { key: AudioKeys.DeployAtkSpeed, source: 'file', path: 'audio/deploy-atkspeed.mp3' },
+        { key: AudioKeys.DeployHeal, source: 'file', path: 'audio/deploy-heal.mp3' },
+        { key: AudioKeys.DeployLane, source: 'file', path: 'audio/deploy-lane.mp3' },
+        { key: AudioKeys.DeployLaser, source: 'file', path: 'audio/deploy-laser.mp3' },
+        { key: AudioKeys.DeployNuke, source: 'file', path: 'audio/deploy-nuke.mp3' },
+        { key: AudioKeys.DeployShield, source: 'file', path: 'audio/deploy-shield.mp3' },
+        { key: AudioKeys.ButtonHover, source: 'file', path: 'audio/button-hover.mp3' },
+        { key: AudioKeys.ButtonClick, source: 'file', path: 'audio/button-click.mp3' },
+        { key: AudioKeys.GameOver, source: 'file', path: 'audio/game-over.mp3' },
+        { key: AudioKeys.InGameTheme, source: 'file', path: 'audio/in-game-theme.mp3' },
+        { key: AudioKeys.MainMenuTheme, source: 'file', path: 'audio/main-menu-theme.mp3' }
     ],
     /** Digenerate saat Preloader.create() sebagai placeholder sementara. */
     placeholders: [

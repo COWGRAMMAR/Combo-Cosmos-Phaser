@@ -110,7 +110,7 @@ Tombol EN dan IND berada di kolom kanan. Tombol aktif memakai warna `#22c55e`, t
 
 ## 8. Batasan
 
-Master volume berlaku karena `this.sound.volume` adalah volume global Phaser. Music dan SFX belum bisa diterapkan karena game belum memutar suara music atau SFX terpisah. Nilainya tetap tersimpan dan tampil di slider.
+Master volume berlaku secara global lewat `this.sound.volume`. Music dan SFX volume juga sudah diterapkan oleh `SoundManager`: Music mengatur BGM (`main-menu-theme`, `in-game-theme`) beserta rasio ducking pause/nuke, sedangkan SFX mengatur seluruh efek suara gameplay/UI termasuk loop `deploy-laser` secara real-time.
 
 Resolusi deferred / rencana jangka panjang: menu tidak menyediakan pengaturan resolusi; scale saat ini memakai `Scale.RESIZE`.
 

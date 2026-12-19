@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { DepthConfig } from '../../config/DepthConfig';
+import { GameEvents } from '../../config/GameEvents';
 import { SharpshooterConfig } from '../../config/SharpshooterConfig';
 import { Team } from '../../types/Team';
 import type { AssetRef } from '../../types/AssetRef';
@@ -194,6 +195,11 @@ export class Sharpshooter extends Tier2Enemy
                 directionX * this.activeBulletSpeed,
                 directionY * this.activeBulletSpeed
             );
+        }
+
+        if (count > 0)
+        {
+            this.scene.events.emit(GameEvents.ENEMY_FIRED, 'sharpshooter');
         }
     }
 }
