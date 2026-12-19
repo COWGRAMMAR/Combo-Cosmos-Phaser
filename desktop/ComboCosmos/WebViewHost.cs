@@ -6,13 +6,16 @@ using Microsoft.Web.WebView2.Wpf;
 namespace ComboCosmos;
 
 /// <summary>
-/// Menyiapkan WebView2 dengan folder data stabil dan meneruskan log game ke file.
+/// Menyiapkan WebView2 dengan folder data stabil, autoplay tanpa gesture, dan jembatan pesan game.
 /// </summary>
 internal sealed class WebViewHost
 {
     private const string VirtualHost = "combo.local";
 
     private readonly WebView2 view;
+
+    /// <summary>Dipanggil saat game meminta toggle fullscreen.</summary>
+    public Action? OnFullscreenToggle { get; set; }
 
     /// <summary>
     /// Membuat host untuk satu kontrol WebView2.
@@ -32,8 +35,15 @@ internal sealed class WebViewHost
             "ComboCosmos",
             "WebView2");
 
+        var options = new CoreWebView2EnvironmentOptions
+        {
+            // WebView2 mengunci Web Audio sampai ada user gesture. Game memutar BGM
+            // saat boot, jadi kunci itu dilepas supaya musik langsung terdengar.
+            AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required"
+        };
+
         CoreWebView2Environment environment = await CoreWebView2Environment.CreateAsync(
-            userDataFolder: dataFolder);
+            null, dataFolder, options);
 
         await this.view.EnsureCoreWebView2Async(environment);
 
@@ -71,15 +81,32 @@ internal sealed class WebViewHost
     {
         try
         {
-            using JsonDocument envelope = JsonDocument.Parse(e.WebMessageAsJson);
-            string innerJson = envelope.RootElement.GetString() ?? e.WebMessageAsJson;
+            using JsonDocument outer = JsonDocument.Parse(e.WebMessageAsJson);
+            JsonElement root = outer.RootElement;
 
-            using JsonDocument payload = JsonDocument.Parse(innerJson);
+            if (root.ValueKind == JsonValueKind.String)
+            {
+                string innerJson = root.GetString() ?? string.Empty;
 
-            string level = payload.RootElement.GetProperty("level").GetString() ?? "INFO";
-            string message = payload.RootElement.GetProperty("message").GetString() ?? string.Empty;
+                using JsonDocument payload = JsonDocument.Parse(innerJson);
 
-            DesktopLogger.Write(level, message);
+                string level = payload.RootElement.GetProperty("level").GetString() ?? "INFO";
+                string message = payload.RootElement.GetProperty("message").GetString() ?? string.Empty;
+
+                DesktopLogger.Write(level, message);
+                return;
+            }
+
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("type", out JsonElement typeElement))
+            {
+                string? type = typeElement.GetString();
+
+                if (type == "fullscreen-toggle")
+                {
+                    this.OnFullscreenToggle?.Invoke();
+                }
+            }
         }
         catch
         {

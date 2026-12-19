@@ -4,6 +4,8 @@ import { Game as MainGame } from './scenes/Game';
 import { Hud } from './scenes/Hud';
 import { MainMenu } from './scenes/MainMenu';
 import { AUTO, Game, Scale } from 'phaser';
+import { DEFAULT_INPUT_BINDINGS } from './config/InputBindings';
+import { InputAction } from './types/InputAction';
 import { Pause } from './scenes/Pause';
 import { Preloader } from './scenes/Preloader';
 import { Settings } from './scenes/Settings';
@@ -47,8 +49,40 @@ const config: Phaser.Types.Core.GameConfig = {
     ]
 };
 
+/** Mengirim permintaan jendela ke wrapper desktop bila jembatan WebView2 tersedia. */
+const postDesktopMessage = (type: 'fullscreen-toggle'): void =>
+{
+    const webview = (window as unknown as {
+        chrome?: { webview?: { postMessage(message: unknown): void } }
+    }).chrome?.webview;
+
+    webview?.postMessage({ type });
+};
+
+/** Mendaftarkan kontrol jendela yang ditangani wrapper, bukan scene Phaser. */
+const bindDesktopWindowControls = (): void =>
+{
+    const fullscreenKey = DEFAULT_INPUT_BINDINGS[InputAction.Fullscreen][0];
+
+    window.addEventListener('keydown', (event: KeyboardEvent) => {
+
+        if (event.repeat)
+        {
+            return;
+        }
+
+        if (event.key === fullscreenKey || event.code === fullscreenKey)
+        {
+            event.preventDefault();
+            postDesktopMessage('fullscreen-toggle');
+        }
+    });
+};
+
 /** Membuat instance Phaser Game dengan parent container tertentu. */
 const StartGame = (parent: string) => {
+
+    bindDesktopWindowControls();
 
     return new Game({ ...config, parent });
 

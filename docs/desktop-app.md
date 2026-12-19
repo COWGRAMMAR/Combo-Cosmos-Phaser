@@ -12,8 +12,8 @@ Panduan instalasi dan perintah build ada di `docs/build.md`. Dokumen ini menjela
 
 ```
 Combo-Cosmos-Phaser/
-├─ run-desktop.bat
 ├─ run-desktop.ps1
+├─ publish-desktop.ps1
 └─ desktop/
    ├─ ComboCosmos.slnx
    └─ ComboCosmos/
@@ -51,19 +51,18 @@ Script peluncur:
 
 | File | Tanggung jawab |
 | --- | --- |
-| `run-desktop.bat` | Dipakai lewat double-click. Mengatur code page UTF-8, pindah ke folder script, lalu memanggil `run-desktop.ps1` dengan `-ExecutionPolicy Bypass` |
-| `run-desktop.ps1` | Membangun game bila `dist/index.html` belum ada, membangun wrapper, memeriksa executable, lalu menjalankannya |
+| `run-desktop.ps1` | Membangun game, membangun wrapper, memeriksa executable, lalu menjalankannya |
+| `publish-desktop.ps1` | Membangun game, publish wrapper framework-dependent, menyalin `dist/`, lalu membuat zip |
 
 ---
 
 ## 3. Alur Runtime
 
-1. `run-desktop.bat` memanggil `run-desktop.ps1`.
-2. `run-desktop.ps1` memeriksa `dist/index.html`. Bila belum ada, script menjalankan `npm run build`.
-3. Script menjalankan `dotnet build desktop/ComboCosmos.slnx`.
-4. Script menjalankan `ComboCosmos.exe`.
-5. `App.xaml` membuka `MainWindow`.
-6. Konstruktor `MainWindow` membuat `WebViewHost`, lalu mendaftarkan handler `Loaded`.
+1. `run-desktop.ps1` menjalankan `npm run build` supaya `dist/` selalu mutakhir.
+2. Script menjalankan `dotnet build desktop/ComboCosmos.slnx`.
+3. Script menjalankan `ComboCosmos.exe`.
+4. `App.xaml` membuka `MainWindow`.
+5. Konstruktor `MainWindow` membuat `WebViewHost`, lalu mendaftarkan handler `Loaded`.
 7. Handler `Loaded` memanggil `WebViewHost.StartAsync()`.
 8. `WebViewHost` menghitung `UserDataFolder` ke `%LOCALAPPDATA%\ComboCosmos\WebView2`, lalu memanggil `CoreWebView2Environment.CreateAsync(userDataFolder: ...)` dan `EnsureCoreWebView2Async(environment)`.
 9. `WebViewHost` mendaftarkan `NavigationCompleted` dan `WebMessageReceived`, lalu menyuntikkan script console lewat `AddScriptToExecuteOnDocumentCreatedAsync`.
@@ -112,13 +111,17 @@ Pesan yang diterima berbentuk JSON di dalam JSON. `OnWebMessageReceived` parse e
 | `dist/` tidak di-commit | Jalankan `npm run build` sebelum build wrapper kalau folder belum ada |
 | Log tanpa rotasi | `desktop.log` bertambah terus. Hapus manual bila perlu |
 | UI pengaturan ada di dalam game | Tombol Settings di MainMenu atau Pause membuka scene `Settings`, bukan dialog native |
-| Auto-update dan code signing belum ada | Distribusi masih manual lewat file executable |
+| Runtime .NET tidak dibundel | Publish memakai `--self-contained false`. Penerima zip harus memasang .NET 11 Desktop Runtime |
+| WebView2 Runtime tidak dibundel | Penerima zip harus memasang WebView2 Runtime lewat bootstrapper atau winget |
+| Auto-update dan code signing belum ada | Distribusi masih manual lewat file zip |
 
 ---
 
 ## 8. Referensi
 
 - Panduan build dan prasyarat: `docs/build.md`
+- Script peluncur: `run-desktop.ps1`
+- Script publish: `publish-desktop.ps1`
 - Arsitektur save system: `docs/save-system.md`
 - Sistem pengaturan: `docs/settings-system.md`
 - Struktur file repo: `docs/struktur-file.md`
