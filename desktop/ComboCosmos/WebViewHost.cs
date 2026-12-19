@@ -17,9 +17,6 @@ internal sealed class WebViewHost
     /// <summary>Dipanggil saat game meminta toggle fullscreen.</summary>
     public Action? OnFullscreenToggle { get; set; }
 
-    /// <summary>Dipanggil saat game meminta keluar dari fullscreen.</summary>
-    public Action? OnFullscreenExit { get; set; }
-
     /// <summary>
     /// Membuat host untuk satu kontrol WebView2.
     /// </summary>
@@ -108,10 +105,6 @@ internal sealed class WebViewHost
                 if (type == "fullscreen-toggle")
                 {
                     this.OnFullscreenToggle?.Invoke();
-                }
-                else if (type == "fullscreen-exit")
-                {
-                    this.OnFullscreenExit?.Invoke();
                 }
             }
         }

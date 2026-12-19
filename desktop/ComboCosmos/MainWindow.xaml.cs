@@ -24,7 +24,6 @@ public partial class MainWindow : Window
 
         this.host = new WebViewHost(this.GameView);
         this.host.OnFullscreenToggle = this.ToggleFullscreen;
-        this.host.OnFullscreenExit = this.ExitFullscreen;
 
         this.Loaded += this.OnLoaded;
     }

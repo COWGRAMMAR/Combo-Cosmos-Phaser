@@ -50,7 +50,7 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 /** Mengirim permintaan jendela ke wrapper desktop bila jembatan WebView2 tersedia. */
-const postDesktopMessage = (type: 'fullscreen-toggle' | 'fullscreen-exit'): void =>
+const postDesktopMessage = (type: 'fullscreen-toggle'): void =>
 {
     const webview = (window as unknown as {
         chrome?: { webview?: { postMessage(message: unknown): void } }
@@ -75,12 +75,6 @@ const bindDesktopWindowControls = (): void =>
         {
             event.preventDefault();
             postDesktopMessage('fullscreen-toggle');
-            return;
-        }
-
-        if (event.key === 'Escape')
-        {
-            postDesktopMessage('fullscreen-exit');
         }
     });
 };
