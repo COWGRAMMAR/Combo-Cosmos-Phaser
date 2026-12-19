@@ -4,23 +4,19 @@ $root = $PSScriptRoot
 $webProject = Join-Path $root 'package.json'
 $solution = Join-Path $root 'desktop\ComboCosmos.slnx'
 $exe = Join-Path $root 'desktop\ComboCosmos\bin\Debug\net11.0-windows\ComboCosmos.exe'
-$webEntry = Join-Path $root 'dist\index.html'
 
 Write-Host 'Combo Cosmos - build dan jalankan aplikasi desktop' -ForegroundColor Cyan
 
-if (-not (Test-Path $webEntry)) {
-    Write-Host 'Build game web...' -ForegroundColor Yellow
-    Push-Location $root
-    try {
-        npm run build
-        if ($LASTEXITCODE -ne 0) { throw 'Gagal membangun game web.' }
-    }
-    finally {
-        Pop-Location
-    }
+# Selalu build web. Cek keberadaan index.html saja tidak cukup karena aset
+# di folder public bisa berubah tanpa menyentuh index.html.
+Write-Host 'Build game web...' -ForegroundColor Yellow
+Push-Location $root
+try {
+    npm run build
+    if ($LASTEXITCODE -ne 0) { throw 'Gagal membangun game web.' }
 }
-else {
-    Write-Host 'Game web sudah ter-build, lewati.' -ForegroundColor DarkGray
+finally {
+    Pop-Location
 }
 
 Write-Host 'Build wrapper desktop...' -ForegroundColor Yellow
