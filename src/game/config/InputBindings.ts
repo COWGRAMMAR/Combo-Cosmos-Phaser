@@ -19,7 +19,8 @@ export const DEFAULT_INPUT_BINDINGS = {
     [InputAction.Slot3]: ['THREE'],
     [InputAction.Discard]: ['Q'],
     [InputAction.DiscardModifier]: ['E'],
-    [InputAction.Pause]: ['ESC']
+    [InputAction.Pause]: ['ESC'],
+    [InputAction.Fullscreen]: ['F11']
 } as const satisfies InputBindingMap;
 
 /**
