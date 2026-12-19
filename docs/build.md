@@ -125,7 +125,17 @@ dotnet build desktop/ComboCosmos.slnx
 .\desktop\ComboCosmos\bin\Debug\net11.0-windows\ComboCosmos.exe
 ```
 
-`npm run build` bisa dilewati kalau `dist/index.html` sudah ada. Perintah `dotnet run --project desktop/ComboCosmos/ComboCosmos.csproj` juga bisa dipakai, tapi membangun ulang wrapper setiap kali.
+Script `run-desktop.ps1` selalu menjalankan `npm run build` dan `dotnet build`. Alasannya, `index.html` bisa tetap ada walaupun aset di `public/` berubah.
+
+Bila hasil build sudah ada dan tidak ada perubahan kode, tambahkan flag `--no-build` supaya kedua langkah build dilewati:
+
+```powershell
+.\run-desktop.ps1 --no-build
+```
+
+Script tetap memeriksa `ComboCosmos.exe` dan `dist/index.html`. Bila salah satu tidak ada, script berhenti dengan pesan yang menyarankan menjalankan perintah tanpa flag.
+
+Perintah `dotnet run --project desktop/ComboCosmos/ComboCosmos.csproj` juga bisa dipakai, tapi tetap membangun ulang wrapper setiap kali.
 
 WebView2 memuat game lewat virtual host `https://combo.local`, bukan `file://`. ES module hasil Vite tidak jalan dari `file://` karena CORS Chromium, jadi halaman akan hitam kalau dibuka langsung sebagai file.
 
