@@ -10,6 +10,7 @@
 [![.NET-11](https://img.shields.io/badge/.NET-11.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![license-MIT](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
 [![made%20in-Indonesia](https://img.shields.io/badge/made%20in-Indonesia-red?style=for-the-badge)](https://github.com/COWGRAMMAR/Combo-Cosmos-Phaser)
+[![release](https://img.shields.io/github/v/release/COWGRAMMAR/Combo-Cosmos-Phaser?style=for-the-badge&label=release)](https://github.com/COWGRAMMAR/Combo-Cosmos-Phaser/releases/latest)
 
 [![build-guide](https://img.shields.io/badge/build-guide-blue?style=flat-square)](docs/build.md)
 [![desktop-wrapper](https://img.shields.io/badge/desktop-WPF%20%2B%20WebView2-0078D4?style=flat-square)](docs/desktop-app.md)
@@ -44,14 +45,36 @@ Combo Cosmos adalah gim *vertical bullet hell shooter* bertempo cepat yang terin
 
 ## 📥 Unduhan
 
-Untuk mulai bermain tanpa repot melakukan *setup* lingkungan pengembangan, gunakan versi aplikasi siap pakai (*tinggal klik*) jika sudah tersedia pada halaman **Releases** repositori. Jika berkas rilis belum diterbitkan, bangun langsung dari sumber menggunakan panduan di bawah.
+Versi siap pakai untuk Windows tersedia di halaman [**Releases**](https://github.com/COWGRAMMAR/Combo-Cosmos-Phaser/releases). Unduh berkas `ComboCosmos-win-x64.zip` dari rilis terbaru, ekstrak, lalu jalankan `ComboCosmos.exe`. Tidak perlu memasang Node.js maupun membangun dari sumber.
+
+| Berkas | Isi |
+|--------|-----|
+| `ComboCosmos-win-x64.zip` | `ComboCosmos.exe`, folder `dist/` (aset web hasil Vite), dan dependensi pembungkus .NET |
+
+### Prasyarat
+
+Paket rilis bersifat *framework-dependent*, jadi runtime .NET tidak dibundel di dalam zip:
+
+| Kebutuhan | Cara Memenuhi |
+|-----------|---------------|
+| Windows 10 atau lebih baru | — |
+| .NET 11 Desktop Runtime | `winget install Microsoft.DotNet.DesktopRuntime.11 --accept-package-agreements --accept-source-agreements --source winget` |
+| Microsoft Edge WebView2 Runtime | Sudah terpasang di Windows 11 dan Windows 10 terbaru. Bila tidak ada: `winget install Microsoft.EdgeWebView2Runtime --accept-package-agreements --accept-source-agreements --source winget` |
+
+### Langkah Menjalankan
+
+1. Unduh `ComboCosmos-win-x64.zip` dari rilis terbaru.
+2. Ekstrak ke folder mana pun, lalu jalankan `ComboCosmos.exe`. Jangan mengekstrak hanya berkas `exe` — folder `dist/` harus berada di sebelahnya.
+3. Progres permainan tersimpan otomatis di `%LOCALAPPDATA%\ComboCosmos\WebView2`. Bila jendela tampil hitam, periksa log di `%TEMP%\ComboCosmos\desktop.log`.
+
+Panduan membangun sendiri (web statis maupun desktop) ada di bagian **Mulai Cepat** di bawah dan di [docs/build.md](docs/build.md).
 
 ## 🚀 Mulai Cepat
 
 Klon repositori dari branch `main`:
 
 ```bash
-git clone [https://github.com/COWGRAMMAR/Combo-Cosmos-Phaser.git](https://github.com/COWGRAMMAR/Combo-Cosmos-Phaser.git)
+git clone https://github.com/COWGRAMMAR/Combo-Cosmos-Phaser.git
 cd Combo-Cosmos-Phaser
 git switch main
 ```
@@ -77,7 +100,7 @@ Pastikan **.NET SDK 11.0** dan **Microsoft Edge WebView2 Runtime** sudah terpasa
 
 ```bash
 npm run build
-dotnet run --project desktop/ComboCosmos.csproj
+dotnet run --project desktop/ComboCosmos/ComboCosmos.csproj
 ```
 
 ## 🧰 Struktur Direktori Utama
