@@ -127,11 +127,13 @@ dotnet build desktop/ComboCosmos.slnx
 
 Script `run-desktop.ps1` selalu menjalankan `npm run build` dan `dotnet build`. Alasannya, `index.html` bisa tetap ada walaupun aset di `public/` berubah.
 
-Bila hasil build sudah ada dan tidak ada perubahan kode, tambahkan flag `--no-build` supaya kedua langkah build dilewati:
+Bila hasil build sudah ada dan tidak ada perubahan kode, tambahkan flag `-NoBuild` supaya kedua langkah build dilewati:
 
 ```powershell
-.\run-desktop.ps1 --no-build
+.\run-desktop.ps1 -NoBuild
 ```
+
+Bentuk `--no-build` juga diterima supaya tidak membingungkan kalau Anda terbiasa dengan flag CLI lain.
 
 Script tetap memeriksa `ComboCosmos.exe` dan `dist/index.html`. Bila salah satu tidak ada, script berhenti dengan pesan yang menyarankan menjalankan perintah tanpa flag.
 

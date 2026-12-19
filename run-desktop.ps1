@@ -4,6 +4,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# PowerShell tidak mengikat "--no-build" ke [switch]$NoBuild. Flag itu masuk ke $args.
+if ($args -contains '--no-build') {
+    $NoBuild = $true
+}
+
 $root = $PSScriptRoot
 $solution = Join-Path $root 'desktop\ComboCosmos.slnx'
 $exe = Join-Path $root 'desktop\ComboCosmos\bin\Debug\net11.0-windows\ComboCosmos.exe'
